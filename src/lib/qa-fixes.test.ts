@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_GEMINI_MODEL,
+  ensureUniquePlatformCaptions,
   GeminiCaptionError,
   generateCaptionsInputSchema,
+  generateTrendingHashtagsInputSchema,
   getGeminiRuntimeStatus,
   isGeminiApiKeyConfigured,
   isTransientGeminiError,
   mapGeminiErrorToThai,
+  normalizeTrendingHashtags,
   resolveGeminiModelName,
 } from './ai/caption-generator';
 import { parseApiJsonResponse } from './http';
@@ -212,4 +215,75 @@ test('generateCaptionsInputSchema supports optional targetPlatform for per-platf
     targetPlatform: 'tiktok',
   });
   assert.equal(invalidPlat.success, false);
+});
+
+test('ensureUniquePlatformCaptions preserves distinct variations and differentiates identical fallback strings', () => {
+  const distinctInput = {
+    facebook: {
+      caption: 'เซรั่มโสม 30ml ราคา 690 บาท ซึมไวไม่เหนอะหนะ ทักแชทสอบถามได้เลยค่ะ',
+      hashtags: ['#เซรั่มโสม', '#สกินแคร์'],
+    },
+    instagram: {
+      caption: 'ผิวใสดูอิ่มฟูทุกเช้า ✨ เซรั่มโสม 30ml ราคา 690 บาท เนื้อบางเบา',
+      hashtags: ['#SkincareTH', '#Serum'],
+    },
+    line_oa: {
+      message: 'เซรั่มโสม 30ml 690.- ซึมไว ทักสั่งได้ทันที',
+      button_label: 'สั่งซื้อเลย',
+    },
+  };
+
+  const preserved = ensureUniquePlatformCaptions(distinctInput, 'storytelling');
+  assert.equal(preserved.facebook.caption, distinctInput.facebook.caption);
+  assert.equal(preserved.instagram.caption, distinctInput.instagram.caption);
+  assert.equal(preserved.line_oa.message, distinctInput.line_oa.message);
+
+  const duplicateInput = {
+    facebook: {
+      caption: 'เซรั่มโสม 30ml ราคา 690 บาท ส่งฟรี',
+      hashtags: ['เซรั่มโสม', '#เซรั่มโสม'],
+    },
+    instagram: {
+      caption: 'เซรั่มโสม 30ml ราคา 690 บาท ส่งฟรี',
+      hashtags: ['#ของดีบอกต่อ'],
+    },
+    line_oa: {
+      message: 'เซรั่มโสม 30ml ราคา 690 บาท ส่งฟรี',
+      button_label: 'สั่งซื้อเลย',
+    },
+  };
+
+  const differentiated = ensureUniquePlatformCaptions(duplicateInput, 'friendly');
+  assert.notEqual(differentiated.instagram.caption, differentiated.facebook.caption);
+  assert.notEqual(differentiated.line_oa.message, differentiated.facebook.caption);
+  assert.notEqual(differentiated.line_oa.message, differentiated.instagram.caption);
+  assert.ok(differentiated.instagram.caption.includes('690 บาท'));
+  assert.ok(differentiated.line_oa.message.length <= 300);
+  assert.deepEqual(differentiated.facebook.hashtags, ['#เซรั่มโสม']);
+});
+
+test('generateTrendingHashtagsInputSchema and normalizeTrendingHashtags sanitize and deduplicate tags cleanly', () => {
+  const valid = generateTrendingHashtagsInputSchema.safeParse({
+    productInfo: 'กาแฟดริปอาราบิก้าคั่วกลาง เชียงใหม่ 250g',
+    platform: 'instagram',
+  });
+  assert.equal(valid.success, true);
+
+  const tooShort = generateTrendingHashtagsInputSchema.safeParse({
+    productInfo: 'ก',
+  });
+  assert.equal(tooShort.success, false);
+
+  const normalized = normalizeTrendingHashtags([
+    { tag: 'กาแฟ ดริป', category: 'trending' },
+    { tag: '#กาแฟดริป', category: 'niche' },
+    { tag: '##CoffeeLover!', category: 'niche' },
+    { tag: 'ของดีเชียงใหม่', category: 'branded' },
+    { tag: 'a', category: 'trending' },
+  ]);
+  assert.deepEqual(normalized, [
+    { tag: '#กาแฟดริป', category: 'trending' },
+    { tag: '#CoffeeLover', category: 'niche' },
+    { tag: '#ของดีเชียงใหม่', category: 'branded' },
+  ]);
 });

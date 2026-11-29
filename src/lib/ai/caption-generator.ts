@@ -368,7 +368,74 @@ function normalizeHashtags(tags: unknown, max: number, fallback: string[]): stri
         .map((tag) => (tag.startsWith('#') ? tag : `#${tag}`))
         .slice(0, max)
     : [];
-  return cleaned.length > 0 ? cleaned : fallback;
+  const unique = Array.from(new Set(cleaned));
+  return unique.length > 0 ? unique : fallback;
+}
+
+function canonicalCaptionKey(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+export function ensureUniquePlatformCaptions(
+  result: GeneratedCaptionsResult,
+  tone: GenerateCaptionsInput['tone'] = 'friendly'
+): GeneratedCaptionsResult {
+  const cleanText = (val: string) => val.replace(/\\n/g, '\n').trim();
+
+  const fbCaption = cleanText(result.facebook.caption);
+  let igCaption = cleanText(result.instagram.caption);
+  let lineMessage = cleanText(result.line_oa.message).slice(0, 300);
+  const lineButtonLabel = (cleanText(result.line_oa.button_label) || 'ทักแชทเลย').slice(0, 20);
+
+  const fbKey = canonicalCaptionKey(fbCaption);
+  const igPrefixByTone: Record<GenerateCaptionsInput['tone'], string> = {
+    friendly: 'แวะมาป้ายยาไอเทมที่หลายคนถามถึง',
+    professional: 'สรุปจุดเด่นครบจบในโพสต์เดียว',
+    urgent_promo: 'ไฮไลต์สำคัญที่ไม่อยากให้พลาด',
+    storytelling: 'เบื้องหลังความใส่ใจในทุกดีเทล',
+  };
+
+  if (canonicalCaptionKey(igCaption) === fbKey) {
+    const firstSentence = igCaption.split(/\n+/)[0]?.trim() || igCaption;
+    const restLines = igCaption.split(/\n+/).slice(1).join('\n').trim();
+    const formattedBody = restLines ? `${firstSentence}\n\n${restLines}` : firstSentence;
+    igCaption = `${igPrefixByTone[tone]} ✨\n\n${formattedBody}`;
+  }
+
+  const igKey = canonicalCaptionKey(igCaption);
+  const lineKey = canonicalCaptionKey(lineMessage);
+  if (lineKey === fbKey || lineKey === igKey) {
+    const compactBody = lineMessage
+      .replace(/#[^\s#]+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const ctaSuffix = ` — กด "${lineButtonLabel}" ได้เลย`;
+    const maxBodyLen = Math.max(40, 300 - ctaSuffix.length);
+    const trimmedBody =
+      compactBody.length > maxBodyLen
+        ? `${compactBody.slice(0, maxBodyLen - 1).trim()}…`
+        : compactBody;
+    lineMessage = `${trimmedBody}${ctaSuffix}`.slice(0, 300);
+  }
+
+  return {
+    facebook: {
+      caption: fbCaption,
+      hashtags: normalizeHashtags(result.facebook.hashtags, 6, ['#แนะนำสินค้า', '#พร้อมส่ง']),
+    },
+    instagram: {
+      caption: igCaption,
+      hashtags: normalizeHashtags(result.instagram.hashtags, 12, [
+        '#แนะนำสินค้า',
+        '#ของดีบอกต่อ',
+        '#พร้อมส่ง',
+      ]),
+    },
+    line_oa: {
+      message: lineMessage,
+      button_label: lineButtonLabel,
+    },
+  };
 }
 
 const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
@@ -478,6 +545,7 @@ export async function generatePlatformCaptions(
     input.targetAudience ? `กลุ่มเป้าหมาย: ${input.targetAudience}` : null,
     input.callToAction ? `Call-to-Action ที่ต้องการ: ${input.callToAction}` : null,
     targetPlatformHint,
+    `คำสั่งเพิ่มเติม: สร้างทั้ง 3 แพลตฟอร์มพร้อมกันให้มีเอกลักษณ์ต่างกันชัดเจน (Facebook เล่าจุดเด่นชวนคุย+แฮชแท็ก 3-5 คำ, Instagram เปิดหัวชวนมองเว้นบรรทัดโปร่ง+แฮชแท็ก 6-10 คำ, LINE OA บรอดแคสต์สั้นตรงประเด็น <= 300 ตัวอักษร+ปุ่ม <= 20 ตัวอักษร)`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -539,20 +607,7 @@ export async function generatePlatformCaptions(
 
   const validated = generatedCaptionsOutputSchema.safeParse(parsedJson);
   if (validated.success) {
-    return {
-      facebook: {
-        caption: cleanText(validated.data.facebook.caption),
-        hashtags: validated.data.facebook.hashtags,
-      },
-      instagram: {
-        caption: cleanText(validated.data.instagram.caption),
-        hashtags: validated.data.instagram.hashtags,
-      },
-      line_oa: {
-        message: cleanText(validated.data.line_oa.message).slice(0, 300),
-        button_label: cleanText(validated.data.line_oa.button_label).slice(0, 20),
-      },
-    };
+    return ensureUniquePlatformCaptions(validated.data, input.tone);
   }
 
   const fallbackObj = parsedJson as Partial<GeneratedCaptionsResult>;
@@ -577,5 +632,233 @@ export async function generatePlatformCaptions(
       ),
     },
   };
-  return generatedCaptionsOutputSchema.parse(normalized);
+  return generatedCaptionsOutputSchema.parse(
+    ensureUniquePlatformCaptions(normalized, input.tone)
+  );
+}
+
+export const generateTrendingHashtagsInputSchema = z.object({
+  productInfo: z
+    .string()
+    .trim()
+    .min(2, 'กรุณากรอกรายละเอียดสินค้าอย่างน้อย 2 ตัวอักษรเพื่อสร้างแฮชแท็ก')
+    .max(2000, 'รายละเอียดสินค้าต้องไม่เกิน 2,000 ตัวอักษร'),
+  platform: z.enum(['facebook', 'instagram', 'line']).optional().default('instagram'),
+});
+
+export type GenerateTrendingHashtagsInput = z.infer<typeof generateTrendingHashtagsInputSchema>;
+
+export interface TrendingHashtagItem {
+  tag: string;
+  category: 'trending' | 'niche' | 'branded';
+}
+
+export interface GeneratedHashtagsResult {
+  hashtags: TrendingHashtagItem[];
+}
+
+const trendingHashtagsResponseSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    hashtags: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          tag: {
+            type: Type.STRING,
+            description: 'แฮชแท็กที่กำลังนิยมในไทย/สากล (เริ่มด้วย # และไม่มีช่องว่างภายในแท็ก)',
+          },
+          category: {
+            type: Type.STRING,
+            description: 'หมวดหมู่ของแฮชแท็ก: trending, niche หรือ branded',
+          },
+        },
+        required: ['tag', 'category'],
+      },
+      description: 'รายการแฮชแท็กกำลังมาแรงจำนวน 8 ถึง 12 แฮชแท็กที่เกี่ยวข้องกับสินค้าโดยตรง',
+    },
+  },
+  required: ['hashtags'],
+};
+
+const TRENDING_HASHTAGS_SYSTEM_INSTRUCTION = `คุณคือผู้เชี่ยวชาญด้าน Thai Social Commerce SEO & Hashtag Strategy ของแพลตฟอร์ม PostDiao
+กฎการสร้างแฮชแท็ก:
+1. สร้างแฮชแท็กที่กำลังได้รับความนิยมและมีโอกาสถูกค้นหาสูงในไทยและสากล ผสมผสานระหว่างภาษาไทยและภาษาอังกฤษที่เหมาะกับสินค้า
+2. ห้ามมีช่องว่างภายในแฮชแท็ก และต้องขึ้นต้นด้วยเครื่องหมาย # เสมอ
+3. จัดกลุ่มแฮชแท็กเป็น 3 ประเภท: trending (คำยอดนิยมกระแสหลัก), niche (คำเฉพาะกลุ่มสินค้าที่ตรงกลุ่มผู้ซื้อ), และ branded (คำกระตุ้นการซื้อ/รีวิว/ไลฟ์สไตล์)
+4. จำนวนที่เหมาะสม: 8 ถึง 12 แฮชแท็ก ไม่ซ้ำกัน และเกี่ยวข้องกับข้อมูลสินค้าที่ผู้ใช้ระบุอย่างแม่นยำ`;
+
+export function normalizeTrendingHashtags(rawItems: unknown): TrendingHashtagItem[] {
+  if (!Array.isArray(rawItems)) return [];
+  const seen = new Set<string>();
+  const normalized: TrendingHashtagItem[] = [];
+
+  for (const raw of rawItems) {
+    const rawTag =
+      typeof raw === 'string'
+        ? raw
+        : typeof raw === 'object' && raw !== null && 'tag' in raw
+          ? String((raw as { tag?: unknown }).tag ?? '')
+          : '';
+    const cleanedBody = rawTag
+      .trim()
+      .replace(/^#+/, '')
+      .replace(/\s+/g, '')
+      .replace(/[^\p{L}\p{M}\p{N}_]/gu, '');
+    if (!cleanedBody || cleanedBody.length < 2) continue;
+
+    const formattedTag = `#${cleanedBody}`;
+    const dedupeKey = formattedTag.toLowerCase();
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    const rawCat =
+      typeof raw === 'object' && raw !== null && 'category' in raw
+        ? String((raw as { category?: unknown }).category ?? '').toLowerCase()
+        : 'trending';
+    const category: TrendingHashtagItem['category'] =
+      rawCat === 'niche' || rawCat === 'branded' ? rawCat : 'trending';
+
+    normalized.push({ tag: formattedTag, category });
+    if (normalized.length >= 12) break;
+  }
+
+  return normalized;
+}
+
+export async function generateTrendingHashtags(
+  input: GenerateTrendingHashtagsInput
+): Promise<GeneratedHashtagsResult> {
+  const apiKey = (getRuntimeSecretSync('GEMINI_API_KEY') ?? process.env.GEMINI_API_KEY)?.trim();
+  if (!isGeminiApiKeyConfigured(apiKey)) {
+    throw new GeminiCaptionError(
+      'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ในสภาพแวดล้อมปัจจุบัน กรุณาตรวจสอบใน Settings > Secrets',
+      503,
+      'gemini_api_key_missing'
+    );
+  }
+
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+
+  const platformName =
+    input.platform === 'facebook'
+      ? 'Facebook Page'
+      : input.platform === 'line'
+        ? 'LINE OA'
+        : 'Instagram Business';
+
+  const userPrompt = [
+    `รายละเอียดสินค้า/บริการ:\n${input.productInfo}`,
+    `แพลตฟอร์มเป้าหมาย: ${platformName}`,
+    `กรุณาสร้างแฮชแท็กกำลังมาแรงจำนวน 8-10 แฮชแท็กที่ตรงกับสินค้านี้และช่วยเพิ่มการเข้าถึงบน ${platformName}`,
+  ].join('\n\n');
+
+  const preferredModel = resolveGeminiModelName(process.env.GEMINI_MODEL);
+  const candidateModels =
+    preferredModel === DEFAULT_GEMINI_MODEL
+      ? [DEFAULT_GEMINI_MODEL]
+      : [preferredModel, DEFAULT_GEMINI_MODEL];
+
+  let response;
+  let lastError: unknown = null;
+
+  for (const modelName of candidateModels) {
+    try {
+      const maxAttempts = 3;
+      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+        try {
+          const config: {
+            systemInstruction: string;
+            responseMimeType: string;
+            responseSchema: Schema;
+            thinkingConfig?: { thinkingLevel: ThinkingLevel };
+          } = {
+            systemInstruction: TRENDING_HASHTAGS_SYSTEM_INSTRUCTION,
+            responseMimeType: 'application/json',
+            responseSchema: trendingHashtagsResponseSchema,
+          };
+
+          if (modelName === 'gemini-4-hydrogen' || modelName === 'gemini-4-neon') {
+            config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+          }
+
+          response = await withTimeout(
+            ai.models.generateContent({
+              model: modelName,
+              contents: userPrompt,
+              config,
+            }),
+            GEMINI_REQUEST_TIMEOUT_MS
+          );
+          lastError = null;
+          break;
+        } catch (attemptErr) {
+          const canRetry = isTransientGeminiError(attemptErr) && attempt < maxAttempts - 1;
+          if (canRetry) {
+            await sleep(RETRY_DELAYS_MS[attempt] ?? 1600);
+            continue;
+          }
+          throw attemptErr;
+        }
+      }
+      if (!lastError) break;
+    } catch (err) {
+      lastError = err;
+      const canFallbackModel = modelName !== DEFAULT_GEMINI_MODEL;
+      if (canFallbackModel) {
+        continue;
+      }
+      const classified = classifyGeminiError(err);
+      throw new GeminiCaptionError(classified.message, classified.statusCode, classified.code);
+    }
+  }
+
+  if (lastError) {
+    const classified = classifyGeminiError(lastError);
+    throw new GeminiCaptionError(classified.message, classified.statusCode, classified.code);
+  }
+
+  const rawText = response?.text;
+  if (!rawText) {
+    throw new GeminiCaptionError(
+      'ไม่สามารถสร้างแฮชแท็กด้วย Gemini AI ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง',
+      503,
+      'gemini_empty_response'
+    );
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(stripJsonCodeFences(rawText));
+  } catch {
+    throw new GeminiCaptionError(
+      'ไม่สามารถประมวลผลแฮชแท็กจาก Gemini AI ได้ กรุณากดลองใหม่อีกครั้ง',
+      503,
+      'gemini_invalid_json'
+    );
+  }
+
+  const rawHashtags =
+    typeof parsedJson === 'object' && parsedJson !== null && 'hashtags' in parsedJson
+      ? (parsedJson as { hashtags?: unknown }).hashtags
+      : parsedJson;
+  const hashtags = normalizeTrendingHashtags(rawHashtags);
+
+  if (hashtags.length === 0) {
+    throw new GeminiCaptionError(
+      'ไม่พบแฮชแท็กที่เหมาะสมจาก Gemini AI กรุณาลองระบุรายละเอียดสินค้าเพิ่มเติม',
+      503,
+      'gemini_empty_hashtags'
+    );
+  }
+
+  return { hashtags };
 }

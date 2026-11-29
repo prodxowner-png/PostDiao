@@ -8,13 +8,16 @@ import {
   ChevronDown,
   Copy,
   FileClock,
+  Hash,
   ImagePlus,
   Link2,
   Loader2,
   MessageCircle,
+  Plus,
   Save,
   Send,
   Share2,
+  Smile,
   Sparkles,
   Store,
   X,
@@ -22,6 +25,19 @@ import {
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { apiFetch, parseApiJsonResponse } from '../../lib/http';
 import { ApiHttpError, emitGeminiApiError } from '../../lib/ai/api-error';
+import {
+  appendHashtagsToCaption,
+  extractExistingHashtags,
+  getAiCaptionSections,
+  mergeGeneratedPlatformResult,
+} from '../../lib/ai/caption-sections';
+import {
+  EMOJI_CATEGORIES,
+  insertEmojiAtCursor,
+  PLATFORM_EMOJI_HINT,
+  PLATFORM_EMOJI_SETS,
+  type EmojiCategoryId,
+} from '../../lib/posts/platform-emojis';
 import { SAMPLE_MEDIA_GALLERY } from '../../lib/seed';
 import { createPostRequestSchema, PLATFORM_CHAR_LIMITS } from '../../lib/posts/validation';
 import type {
@@ -188,6 +204,60 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiConfigWarning, setAiConfigWarning] = useState<string | null>(null);
   const [lineButtonLabel, setLineButtonLabel] = useState<string | null>(null);
+  const [aiResult, setAiResult] = useState<GeneratedCaptionsResult | null>(null);
+  const [aiResultTab, setAiResultTab] = useState<SocialPlatform>('facebook');
+  const [copiedSectionKey, setCopiedSectionKey] = useState<string | null>(null);
+  const copyResetTimerRef = useRef<number | null>(null);
+  const step4CardRef = useRef<HTMLElement | null>(null);
+  const [trendingHashtags, setTrendingHashtags] = useState<
+    Array<{ tag: string; category: 'trending' | 'niche' | 'branded' }>
+  >([]);
+  const [hashtagsLoading, setHashtagsLoading] = useState(false);
+  const [hashtagsError, setHashtagsError] = useState<string | null>(null);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [emojiCategory, setEmojiCategory] = useState<EmojiCategoryId>('recommended');
+  const captionTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const emojiPickerRef = useRef<HTMLDivElement | null>(null);
+  const emojiToggleBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyResetTimerRef.current) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    setEmojiCategory('recommended');
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!emojiPickerOpen) return;
+    function handleOutsideOrEscape(e: MouseEvent | KeyboardEvent) {
+      if (e instanceof KeyboardEvent) {
+        if (e.key === 'Escape') {
+          setEmojiPickerOpen(false);
+          emojiToggleBtnRef.current?.focus();
+        }
+        return;
+      }
+      const target = e.target as Node | null;
+      if (
+        target &&
+        !emojiPickerRef.current?.contains(target) &&
+        !emojiToggleBtnRef.current?.contains(target)
+      ) {
+        setEmojiPickerOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideOrEscape);
+    document.addEventListener('keydown', handleOutsideOrEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideOrEscape);
+      document.removeEventListener('keydown', handleOutsideOrEscape);
+    };
+  }, [emojiPickerOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -294,6 +364,62 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     showToast('success', `คัดลอกแคปชันไปยังครบทั้ง 3 แพลตฟอร์มแล้ว`);
   }
 
+  async function handleCopyAiSection(copyKey: string, text: string, label: string) {
+    if (!text) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+    if (copied) {
+      setCopiedSectionKey(copyKey);
+      if (copyResetTimerRef.current) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+      copyResetTimerRef.current = window.setTimeout(() => {
+        setCopiedSectionKey(null);
+      }, 1800);
+      showToast('success', `คัดลอก${label}แล้ว`);
+    } else {
+      showToast('error', 'ไม่สามารถคัดลอกข้อความได้ กรุณาเลือกข้อความเพื่อคัดลอก');
+    }
+  }
+
+  function handleApplyAiPlatformToEditor(platform: SocialPlatform) {
+    if (!aiResult) return;
+    const view = getAiCaptionSections(aiResult, platform);
+    const nextCaption = platform === 'line' ? aiResult.line_oa.message.trim() : view.fullText;
+    setCaptions((prev) => ({
+      ...prev,
+      [platform]: nextCaption,
+    }));
+    if (platform === 'line') {
+      setLineButtonLabel(aiResult.line_oa.button_label);
+    }
+    setActiveTab(platform);
+    showToast('success', `นำแคปชัน ${PLATFORM_LABEL[platform]} ลงในช่องแก้ไขแล้ว`);
+  }
+
   async function handleGenerateAiCaptions(targetPlatform: 'all' | SocialPlatform = 'all') {
     setAiError(null);
     const access = checkAccess('ai_generation');
@@ -349,7 +475,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
         .filter(Boolean)
         .join('\n\n');
 
+      setAiResult((prev) => mergeGeneratedPlatformResult(prev, data, targetPlatform));
       if (targetPlatform === 'all') {
+        const shouldScrollToTabs = aiPanelOpen;
+        setAiResultTab(activeTab);
         setCaptions({
           facebook: fbFull,
           instagram: igFull,
@@ -359,7 +488,13 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
         showToast('success', 'Gemini AI สร้างแคปชันแยกสไตล์ครบทั้ง 3 แพลตฟอร์มแล้ว');
         setAiPanelOpen(false);
         setStep4AiOpen(false);
+        if (shouldScrollToTabs) {
+          window.setTimeout(() => {
+            step4CardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 120);
+        }
       } else {
+        setAiResultTab(targetPlatform);
         const nextText =
           targetPlatform === 'facebook'
             ? fbFull
@@ -420,6 +555,152 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
       setAiLoading(false);
       setAiLoadingTarget(null);
     }
+  }
+
+  async function handleGenerateTrendingHashtags() {
+    setHashtagsError(null);
+    const access = checkAccess('ai_generation');
+    if (!access.allowed) {
+      const msg =
+        access.message ??
+        'โควตาใช้งาน Gemini AI เต็มแล้วหรือแพ็กเกจหมดอายุ กรุณาตรวจสอบแพ็กเกจ';
+      setHashtagsError(msg);
+      showToast('error', msg);
+      return;
+    }
+
+    if (aiConfigWarning) {
+      setHashtagsError(aiConfigWarning);
+      return;
+    }
+
+    const sourceTopic = productInfo.trim() || captions[activeTab].trim();
+    if (sourceTopic.length < 2) {
+      setHashtagsError('กรุณากรอกรายละเอียดสินค้าอย่างน้อย 2 ตัวอักษรเพื่อสร้างแฮชแท็กกำลังมาแรง');
+      return;
+    }
+
+    setHashtagsLoading(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
+    try {
+      const res = await apiFetch('/api/ai/generate-hashtags', {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          workspaceId: workspace?.id,
+          productInfo: sourceTopic,
+          platform: activeTab,
+        }),
+      });
+      const data = await parseApiJsonResponse<{
+        hashtags: Array<{ tag: string; category: 'trending' | 'niche' | 'branded' }>;
+        error?: string;
+      }>(res, 'ไม่สามารถสร้างแฮชแท็กกำลังมาแรงได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง');
+
+      const list = Array.isArray(data.hashtags) ? data.hashtags : [];
+      setTrendingHashtags(list);
+      showToast('success', `สร้างแฮชแท็กกำลังมาแรง ${list.length} คำแล้ว`);
+      await recordAiQuotaUsage();
+    } catch (err) {
+      const retryAction = () => {
+        void handleGenerateTrendingHashtags();
+      };
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        const timeoutMsg = 'การเชื่อมต่อ Gemini AI ใช้เวลานานเกินกำหนด กรุณากดลองใหม่อีกครั้ง';
+        setHashtagsError(timeoutMsg);
+        emitGeminiApiError({
+          status: 504,
+          code: 'gemini_timeout',
+          serverMessage: timeoutMsg,
+          endpoint: '/api/ai/generate-hashtags',
+          onRetry: retryAction,
+        });
+      } else if (err instanceof ApiHttpError) {
+        setHashtagsError(err.message);
+        emitGeminiApiError({
+          status: err.status,
+          code: err.code,
+          serverMessage: err.message,
+          endpoint: err.endpoint ?? '/api/ai/generate-hashtags',
+          onRetry: retryAction,
+        });
+      } else {
+        const fallbackMsg =
+          err instanceof Error ? err.message : 'ไม่สามารถสร้างแฮชแท็กด้วย Gemini AI ได้ในขณะนี้';
+        setHashtagsError(fallbackMsg);
+        emitGeminiApiError({
+          status: 503,
+          code: 'gemini_error',
+          serverMessage: fallbackMsg,
+          endpoint: '/api/ai/generate-hashtags',
+          onRetry: retryAction,
+        });
+      }
+    } finally {
+      window.clearTimeout(timeoutId);
+      setHashtagsLoading(false);
+    }
+  }
+
+  function handleAppendTrendingHashtags(tagsToAppend: string[]) {
+    const platformLimit = PLATFORM_CHAR_LIMITS[activeTab];
+    const currentText = captions[activeTab];
+    const { nextCaption, addedTags } = appendHashtagsToCaption(
+      currentText,
+      tagsToAppend,
+      platformLimit
+    );
+
+    if (addedTags.length === 0) {
+      showToast('info', `แฮชแท็กที่เลือกอยู่ในแท็บ ${PLATFORM_LABEL[activeTab]} ครบแล้ว`);
+      return;
+    }
+
+    setCaptions((prev) => ({
+      ...prev,
+      [activeTab]: nextCaption,
+    }));
+    showToast(
+      'success',
+      `เพิ่ม ${addedTags.length} แฮชแท็กลงแท็บ ${PLATFORM_LABEL[activeTab]} แล้ว`
+    );
+  }
+
+  function handleInsertEmoji(emoji: string) {
+    const textarea = captionTextareaRef.current;
+    const currentText = captions[activeTab];
+    const maxLimit = PLATFORM_CHAR_LIMITS[activeTab];
+    const { nextText, nextCaretPos, inserted } = insertEmojiAtCursor(
+      currentText,
+      emoji,
+      textarea?.selectionStart,
+      textarea?.selectionEnd,
+      maxLimit
+    );
+
+    if (!inserted) {
+      showToast('error', `ข้อความในแท็บ ${PLATFORM_LABEL[activeTab]} เต็มความยาวสูงสุดแล้ว`);
+      return;
+    }
+
+    setCaptions((prev) => ({
+      ...prev,
+      [activeTab]: nextText,
+    }));
+
+    window.requestAnimationFrame(() => {
+      const el = captionTextareaRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(nextCaretPos, nextCaretPos);
+      }
+    });
   }
 
   function handleAddMediaUrl() {
@@ -904,14 +1185,25 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 </div>
               </div>
 
-              <span className="px-2 py-0.5 rounded-full bg-white/90 border border-violet-200/70 text-violet-700 text-[10.5px] font-semibold inline-flex items-center gap-0.5 shrink-0">
-                <span>{aiPanelOpen ? 'พับเก็บ' : 'เปิดใช้'}</span>
-                <ChevronDown
-                  className={`h-3 w-3 transition-transform duration-200 ${
-                    aiPanelOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {aiResult && (
+                  <span
+                    data-testid="step3-ai-ready-badge"
+                    className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10.5px] font-semibold"
+                  >
+                    <Check className="h-3 w-3 shrink-0" />
+                    <span>ครบ 3 ช่องทาง</span>
+                  </span>
+                )}
+                <span className="px-2 py-0.5 rounded-full bg-white/90 border border-violet-200/70 text-violet-700 text-[10.5px] font-semibold inline-flex items-center gap-0.5 shrink-0">
+                  <span>{aiPanelOpen ? 'พับเก็บ' : 'เปิดใช้'}</span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform duration-200 ${
+                      aiPanelOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </span>
+              </div>
             </button>
 
             {/* Expandable Body */}
@@ -937,22 +1229,26 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                         id="ai-product-info"
                         rows={3}
                         value={productInfo}
-                        onChange={(e) => setProductInfo(e.target.value)}
+                        onChange={(e) => {
+                          setProductInfo(e.target.value);
+                          if (aiError) setAiError(null);
+                        }}
                         placeholder="เช่น เซรั่มยูคาลิปตัสและโสม 30ml ราคา 690 บาท ซึมไว เหมาะกับผิวแพ้ง่าย ส่งฟรีทั่วไทย..."
                         className="w-full text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 min-h-[84px] rounded-xl bg-white border border-slate-200 px-3 py-2 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
                       />
                     </div>
 
-                    {/* Horizontal Scrollable Tone Chips */}
+                    {/* Tone Chips (wrap cleanly on mobile) */}
                     <div className="space-y-1.5">
                       <span className="block text-xs font-medium text-slate-700">โทนภาษา</span>
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
                         {TONE_OPTIONS.map((opt) => {
                           const isSelected = tone === opt.value;
                           return (
                             <button
                               key={opt.value}
                               type="button"
+                              aria-pressed={isSelected}
                               onClick={() => setTone(opt.value)}
                               className={`h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                                 isSelected
@@ -1005,7 +1301,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
 
                     <button
                       type="button"
-                      onClick={() => void handleGenerateAiCaptions()}
+                      data-testid="step3-ai-generate-all"
+                      onClick={() => void handleGenerateAiCaptions('all')}
                       disabled={aiLoading || Boolean(aiConfigWarning)}
                       className="w-full h-10 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-500/20 inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     >
@@ -1017,7 +1314,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                       ) : (
                         <>
                           <Sparkles strokeWidth={1.8} className="h-4 w-4 shrink-0" />
-                          <span>✨ สร้างแคปชันให้ทุกแพลตฟอร์ม</span>
+                          <span>สร้างแคปชันทั้ง 3 แพลตฟอร์มพร้อมกัน</span>
                         </>
                       )}
                     </button>
@@ -1034,6 +1331,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
               STEP 4: แคปชันและเนื้อหา (Structured Editor with Status Dots)
           ================================================================= */}
           <section
+            ref={step4CardRef}
             aria-label="ขั้นตอนที่ 4 แคปชันและเนื้อหา"
             data-testid="step4-captions-card"
             className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] space-y-3"
@@ -1208,73 +1506,583 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
               )}
             </AnimatePresence>
 
-            {/* Platform Tabs with Colored Icons + Emerald Status Dot */}
-            <div
-              role="tablist"
-              aria-label="แท็บแคปชันแต่ละแพลตฟอร์ม"
-              className="bg-slate-100/90 p-1 rounded-xl grid grid-cols-3 gap-1"
-            >
-              {(['facebook', 'instagram', 'line'] as const).map((plat) => {
-                const active = activeTab === plat;
-                const hasContent = captions[plat].trim().length > 0;
+            {/* Structured AI Caption Results in Platform-Separated Tabs with Per-Section Copy */}
+            <AnimatePresence initial={false}>
+              {aiResult && (() => {
+                const activeAiView = getAiCaptionSections(aiResult, aiResultTab);
+                const fullCopyKey = `${aiResultTab}-all`;
+                const isFullCopied = copiedSectionKey === fullCopyKey;
+
                 return (
-                  <button
-                    key={plat}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveTab(plat)}
-                    className={`h-9 px-1.5 sm:px-2 rounded-lg text-[11.5px] sm:text-xs font-medium flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                      active
-                        ? 'bg-white text-slate-900 shadow-2xs font-semibold'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                  <motion.div
+                    key="ai-result-showcase"
+                    data-testid="ai-result-showcase"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="overflow-hidden"
                   >
-                    <PlatformBadgeIcon platform={plat} size="sm" />
-                    <span className="whitespace-nowrap">{PLATFORM_LABEL[plat]}</span>
-                    {hasContent && (
-                      <span
-                        aria-label="มีข้อความแล้ว"
-                        className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"
-                      />
-                    )}
-                  </button>
+                    <div className="rounded-xl bg-gradient-to-br from-indigo-50/75 via-violet-50/55 to-white border border-indigo-200/80 p-3 space-y-2.5">
+                      {/* Showcase Header */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Sparkles className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                          <p className="text-xs font-semibold text-slate-900 truncate">
+                            ผลลัพธ์แคปชันจาก Gemini AI
+                          </p>
+                          <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200/70 text-[10px] font-semibold shrink-0">
+                            แยกตามแพลตฟอร์ม
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          aria-label="ซ่อนผลลัพธ์แคปชันจาก AI"
+                          onClick={() => setAiResult(null)}
+                          className="h-6 w-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-white/80 cursor-pointer shrink-0"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      {/* Platform Tabs for AI Generated Captions */}
+                      <div
+                        role="tablist"
+                        aria-label="แท็บผลลัพธ์แคปชัน AI ตามแพลตฟอร์ม"
+                        className="bg-slate-200/70 p-1 rounded-lg grid grid-cols-3 gap-1"
+                      >
+                        {(['facebook', 'instagram', 'line'] as const).map((plat) => {
+                          const selected = aiResultTab === plat;
+                          return (
+                            <button
+                              key={plat}
+                              type="button"
+                              role="tab"
+                              data-testid={`ai-result-tab-${plat}`}
+                              aria-selected={selected}
+                              onClick={() => setAiResultTab(plat)}
+                              className={`h-8 px-1.5 sm:px-2 rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                selected
+                                  ? 'bg-white text-indigo-700 font-semibold shadow-2xs ring-1 ring-indigo-200/60'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              <PlatformBadgeIcon platform={plat} size="sm" />
+                              <span className="whitespace-nowrap">{PLATFORM_LABEL[plat]}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Per-Section Content + Individual Copy Buttons */}
+                      <div
+                        role="tabpanel"
+                        aria-label={`ผลลัพธ์ AI สำหรับ ${activeAiView.platformLabel}`}
+                        className="space-y-2"
+                      >
+                        {activeAiView.sections.map((section) => {
+                          const copyKey = `${aiResultTab}-${section.key}`;
+                          const isCopied = copiedSectionKey === copyKey;
+                          return (
+                            <div
+                              key={copyKey}
+                              data-testid={`ai-section-${aiResultTab}-${section.key}`}
+                              className="rounded-lg bg-white border border-slate-200/80 p-2.5 space-y-2"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-semibold text-slate-600 truncate">
+                                  {section.label}
+                                </span>
+                                <button
+                                  type="button"
+                                  data-testid={`copy-ai-section-${aiResultTab}-${section.key}`}
+                                  onClick={() =>
+                                    void handleCopyAiSection(
+                                      copyKey,
+                                      section.text,
+                                      section.label
+                                    )
+                                  }
+                                  className={`h-7 px-2.5 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 border transition-all active:scale-95 shrink-0 cursor-pointer ${
+                                    isCopied
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200'
+                                  }`}
+                                >
+                                  {isCopied ? (
+                                    <>
+                                      <Check className="h-3 w-3 shrink-0" />
+                                      <span>คัดลอกแล้ว</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3 w-3 shrink-0" />
+                                      <span>{section.copyButtonLabel}</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+
+                              {section.items ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {section.items.map((tag, idx) => (
+                                    <span
+                                      key={`${tag}-${idx}`}
+                                      className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200/60 text-xs font-medium"
+                                    >
+                                      {tag}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : section.key === 'button_label' ? (
+                                <span className="inline-flex items-center px-3 py-1 rounded-lg bg-[#06C755]/10 text-[#059640] border border-[#06C755]/25 text-xs font-semibold">
+                                  {section.text}
+                                </span>
+                              ) : (
+                                <p className="text-xs sm:text-[13px] leading-relaxed text-slate-800 whitespace-pre-wrap break-words">
+                                  {section.text}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Footer Actions: Copy Full Platform Bundle or Apply to Editor */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          data-testid={`copy-ai-full-${aiResultTab}`}
+                          onClick={() =>
+                            void handleCopyAiSection(
+                              fullCopyKey,
+                              activeAiView.fullText,
+                              `ทั้งหมดของ ${activeAiView.platformLabel}`
+                            )
+                          }
+                          className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-all active:scale-95 cursor-pointer ${
+                            isFullCopied
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-white text-slate-700 border-slate-200/90 hover:border-violet-300 hover:text-violet-700'
+                          }`}
+                        >
+                          {isFullCopied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 shrink-0" />
+                              <span>คัดลอกทั้งชุดแล้ว</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 shrink-0" />
+                              <span>คัดลอกทั้งชุด ({activeAiView.platformLabel})</span>
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid={`apply-ai-to-editor-${aiResultTab}`}
+                          onClick={() => handleApplyAiPlatformToEditor(aiResultTab)}
+                          className="h-8 px-3 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+                        >
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                          <span>ใส่ลงช่องแก้ไข {activeAiView.platformLabel}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
                 );
-              })}
-            </div>
+              })()}
+            </AnimatePresence>
 
-            {/* Refined Caption Textarea */}
-            <div className="space-y-2">
-              <textarea
-                id="platform-caption-textarea"
-                aria-label={`ข้อความสำหรับ ${PLATFORM_LABEL[activeTab]}`}
-                rows={6}
-                value={activeCaption}
-                onChange={(e) =>
-                  setCaptions((prev) => ({ ...prev, [activeTab]: e.target.value }))
-                }
-                placeholder={`เขียนแคปชันสำหรับ ${PLATFORM_LABEL[activeTab]} หรือกดปุ่ม "AI สร้างแคปชัน" ด้านบนเพื่อร่างแยกแพลตฟอร์มทันที...`}
-                className="w-full text-[14px] leading-relaxed text-slate-800 placeholder:text-[13.5px] placeholder:text-slate-400 min-h-[132px] rounded-xl border border-slate-200/90 p-3 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
-              />
-
-              {activeTab === 'line' && lineButtonLabel && (
-                <p className="text-xs text-violet-700 bg-violet-50/70 px-2.5 py-1.5 rounded-lg">
-                  ปุ่มแนะนำสำหรับ LINE OA: <span className="font-semibold">{lineButtonLabel}</span>
-                </p>
-              )}
-
-              {/* Footer Row: Platform Tip on Left + Tabular Character Counter on Right */}
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="text-slate-500 truncate">{PLATFORM_TIP[activeTab]}</span>
-                <span
-                  data-testid="caption-char-counter"
-                  className={`font-sans tabular-nums shrink-0 ${
-                    isOverLimit ? 'text-rose-600 font-semibold' : 'text-slate-500 font-medium'
-                  }`}
-                >
-                  {activeCaption.length.toLocaleString()} / {maxChars.toLocaleString()}
-                </span>
+            {/* Connected Tab Control (Facebook, Instagram, LINE OA) + Per-Platform Corner Copy Button */}
+            <div className="rounded-xl border border-slate-200/85 bg-white overflow-hidden">
+              <div
+                role="tablist"
+                aria-label="แท็บแคปชันแต่ละแพลตฟอร์ม"
+                className="bg-slate-100/90 border-b border-slate-200/75 px-1.5 pt-1.5 grid grid-cols-3 gap-1"
+              >
+                {(['facebook', 'instagram', 'line'] as const).map((plat) => {
+                  const active = activeTab === plat;
+                  const hasContent = captions[plat].trim().length > 0;
+                  return (
+                    <button
+                      key={plat}
+                      id={`composer-caption-tab-${plat}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      aria-controls={`composer-caption-panel-${plat}`}
+                      onClick={() => setActiveTab(plat)}
+                      className={`relative h-9 px-1.5 sm:px-2 rounded-t-lg text-[11.5px] sm:text-xs flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
+                        active
+                          ? 'bg-white text-slate-900 font-semibold border border-b-0 border-slate-200/80 shadow-[0_-1px_4px_rgba(15,23,42,0.03)]'
+                          : 'text-slate-600 font-medium hover:text-slate-900 hover:bg-white/50'
+                      }`}
+                    >
+                      <PlatformBadgeIcon platform={plat} size="sm" />
+                      <span className="whitespace-nowrap">{PLATFORM_LABEL[plat]}</span>
+                      {hasContent && (
+                        <span
+                          aria-label="มีข้อความแล้ว"
+                          data-testid={`caption-tab-dot-${plat}`}
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+
+              {/* Active Platform Tab Panel with Corner Copy Button */}
+              {(() => {
+                const editorCopyKey = `editor-${activeTab}`;
+                const isEditorCopied = copiedSectionKey === editorCopyKey;
+                const hasActiveText = activeCaption.trim().length > 0;
+
+                return (
+                  <div
+                    id={`composer-caption-panel-${activeTab}`}
+                    role="tabpanel"
+                    aria-labelledby={`composer-caption-tab-${activeTab}`}
+                    className="relative p-3 space-y-2.5 bg-white"
+                  >
+                    {/* Top Corner Bar of the Active Tab Panel */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <PlatformBadgeIcon platform={activeTab} size="sm" />
+                        <span className="text-xs font-semibold text-slate-700 truncate">
+                          <span className="hidden sm:inline">แคปชัน </span>
+                          {PLATFORM_LABEL[activeTab]}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold shrink-0 ${
+                            hasActiveText
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {hasActiveText ? 'พร้อมใช้' : 'ว่าง'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          ref={emojiToggleBtnRef}
+                          type="button"
+                          data-testid={`emoji-picker-toggle-${activeTab}`}
+                          aria-label={`เปิดหน้าต่างอีโมจิสำหรับ ${PLATFORM_LABEL[activeTab]}`}
+                          aria-expanded={emojiPickerOpen}
+                          aria-haspopup="dialog"
+                          onClick={() => setEmojiPickerOpen((prev) => !prev)}
+                          className={`h-7 px-2 sm:px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border transition-all active:scale-95 shrink-0 cursor-pointer ${
+                            emojiPickerOpen
+                              ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                              : 'bg-slate-50 text-slate-700 border-slate-200/90 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200'
+                          }`}
+                        >
+                          <Smile className="h-3 w-3 shrink-0" />
+                          <span>อีโมจิ</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid={`copy-platform-caption-${activeTab}`}
+                          aria-label={`คัดลอกข้อความ ${PLATFORM_LABEL[activeTab]}`}
+                          disabled={!hasActiveText}
+                          onClick={() =>
+                            void handleCopyAiSection(
+                              editorCopyKey,
+                              activeCaption.trim(),
+                              `ข้อความ ${PLATFORM_LABEL[activeTab]}`
+                            )
+                          }
+                          className={`h-7 px-2 sm:px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border transition-all active:scale-95 shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                            isEditorCopied
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-slate-50 text-slate-700 border-slate-200/90 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200'
+                          }`}
+                        >
+                          {isEditorCopied ? (
+                            <>
+                              <Check className="h-3 w-3 shrink-0" />
+                              <span>คัดลอกแล้ว</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3 shrink-0" />
+                              <span>
+                                คัดลอก<span className="hidden sm:inline">ข้อความ</span>
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Floating Emoji Picker Overlay */}
+                    <AnimatePresence>
+                      {emojiPickerOpen && (
+                        <motion.div
+                          ref={emojiPickerRef}
+                          key="emoji-picker-overlay"
+                          role="dialog"
+                          aria-label={`เลือกอีโมจิสำหรับ ${PLATFORM_LABEL[activeTab]}`}
+                          data-testid="emoji-picker-overlay"
+                          initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                          transition={{ duration: 0.16 }}
+                          className="absolute right-3 top-11 z-30 w-[calc(100%-1.5rem)] sm:w-[328px] max-w-full rounded-2xl bg-white border border-slate-200/90 shadow-xl shadow-slate-900/12 p-3 space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <PlatformBadgeIcon platform={activeTab} size="sm" />
+                                <p className="text-xs font-semibold text-slate-900 truncate">
+                                  อีโมจิสำหรับ {PLATFORM_LABEL[activeTab]}
+                                </p>
+                              </div>
+                              <p className="text-[10.5px] text-slate-500 truncate mt-0.5">
+                                {PLATFORM_EMOJI_HINT[activeTab]}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label="ปิดหน้าต่างอีโมจิ"
+                              data-testid="emoji-picker-close"
+                              onClick={() => setEmojiPickerOpen(false)}
+                              className="h-6 w-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0 cursor-pointer"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+
+                          {/* Category Pills */}
+                          <div className="flex flex-wrap items-center gap-1">
+                            {EMOJI_CATEGORIES.map((cat) => {
+                              const selected = emojiCategory === cat.id;
+                              return (
+                                <button
+                                  key={cat.id}
+                                  type="button"
+                                  data-testid={`emoji-category-${cat.id}`}
+                                  aria-pressed={selected}
+                                  onClick={() => setEmojiCategory(cat.id)}
+                                  className={`h-6.5 px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer ${
+                                    selected
+                                      ? 'bg-violet-600 text-white shadow-2xs'
+                                      : 'bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-700'
+                                  }`}
+                                >
+                                  {cat.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Emoji Grid */}
+                          <div className="grid grid-cols-6 gap-1">
+                            {PLATFORM_EMOJI_SETS[activeTab][emojiCategory].map((emoji, idx) => (
+                              <button
+                                key={`${emoji}-${idx}`}
+                                type="button"
+                                data-testid={`emoji-option-${idx}`}
+                                aria-label={`แทรกอีโมจิ ${emoji}`}
+                                onClick={() => handleInsertEmoji(emoji)}
+                                className="h-9 rounded-lg text-lg flex items-center justify-center hover:bg-violet-50 active:scale-90 transition-all cursor-pointer"
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Refined Caption Textarea */}
+                    <textarea
+                      ref={captionTextareaRef}
+                      id="platform-caption-textarea"
+                      aria-label={`ข้อความสำหรับ ${PLATFORM_LABEL[activeTab]}`}
+                      rows={6}
+                      value={activeCaption}
+                      onChange={(e) =>
+                        setCaptions((prev) => ({ ...prev, [activeTab]: e.target.value }))
+                      }
+                      placeholder={`เขียนแคปชันสำหรับ ${PLATFORM_LABEL[activeTab]} หรือกดปุ่ม "AI สร้างแคปชัน" ด้านบนเพื่อร่างแยกแพลตฟอร์มทันที...`}
+                      className="w-full text-[14px] leading-relaxed text-slate-800 placeholder:text-[13.5px] placeholder:text-slate-400 min-h-[132px] rounded-xl border border-slate-200/90 p-3 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
+                    />
+
+                    {activeTab === 'line' && lineButtonLabel && (
+                      <p className="text-xs text-violet-700 bg-violet-50/70 px-2.5 py-1.5 rounded-lg">
+                        ปุ่มแนะนำสำหรับ LINE OA:{' '}
+                        <span className="font-semibold">{lineButtonLabel}</span>
+                      </p>
+                    )}
+
+                    {/* Footer Row: Platform Tip on Left + Tabular Character Counter on Right */}
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-slate-500 truncate">{PLATFORM_TIP[activeTab]}</span>
+                      <span
+                        data-testid="caption-char-counter"
+                        className={`font-sans tabular-nums shrink-0 ${
+                          isOverLimit ? 'text-rose-600 font-semibold' : 'text-slate-500 font-medium'
+                        }`}
+                      >
+                        {activeCaption.length.toLocaleString()} / {maxChars.toLocaleString()}
+                      </span>
+                    </div>
+
+                    {/* Trending Hashtags Generator & One-Click Append Bar */}
+                    {(() => {
+                      const existingTagsInActive = extractExistingHashtags(activeCaption);
+                      const remainingTags = trendingHashtags.filter(
+                        (item) => !existingTagsInActive.has(item.tag.toLowerCase())
+                      );
+                      const allTrendingAdded =
+                        trendingHashtags.length > 0 && remainingTags.length === 0;
+
+                      return (
+                        <div
+                          data-testid="trending-hashtags-panel"
+                          className="pt-2.5 mt-1 border-t border-slate-100 space-y-2.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="h-5 w-5 rounded-md bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                                <Hash strokeWidth={2.1} className="h-3 w-3" />
+                              </span>
+                              <span className="text-xs font-semibold text-slate-800 truncate">
+                                แฮชแท็กกำลังมาแรง
+                              </span>
+                              {trendingHashtags.length > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/70 text-[10px] font-semibold tabular-nums shrink-0">
+                                  {trendingHashtags.length} คำ
+                                </span>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              data-testid="generate-trending-hashtags-btn"
+                              disabled={hashtagsLoading || Boolean(aiConfigWarning)}
+                              onClick={() => void handleGenerateTrendingHashtags()}
+                              className="h-7 px-2.5 rounded-lg bg-violet-50 hover:bg-violet-100/90 text-violet-700 border border-violet-200/80 text-[11px] font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
+                            >
+                              {hashtagsLoading ? (
+                                <Loader2 strokeWidth={2} className="h-3 w-3 animate-spin shrink-0" />
+                              ) : (
+                                <Sparkles strokeWidth={2} className="h-3 w-3 shrink-0" />
+                              )}
+                              <span>
+                                {trendingHashtags.length > 0 ? 'สร้างชุดใหม่' : 'สร้างแฮชแท็กฮิต'}
+                              </span>
+                            </button>
+                          </div>
+
+                          {/* Quick inline product topic field when Step 3 productInfo is still empty */}
+                          {productInfo.trim().length < 2 && trendingHashtags.length === 0 && (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                id="trending-hashtag-topic"
+                                type="text"
+                                value={productInfo}
+                                onChange={(e) => {
+                                  setProductInfo(e.target.value);
+                                  if (hashtagsError) setHashtagsError(null);
+                                }}
+                                placeholder="ระบุสินค้าสั้นๆ เช่น เซรั่มผิวใส 30ml หรือ กาแฟดริปคั่วกลาง..."
+                                className="flex-1 min-w-0 h-8 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
+                              />
+                            </div>
+                          )}
+
+                          {hashtagsError && (
+                            <p role="alert" className="text-[11px] text-rose-600 break-words">
+                              {hashtagsError}
+                            </p>
+                          )}
+
+                          {trendingHashtags.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="flex flex-wrap gap-1.5">
+                                {trendingHashtags.map((item, idx) => {
+                                  const alreadyAdded = existingTagsInActive.has(
+                                    item.tag.toLowerCase()
+                                  );
+                                  return (
+                                    <button
+                                      key={`${item.tag}-${idx}`}
+                                      type="button"
+                                      data-testid={`trending-hashtag-chip-${idx}`}
+                                      onClick={() => handleAppendTrendingHashtags([item.tag])}
+                                      title={
+                                        alreadyAdded
+                                          ? `มี ${item.tag} ในแท็บ ${PLATFORM_LABEL[activeTab]} แล้ว`
+                                          : `คลิกเพื่อเพิ่ม ${item.tag} ลงแท็บ ${PLATFORM_LABEL[activeTab]}`
+                                      }
+                                      className={`h-7 px-2 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 border transition-all active:scale-95 cursor-pointer ${
+                                        alreadyAdded
+                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200/90'
+                                          : 'bg-slate-50/80 text-slate-700 border-slate-200/80 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200'
+                                      }`}
+                                    >
+                                      {alreadyAdded ? (
+                                        <Check className="h-2.5 w-2.5 shrink-0" />
+                                      ) : (
+                                        <Plus className="h-2.5 w-2.5 shrink-0 text-violet-500" />
+                                      )}
+                                      <span>{item.tag}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[10.5px] text-slate-500">
+                                  แตะแต่ละแท็กเพื่อเพิ่มทีละคำ หรือเพิ่มทั้งชุดลงแท็บที่เลือก
+                                </span>
+                                <button
+                                  type="button"
+                                  data-testid="append-all-trending-hashtags-btn"
+                                  disabled={allTrendingAdded}
+                                  onClick={() =>
+                                    handleAppendTrendingHashtags(
+                                      trendingHashtags.map((item) => item.tag)
+                                    )
+                                  }
+                                  className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 shrink-0 cursor-pointer disabled:cursor-not-allowed ${
+                                    allTrendingAdded
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-2xs hover:opacity-95'
+                                  }`}
+                                >
+                                  {allTrendingAdded ? (
+                                    <>
+                                      <Check className="h-3.5 w-3.5 shrink-0" />
+                                      <span>เพิ่มครบลงแท็บ {PLATFORM_LABEL[activeTab]} แล้ว</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Plus className="h-3.5 w-3.5 shrink-0" />
+                                      <span>
+                                        เพิ่มทั้งหมดลงแท็บ {PLATFORM_LABEL[activeTab]} (
+                                        {remainingTags.length})
+                                      </span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                );
+              })()}
             </div>
           </section>
 

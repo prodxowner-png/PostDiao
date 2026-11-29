@@ -10,6 +10,8 @@ import {
   GeminiCaptionError,
   generateCaptionsInputSchema,
   generatePlatformCaptions,
+  generateTrendingHashtags,
+  generateTrendingHashtagsInputSchema,
   getGeminiRuntimeStatus,
   isGeminiApiKeyConfigured,
   logGeminiStartupCheck,
@@ -256,6 +258,58 @@ async function startServer() {
       const updatedSub = incrementServerAiQuota(workspaceId);
       return res.json({
         ...captions,
+        aiQuota: {
+          used: updatedSub.aiQuotaUsed,
+          limit: updatedSub.aiQuotaLimit,
+        },
+      });
+    } catch (err) {
+      const statusCode = err instanceof GeminiCaptionError ? err.statusCode : 503;
+      const code = err instanceof GeminiCaptionError ? err.code : 'gemini_error';
+      return res.status(statusCode).json({
+        error: mapGeminiErrorToThai(err),
+        code,
+      });
+    }
+  });
+
+  // 1c. Gemini AI Trending Hashtag Generator (server-side only + workspace access & quota guard)
+  app.post('/api/ai/generate-hashtags', async (req, res) => {
+    const effectiveGeminiKey =
+      getRuntimeSecretSync('GEMINI_API_KEY') ?? process.env.GEMINI_API_KEY;
+    if (!isGeminiApiKeyConfigured(effectiveGeminiKey)) {
+      console.warn(
+        '[PostDiao][System Log] Blocked /api/ai/generate-hashtags because GEMINI_API_KEY is not configured.'
+      );
+      return res.status(503).json({
+        error:
+          'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ในสภาพแวดล้อมปัจจุบัน กรุณาตรวจสอบใน Settings > Secrets',
+        code: 'gemini_api_key_missing',
+      });
+    }
+
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
+    if (!access.allowed) {
+      return res.status(402).json({
+        error: access.message ?? 'แพ็กเกจหรือโควตา AI ของคุณไม่สามารถใช้งานต่อได้',
+        code: access.reason ?? 'subscription_expired',
+      });
+    }
+
+    const parsed = generateTrendingHashtagsInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'ข้อมูลสินค้าไม่ถูกต้อง',
+      });
+    }
+
+    try {
+      const result = await generateTrendingHashtags(parsed.data);
+      const updatedSub = incrementServerAiQuota(workspaceId);
+      return res.json({
+        ...result,
         aiQuota: {
           used: updatedSub.aiQuotaUsed,
           limit: updatedSub.aiQuotaLimit,
