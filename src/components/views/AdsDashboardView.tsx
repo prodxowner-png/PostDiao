@@ -10,6 +10,9 @@ import {
 } from '../../lib/ads/performance-trends';
 import type { AppView } from '../../lib/types';
 import { DashboardWidget } from '../ads/DashboardWidget';
+import { Badge, type BadgeVariant } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Card } from '../ui/card';
 
 interface AdsDashboardViewProps {
   onNavigate: (view: AppView) => void;
@@ -37,16 +40,16 @@ const STATUS_FILTER_OPTIONS: Array<{ key: CampaignStatusFilter; label: string }>
   { key: 'paused', label: 'หยุดอยู่' },
 ];
 
-function getCostPillClass(tier: ReturnType<typeof getCostPerChatTier>): string {
+function getCostBadgeVariant(tier: ReturnType<typeof getCostPerChatTier>): BadgeVariant {
   switch (tier) {
     case 'efficient':
-      return 'bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+      return 'success';
     case 'moderate':
-      return 'bg-amber-50 text-amber-700 border border-amber-200/70';
+      return 'warning';
     case 'high':
-      return 'bg-rose-50 text-rose-700 border border-rose-200/70';
+      return 'destructive';
     default:
-      return 'bg-slate-100 text-slate-500';
+      return 'default';
   }
 }
 
@@ -123,35 +126,36 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
   }
 
   return (
-    <div className="space-y-3.5 pb-4">
+    <div className="space-y-4 pb-4 overflow-x-hidden">
       {/* 1. Compact Hero Header & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-0.5">
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0A2540]">
             แดชบอร์ดยิงแอด
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5 truncate">
+          <p className="text-xs sm:text-sm text-[#697386] mt-0.5 truncate">
             ติดตามผล เปิด-ปิดแคมเปญ และคุมงบอัตโนมัติ
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center shrink-0">
-          <button
+          <Button
             type="button"
+            variant="secondary"
             onClick={() => onNavigate('rules')}
-            className="h-10.5 px-3.5 rounded-xl bg-white border border-violet-200/80 text-violet-700 font-medium text-sm flex items-center justify-center gap-2 hover:bg-violet-50/70 active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+            className="font-semibold"
           >
-            <Bot strokeWidth={1.85} className="h-4 w-4 text-violet-600 shrink-0" />
+            <Bot strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
             <span>กฎอัตโนมัติ</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => onNavigate('boost')}
-            className="h-10.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-medium text-sm shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 hover:from-violet-700 hover:to-indigo-700 active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+            className="font-semibold"
           >
-            <Rocket strokeWidth={1.85} className="h-4 w-4 shrink-0" />
+            <Rocket strokeWidth={1.75} className="h-4 w-4 shrink-0" />
             <span>ยิงแอดด่วน</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -159,26 +163,27 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
       {expiringAdAccounts.length > 0 && (
         <div
           role="alert"
-          className="rounded-2xl bg-amber-50/90 border border-amber-200/80 px-3.5 py-2.5 flex items-center justify-between gap-3"
+          className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-4 py-3 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <AlertTriangle strokeWidth={2} className="h-4.5 w-4.5 text-amber-600 shrink-0" />
+            <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-[#B45309] shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-amber-950 truncate">
+              <p className="text-xs font-semibold text-[#0A2540] truncate">
                 บัญชี {shortExpiringAccountName} ใกล้หมดอายุ (&lt;7 วัน)
               </p>
-              <p className="text-[11px] text-amber-700/90 truncate">
+              <p className="text-[11px] text-[#B45309] truncate">
                 ต่ออายุเพื่อให้บอทดูแลโฆษณาได้ต่อเนื่อง
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={() => onNavigate('connections')}
-            className="shrink-0 h-8 px-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-xs active:scale-95 transition-all cursor-pointer"
+            className="shrink-0 bg-[#B45309] hover:bg-[#92400E] shadow-none"
           >
             ต่ออายุ
-          </button>
+          </Button>
         </div>
       )}
 
@@ -186,7 +191,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
       <div
         role="group"
         aria-label="ช่วงเวลาสรุปผลโฆษณา"
-        className="bg-slate-100/90 p-1 rounded-xl grid grid-cols-4 gap-1"
+        className="bg-[#EFF1F4] border border-[#E3E8EE]/70 p-1 rounded-lg grid grid-cols-4 gap-1"
       >
         {RANGE_OPTIONS.map((opt) => {
           const active = range === opt.key;
@@ -196,17 +201,17 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
               type="button"
               aria-pressed={active}
               onClick={() => setRange(opt.key)}
-              className={`relative h-8 rounded-lg text-xs transition-colors flex items-center justify-center whitespace-nowrap cursor-pointer ${
+              className={`relative min-h-[38px] sm:min-h-[34px] rounded-md text-xs transition-colors flex items-center justify-center whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'text-white font-semibold'
-                  : 'text-slate-600 font-medium hover:text-slate-900'
+                  ? 'text-[#0A2540] font-semibold'
+                  : 'text-[#425466] font-medium hover:text-[#0A2540]'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="adsDateRange"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-lg bg-violet-600 shadow-xs"
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E3E8EE]/60"
                 />
               )}
               <span className="relative z-10">{opt.label}</span>
@@ -215,52 +220,52 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
         })}
       </div>
 
-      {/* 4. 2x2 Executive KPI Grid (Visible Above the Fold on Mobile) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-        <div className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)]">
-          <p className="text-[11px] font-medium text-slate-500">ยอดใช้จ่ายรวม</p>
-          <p className="text-xl sm:text-2xl font-bold text-slate-900 font-sans tabular-nums tracking-tight mt-0.5">
+      {/* 4. 2x2 Executive KPI Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-[#697386]">ยอดใช้จ่ายรวม</p>
+          <p className="text-xl sm:text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.025em] mt-1">
             ฿{metrics.totalSpend.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
           </p>
-          <p className="text-[10.5px] text-slate-400 mt-0.5 truncate">
+          <p className="text-[11px] text-[#697386] mt-1 truncate">
             ทุกแคมเปญ · {activeRangeOpt.badgeLabel}
           </p>
-        </div>
+        </Card>
 
-        <div className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)]">
-          <p className="text-[11px] font-medium text-slate-500">ยอดทักแชท</p>
-          <p className="text-xl sm:text-2xl font-bold text-slate-900 font-sans tabular-nums tracking-tight mt-0.5">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-[#697386]">ยอดทักแชท</p>
+          <p className="text-xl sm:text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.025em] mt-1">
             {metrics.totalMessages.toLocaleString()}
           </p>
-          <p className="text-[10.5px] text-slate-400 mt-0.5 truncate">
+          <p className="text-[11px] text-[#697386] mt-1 truncate">
             การเริ่มสนทนาผ่านแชท
           </p>
-        </div>
+        </Card>
 
-        <div className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)]">
-          <p className="text-[11px] font-medium text-slate-500">ต้นทุนเฉลี่ยต่อแชท</p>
-          <p className="text-xl sm:text-2xl font-bold text-violet-700 font-sans tabular-nums tracking-tight mt-0.5">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-[#697386]">ต้นทุนเฉลี่ยต่อแชท</p>
+          <p className="text-xl sm:text-2xl font-semibold text-[#635BFF] font-sans tabular-nums tracking-[-0.025em] mt-1">
             {metrics.avgCostPerMessage !== null
               ? `฿${metrics.avgCostPerMessage.toFixed(2)}`
               : '—'}
           </p>
-          <p className="text-[10.5px] text-slate-400 mt-0.5 truncate">
+          <p className="text-[11px] text-[#697386] mt-1 truncate">
             ต้นทุนต่อการทักแชท
           </p>
-        </div>
+        </Card>
 
-        <div className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)]">
-          <p className="text-[11px] font-medium text-slate-500">ยอดเข้าถึง / CTR</p>
-          <p className="text-xl sm:text-2xl font-bold text-slate-900 font-sans tabular-nums tracking-tight mt-0.5">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-[#697386]">ยอดเข้าถึง / CTR</p>
+          <p className="text-xl sm:text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.025em] mt-1">
             {metrics.totalReach.toLocaleString()}
           </p>
-          <p className="text-[10.5px] text-slate-400 font-sans tabular-nums mt-0.5 truncate">
+          <p className="text-[11px] text-[#697386] font-sans tabular-nums mt-1 truncate">
             CTR เฉลี่ย {metrics.avgCtr.toFixed(2)}%
           </p>
-        </div>
+        </Card>
       </div>
 
-      {/* 5. Compact Performance Trend & Metrics Card (Bound to Global Date Range) */}
+      {/* 5. Compact Performance Trend & Metrics Card */}
       <DashboardWidget
         campaigns={campaigns}
         days={activeRangeOpt.trendDays}
@@ -272,22 +277,22 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
         onCreateCampaign={() => onNavigate('boost')}
       />
 
-      {/* 6. Campaign Section: Mobile Card Stack + Desktop Table */}
+      {/* 6. Campaign Section: Mobile Card Stack + Desktop Overflow-Safe Table */}
       <section aria-label="รายการแคมเปญโฆษณา">
-        <div className="flex items-center justify-between gap-1.5 mb-2.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <h2 className="text-[13.5px] sm:text-sm font-bold text-slate-900 whitespace-nowrap">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="text-sm font-semibold text-[#0A2540] whitespace-nowrap">
               รายการแคมเปญโฆษณา
             </h2>
-            <span className="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold font-sans tabular-nums shrink-0">
+            <Badge variant="primary" className="px-2 py-0 text-[11px] tabular-nums shrink-0">
               {filteredCampaigns.length}
-            </span>
+            </Badge>
           </div>
 
           <div
             role="group"
             aria-label="กรองสถานะแคมเปญ"
-            className="bg-slate-100/90 p-0.5 rounded-lg inline-flex text-[10.5px] sm:text-[11px] shrink-0"
+            className="bg-[#EFF1F4] border border-[#E3E8EE]/70 p-1 rounded-lg inline-flex text-[11px] shrink-0"
           >
             {STATUS_FILTER_OPTIONS.map((opt) => {
               const active = statusFilter === opt.key;
@@ -297,10 +302,10 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setStatusFilter(opt.key)}
-                  className={`px-2 sm:px-2.5 py-1 rounded-md font-medium transition-all whitespace-nowrap cursor-pointer ${
+                  className={`min-h-[32px] px-2.5 py-1 rounded-md font-medium transition-all duration-150 whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-white text-violet-700 font-semibold shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-[#0A2540] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                      : 'text-[#425466] hover:text-[#0A2540]'
                   }`}
                 >
                   {opt.label}
@@ -310,8 +315,8 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
           </div>
         </div>
 
-        {/* Mobile Campaign Card Stack (Zero Horizontal Scroll) */}
-        <div className="md:hidden space-y-2.5" data-testid="mobile-campaign-stack">
+        {/* Mobile Campaign Card Stack (Zero Horizontal Scroll at 375px) */}
+        <div className="md:hidden space-y-3" data-testid="mobile-campaign-stack">
           {filteredCampaigns.map((camp) => {
             const isActive = camp.status === 'active';
             const scaledSpend = camp.spend * rangeFactor;
@@ -324,11 +329,10 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
             const isFocusedInChart = selectedTrendCampaignId === camp.id;
 
             return (
-              <div
+              <Card
                 key={camp.id}
-                className={`rounded-2xl bg-white border p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] transition-colors ${
-                  isFocusedInChart ? 'border-violet-400 ring-1 ring-violet-400/30' : 'border-slate-200/75'
-                }`}
+                highlighted={isFocusedInChart}
+                className="p-4 transition-all"
               >
                 {/* Top Row: Title + Metadata Pills + 1-Tap Switch */}
                 <div className="flex items-start justify-between gap-3">
@@ -340,42 +344,30 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                       }
                       className="text-left group focus-visible:outline-none cursor-pointer"
                     >
-                      <p className="text-[13.5px] font-semibold text-slate-900 leading-snug line-clamp-2 group-hover:text-violet-700 transition-colors">
+                      <p className="text-sm font-semibold text-[#0A2540] leading-snug line-clamp-2 group-hover:text-[#635BFF] transition-colors">
                         {cleanName}
                       </p>
                     </button>
 
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium ${
-                          isActive
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            isActive ? 'bg-emerald-500' : 'bg-slate-400'
-                          }`}
-                          aria-hidden="true"
-                        />
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      <Badge variant={isActive ? 'success' : 'default'} dot className="text-[10.5px] px-2 py-0.5">
                         {isActive ? 'กำลังทำงาน' : 'หยุดชั่วคราว'}
-                      </span>
+                      </Badge>
 
-                      <span className="bg-violet-50 text-violet-700 text-[10.5px] px-2 py-0.5 rounded-md font-medium">
+                      <Badge variant="primary" className="text-[10.5px] px-2 py-0.5">
                         {objectiveLabel}
-                      </span>
+                      </Badge>
 
                       {camp.triggeredByRuleId && (
-                        <span className="bg-indigo-50 text-indigo-700 text-[10px] px-1.5 py-0.5 rounded-md font-medium">
+                        <Badge variant="info" className="text-[10px] px-1.5 py-0.5">
                           บอทอัตโนมัติ
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   </div>
 
-                  {/* Instant Auto-Save Toggle Switch */}
-                  <div className="shrink-0 pt-0.5">
+                  {/* Instant Auto-Save Toggle Switch (44px tap area) */}
+                  <div className="shrink-0">
                     <button
                       type="button"
                       role="switch"
@@ -384,200 +376,196 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                       aria-label={`${isActive ? 'หยุดชั่วคราว' : 'เปิดใช้งาน'}แคมเปญ ${cleanName}`}
                       disabled={togglingId === camp.id || camp.status === 'completed'}
                       onClick={() => void handleToggle(camp.id, camp.status)}
-                      className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 bg-slate-200 data-[state=checked]:bg-violet-600"
+                      className="h-11 px-1 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
-                      {togglingId === camp.id ? (
-                        <Loader2
-                          strokeWidth={2}
-                          className="h-3.5 w-3.5 animate-spin text-white mx-auto"
-                        />
-                      ) : (
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-2xs transition-transform ${
-                            isActive ? 'translate-x-6' : 'translate-x-1'
-                          }`}
-                        />
-                      )}
+                      <span
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                          isActive ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
+                        }`}
+                      >
+                        {togglingId === camp.id ? (
+                          <Loader2
+                            strokeWidth={2}
+                            className="h-3.5 w-3.5 animate-spin text-white mx-auto"
+                          />
+                        ) : (
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                              isActive ? 'translate-x-6' : 'translate-x-1'
+                            }`}
+                          />
+                        )}
+                      </span>
                     </button>
                   </div>
                 </div>
 
                 {/* Bottom 3-Column Metric Strip */}
-                <div className="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-2">
+                <div className="mt-3 pt-3 border-t border-[#EDF2F7] grid grid-cols-3 gap-2">
                   <div>
-                    <p className="text-[10px] text-slate-400">งบ/วัน</p>
-                    <p className="text-xs font-semibold text-slate-800 font-sans tabular-nums mt-0.5">
+                    <p className="text-[10.5px] text-[#697386]">งบ/วัน</p>
+                    <p className="text-xs font-semibold text-[#0A2540] font-sans tabular-nums mt-0.5">
                       ฿{camp.dailyBudget.toLocaleString()}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-[10px] text-slate-400">ใช้จ่ายแล้ว</p>
-                    <p className="text-xs font-semibold text-slate-800 font-sans tabular-nums mt-0.5">
+                    <p className="text-[10.5px] text-[#697386]">ใช้จ่ายแล้ว</p>
+                    <p className="text-xs font-semibold text-[#0A2540] font-sans tabular-nums mt-0.5">
                       ฿{scaledSpend.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-[10px] text-slate-400">ทักแชท / เฉลี่ย</p>
+                    <p className="text-[10.5px] text-[#697386]">ทักแชท / เฉลี่ย</p>
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap font-sans tabular-nums">
-                      <span className="text-xs font-bold text-slate-900">
+                      <span className="text-xs font-semibold text-[#0A2540]">
                         {scaledMsgs.toLocaleString()}
                       </span>
                       {cpm !== null ? (
-                        <span
-                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${getCostPillClass(
-                            costTier
-                          )}`}
+                        <Badge
+                          variant={getCostBadgeVariant(costTier)}
+                          className="text-[10px] px-1.5 py-0"
                         >
                           ฿{Math.round(cpm).toLocaleString()}/แชท
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className="text-xs text-slate-400">—</span>
+                        <span className="text-xs text-[#697386]">—</span>
                       )}
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
             );
           })}
 
           {filteredCampaigns.length === 0 && (
-            <div className="rounded-2xl bg-white border border-slate-200/75 p-6 text-center text-xs text-slate-500">
+            <Card className="p-8 text-center text-xs text-[#697386]">
               ไม่มีแคมเปญในสถานะที่เลือก
-            </div>
+            </Card>
           )}
         </div>
 
-        {/* Desktop Table Layout (hidden md:block) */}
-        <div className="hidden md:block rounded-2xl bg-white border border-slate-200/75 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] overflow-hidden">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/50 text-xs font-medium text-slate-500">
-                <th className="py-3 px-5">แคมเปญ</th>
-                <th className="py-3 px-4 whitespace-nowrap">สถานะ</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">งบ/วัน</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">ใช้จ่ายแล้ว</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">ทักแชท</th>
-                <th className="py-3 px-5 text-right whitespace-nowrap">เฉลี่ย/แชท</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {filteredCampaigns.map((camp) => {
-                const isActive = camp.status === 'active';
-                const scaledSpend = camp.spend * rangeFactor;
-                const scaledMsgs = Math.round(camp.messagingConversationsStarted * rangeFactor);
-                const cpm = scaledMsgs > 0 ? scaledSpend / scaledMsgs : null;
-                const costTier = getCostPerChatTier(cpm);
-                const preset = META_AD_PRESETS[camp.presetKey];
-                const objectiveLabel = preset?.shortLabelTh ?? camp.objective;
-                const cleanName = formatCleanCampaignName(camp.name, objectiveLabel);
-                const isFocusedInChart = selectedTrendCampaignId === camp.id;
+        {/* Desktop Table Layout (hidden md:block, overflow-x-auto protected) */}
+        <Card className="hidden md:block overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E3E8EE] bg-[#EFF1F4]/70 text-xs font-medium text-[#425466]">
+                  <th className="py-3 px-5">แคมเปญ</th>
+                  <th className="py-3 px-4 whitespace-nowrap">สถานะ</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">งบ/วัน</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">ใช้จ่ายแล้ว</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">ทักแชท</th>
+                  <th className="py-3 px-5 text-right whitespace-nowrap">เฉลี่ย/แชท</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EDF2F7] text-sm">
+                {filteredCampaigns.map((camp) => {
+                  const isActive = camp.status === 'active';
+                  const scaledSpend = camp.spend * rangeFactor;
+                  const scaledMsgs = Math.round(camp.messagingConversationsStarted * rangeFactor);
+                  const cpm = scaledMsgs > 0 ? scaledSpend / scaledMsgs : null;
+                  const costTier = getCostPerChatTier(cpm);
+                  const preset = META_AD_PRESETS[camp.presetKey];
+                  const objectiveLabel = preset?.shortLabelTh ?? camp.objective;
+                  const cleanName = formatCleanCampaignName(camp.name, objectiveLabel);
+                  const isFocusedInChart = selectedTrendCampaignId === camp.id;
 
-                return (
-                  <tr
-                    key={camp.id}
-                    className={`transition-colors ${
-                      isFocusedInChart ? 'bg-violet-50/40' : 'hover:bg-slate-50/70'
-                    }`}
-                  >
-                    <td className="py-3.5 px-5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedTrendCampaignId((prev) => (prev === camp.id ? 'all' : camp.id))
-                        }
-                        aria-pressed={isFocusedInChart}
-                        className="text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-md cursor-pointer"
-                      >
-                        <p className="font-semibold text-slate-900 group-hover:text-violet-700 transition-colors">
-                          {cleanName}
-                        </p>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <span className="bg-violet-50 text-violet-700 text-[10.5px] px-2 py-0.5 rounded-md font-medium">
-                            {objectiveLabel}
-                          </span>
-                          {camp.triggeredByRuleId && (
-                            <span className="text-xs text-slate-500">· เปิดโดยบอทอัตโนมัติ</span>
-                          )}
-                          {isFocusedInChart && (
-                            <span className="text-xs text-violet-600 font-medium">
-                              · กำลังแสดงบนกราฟแนวโน้ม
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2.5">
+                  return (
+                    <tr
+                      key={camp.id}
+                      className={`transition-colors ${
+                        isFocusedInChart ? 'bg-[#635BFF]/[0.05]' : 'hover:bg-[#F5F5F7]/60'
+                      }`}
+                    >
+                      <td className="py-3.5 px-5">
                         <button
                           type="button"
-                          role="switch"
-                          aria-checked={isActive}
-                          data-state={isActive ? 'checked' : 'unchecked'}
-                          aria-label={`${isActive ? 'หยุดชั่วคราว' : 'เปิดใช้งาน'}แคมเปญ ${cleanName} (Desktop)`}
-                          disabled={togglingId === camp.id || camp.status === 'completed'}
-                          onClick={() => void handleToggle(camp.id, camp.status)}
-                          className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 bg-slate-200 data-[state=checked]:bg-violet-600"
+                          onClick={() =>
+                            setSelectedTrendCampaignId((prev) => (prev === camp.id ? 'all' : camp.id))
+                          }
+                          aria-pressed={isFocusedInChart}
+                          className="text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 rounded-md cursor-pointer"
                         >
-                          {togglingId === camp.id ? (
-                            <Loader2
-                              strokeWidth={2}
-                              className="h-3.5 w-3.5 animate-spin text-white mx-auto"
-                            />
-                          ) : (
-                            <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-2xs transition-transform ${
-                                isActive ? 'translate-x-6' : 'translate-x-1'
-                              }`}
-                            />
-                          )}
+                          <p className="font-semibold text-[#0A2540] group-hover:text-[#635BFF] transition-colors">
+                            {cleanName}
+                          </p>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <Badge variant="primary" className="text-[10.5px] px-2 py-0">
+                              {objectiveLabel}
+                            </Badge>
+                            {camp.triggeredByRuleId && (
+                              <span className="text-xs text-[#697386]">· เปิดโดยบอทอัตโนมัติ</span>
+                            )}
+                            {isFocusedInChart && (
+                              <span className="text-xs text-[#635BFF] font-medium">
+                                · กำลังแสดงบนกราฟแนวโน้ม
+                              </span>
+                            )}
+                          </div>
                         </button>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
-                            isActive
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              isActive ? 'bg-emerald-500' : 'bg-slate-400'
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={isActive}
+                            data-state={isActive ? 'checked' : 'unchecked'}
+                            aria-label={`${isActive ? 'หยุดชั่วคราว' : 'เปิดใช้งาน'}แคมเปญ ${cleanName} (Desktop)`}
+                            disabled={togglingId === camp.id || camp.status === 'completed'}
+                            onClick={() => void handleToggle(camp.id, camp.status)}
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                              isActive ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
                             }`}
-                            aria-hidden="true"
-                          />
-                          {isActive ? 'กำลังทำงาน' : 'หยุดชั่วคราว'}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-sans tabular-nums text-slate-900 whitespace-nowrap">
-                      ฿{camp.dailyBudget.toLocaleString()}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-sans tabular-nums text-slate-900 whitespace-nowrap">
-                      ฿{scaledSpend.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-sans tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                      {scaledMsgs.toLocaleString()}
-                    </td>
-                    <td className="py-3.5 px-5 text-right font-sans tabular-nums whitespace-nowrap">
-                      {cpm !== null ? (
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${getCostPillClass(
-                            costTier
-                          )}`}
-                        >
-                          ฿{Math.round(cpm).toLocaleString()}/แชท
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                          >
+                            {togglingId === camp.id ? (
+                              <Loader2
+                                strokeWidth={2}
+                                className="h-3.5 w-3.5 animate-spin text-white mx-auto"
+                              />
+                            ) : (
+                              <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                                  isActive ? 'translate-x-6' : 'translate-x-1'
+                                }`}
+                              />
+                            )}
+                          </button>
+                          <Badge variant={isActive ? 'success' : 'default'} dot className="text-[11px]">
+                            {isActive ? 'กำลังทำงาน' : 'หยุดชั่วคราว'}
+                          </Badge>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-sans tabular-nums text-[#0A2540] whitespace-nowrap">
+                        ฿{camp.dailyBudget.toLocaleString()}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-sans tabular-nums text-[#0A2540] whitespace-nowrap">
+                        ฿{scaledSpend.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-sans tabular-nums font-semibold text-[#0A2540] whitespace-nowrap">
+                        {scaledMsgs.toLocaleString()}
+                      </td>
+                      <td className="py-3.5 px-5 text-right font-sans tabular-nums whitespace-nowrap">
+                        {cpm !== null ? (
+                          <Badge
+                            variant={getCostBadgeVariant(costTier)}
+                            className="text-xs font-semibold"
+                          >
+                            ฿{Math.round(cpm).toLocaleString()}/แชท
+                          </Badge>
+                        ) : (
+                          <span className="text-[#697386]">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       </section>
     </div>
   );

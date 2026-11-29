@@ -16,6 +16,10 @@ import {
   formatRuleSummaryTh,
   type AutomationRuleInput,
 } from '../../lib/ads/rule-schemas';
+import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
 import type {
   AdPresetKey,
   AutoBoostAction,
@@ -249,49 +253,54 @@ export function RulesView() {
     }
   }
 
+  const stripeSelectClass =
+    'w-full min-h-[42px] px-3 rounded-lg border border-[#E3E8EE] bg-white text-sm text-[#0A2540] transition-colors hover:border-[#CBD5E1] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20';
+
   return (
     <div className="space-y-6">
       {/* Executive Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0A2540]">
             กฎบอทอัตโนมัติ
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#425466] mt-0.5">
             ดันโพสต์ยอดนิยมและหยุดแอดที่ต้นทุนเกินกำหนดให้อัตโนมัติภายใต้เพดานงบของคุณ
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center shrink-0">
-          <button
+          <Button
             type="button"
+            variant="outline"
             disabled={runningWorkers}
             onClick={() => void handleRunWorkersNow()}
-            className="min-h-[42px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200/90 hover:bg-slate-50 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+            className="min-h-[44px] sm:min-h-[40px] whitespace-nowrap"
           >
             {runningWorkers ? (
               <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
             ) : (
-              <Play strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED]" />
+              <Play strokeWidth={1.75} className="h-4 w-4 text-[#635BFF]" />
             )}
             รันตรวจสอบบอททันที
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="default"
             onClick={openCreateBuilder}
-            className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] sm:min-h-[40px] whitespace-nowrap"
           >
             <Plus strokeWidth={1.75} className="h-4 w-4" />
             สร้างกฎใหม่
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Rules List */}
         <section className="lg:col-span-7 space-y-3">
-          <h2 className="text-xs font-semibold text-slate-500 font-sans tabular-nums">
+          <h2 className="text-xs font-semibold text-[#697386] font-sans tabular-nums">
             กฎที่ตั้งไว้ ({rules.length})
           </h2>
 
@@ -314,50 +323,45 @@ export function RulesView() {
                 });
 
             return (
-              <article
-                key={rule.id}
-                className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-5 space-y-3"
-              >
+              <Card key={rule.id} className="p-4 sm:p-5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
-                          isAutoBoost
-                            ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/15'
-                            : 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/15'
-                        }`}
-                      >
+                      <Badge variant={isAutoBoost ? 'primary' : 'destructive'}>
                         {isAutoBoost ? (
                           <Sparkles strokeWidth={1.75} className="h-3 w-3" />
                         ) : (
                           <ShieldAlert strokeWidth={1.75} className="h-3 w-3" />
                         )}
                         {isAutoBoost ? 'Auto-Boost · ทุก 30 นาที' : 'Stop-Loss · ทุก 15 นาที'}
-                      </span>
-                      <span className="text-slate-400 font-sans tabular-nums whitespace-nowrap">
+                      </Badge>
+                      <span className="text-[#697386] font-sans tabular-nums whitespace-nowrap">
                         ล่าสุด: {formatBangkok(rule.lastTriggeredAt)}
                       </span>
                     </div>
-                    <h3 className="text-base font-semibold text-slate-900">{rule.name}</h3>
+                    <h3 className="text-base font-semibold text-[#0A2540]">{rule.name}</h3>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       role="switch"
                       aria-checked={rule.isActive}
                       aria-label={`${rule.isActive ? 'ปิด' : 'เปิด'}กฎ ${rule.name}`}
                       onClick={() => void toggleRuleActive(rule.id, !rule.isActive)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                        rule.isActive ? 'bg-slate-900' : 'bg-slate-300'
-                      }`}
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer"
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          rule.isActive ? 'translate-x-6' : 'translate-x-1'
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                          rule.isActive ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
                         }`}
-                      />
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                            rule.isActive ? 'translate-x-6' : 'translate-x-1'
+                          }`}
+                        />
+                      </span>
                     </button>
 
                     <button
@@ -365,7 +369,7 @@ export function RulesView() {
                       aria-label={`แก้ไขกฎ ${rule.name}`}
                       title="แก้ไข"
                       onClick={() => openEditBuilder(rule)}
-                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center gap-1 px-2.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center gap-1 px-2.5 rounded-lg text-xs font-medium text-[#425466] hover:text-[#0A2540] hover:bg-[#EFF1F4] transition-colors cursor-pointer"
                     >
                       <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">แก้ไข</span>
@@ -375,61 +379,62 @@ export function RulesView() {
                       type="button"
                       aria-label={`ลบกฎ ${rule.name}`}
                       onClick={() => void deleteRule(rule.id)}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-lg text-[#697386] hover:text-[#BE123C] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
                     >
                       <Trash2 strokeWidth={1.75} className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
 
-                <p className="text-sm text-slate-600 leading-relaxed">{summaryText}</p>
-              </article>
+                <p className="text-sm text-[#425466] leading-relaxed">{summaryText}</p>
+              </Card>
             );
           })}
 
           {rules.length === 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-8 text-center space-y-3">
-              <p className="text-sm text-slate-600">ยังไม่มีกฎบอทอัตโนมัติในร้านนี้</p>
-              <button
+            <Card className="p-8 text-center space-y-3">
+              <p className="text-sm text-[#425466]">ยังไม่มีกฎบอทอัตโนมัติในร้านนี้</p>
+              <Button
                 type="button"
+                variant="default"
                 onClick={openCreateBuilder}
-                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px]"
               >
                 สร้างกฎแรกของคุณ
-              </button>
-            </div>
+              </Button>
+            </Card>
           )}
         </section>
 
         {/* Bot Activity Feed */}
-        <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <Bot strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED]" />
+        <section className="lg:col-span-5 stripe-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#EDF2F7] flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-2">
+              <Bot strokeWidth={1.75} className="h-4 w-4 text-[#635BFF]" />
               บันทึกการทำงานของบอท
             </h2>
-            <span className="text-xs text-slate-500 font-sans tabular-nums">
+            <span className="text-xs text-[#697386] font-sans tabular-nums">
               {systemAuditLogs.length} รายการ
             </span>
           </div>
 
-          <div className="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">
+          <div className="divide-y divide-[#EDF2F7] max-h-[540px] overflow-y-auto">
             {systemAuditLogs.map((log) => (
               <div key={log.id} className="px-5 py-3.5 space-y-1">
-                <p className="text-xs font-medium text-slate-900 leading-relaxed">{log.summary}</p>
+                <p className="text-xs font-medium text-[#0A2540] leading-relaxed">{log.summary}</p>
                 {typeof log.metadata?.postSnippet === 'string' && (
-                  <p className="text-[11px] text-indigo-700 truncate">
+                  <p className="text-[11px] text-[#5248E5] truncate">
                     โพสต์ที่ถูกดัน: {log.metadata.postSnippet}
                   </p>
                 )}
-                <p className="text-[11px] text-slate-400 font-sans tabular-nums">
+                <p className="text-[11px] text-[#697386] font-sans tabular-nums">
                   {formatBangkok(log.createdAt)}
                 </p>
               </div>
             ))}
 
             {systemAuditLogs.length === 0 && (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-[#697386]">
                 ยังไม่มีกิจกรรมจากบอท กด &ldquo;รันตรวจสอบบอททันที&rdquo; เพื่อทดสอบเงื่อนไข
               </div>
             )}
@@ -443,18 +448,18 @@ export function RulesView() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="rule-builder-title"
-          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#0A2540]/45 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
         >
           <form
             onSubmit={handleSaveRule}
-            className="max-w-lg w-full bg-white border border-slate-200/80 rounded-2xl p-6 space-y-5 shadow-xl my-auto"
+            className="max-w-lg w-full bg-white border border-[#E3E8EE] rounded-xl p-5 sm:p-6 space-y-5 stripe-popover my-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 id="rule-builder-title" className="text-base font-semibold text-slate-900">
+                <h3 id="rule-builder-title" className="text-base font-semibold text-[#0A2540]">
                   {editingRuleId ? 'แก้ไขกฎบอทอัตโนมัติ' : 'สร้างกฎบอทอัตโนมัติใหม่'}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-[#697386] mt-0.5">
                   {editingRuleId
                     ? 'ปรับเงื่อนไขและงบประมาณ แล้วตรวจสอบสรุปภาษาไทยก่อนบันทึก'
                     : 'เลือกประเภทกฎและตรวจสอบสรุปภาษาไทยก่อนบันทึก'}
@@ -467,22 +472,22 @@ export function RulesView() {
                   setBuilderOpen(false);
                   setEditingRuleId(null);
                 }}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="h-9 w-9 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] transition-colors cursor-pointer shrink-0"
               >
-                <X strokeWidth={1.75} className="h-5 w-5" />
+                <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
             </div>
 
             {/* Rule Type Segmented Switch */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100/80 rounded-xl">
+            <div className="grid grid-cols-2 gap-1 p-1 bg-[#EFF1F4] rounded-lg">
               <button
                 type="button"
                 disabled={Boolean(editingRuleId)}
                 onClick={() => setRuleType('auto_boost')}
-                className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed ${
+                className={`min-h-[40px] rounded-md text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed ${
                   ruleType === 'auto_boost'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 disabled:opacity-50'
+                    ? 'bg-white text-[#635BFF] shadow-2xs'
+                    : 'text-[#425466] hover:text-[#0A2540] disabled:opacity-50'
                 }`}
               >
                 Auto-Boost ดันโพสต์ปัง
@@ -491,10 +496,10 @@ export function RulesView() {
                 type="button"
                 disabled={Boolean(editingRuleId)}
                 onClick={() => setRuleType('stop_loss')}
-                className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed ${
+                className={`min-h-[40px] rounded-md text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed ${
                   ruleType === 'stop_loss'
-                    ? 'bg-white text-rose-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 disabled:opacity-50'
+                    ? 'bg-white text-[#BE123C] shadow-2xs'
+                    : 'text-[#425466] hover:text-[#0A2540] disabled:opacity-50'
                 }`}
               >
                 Stop-Loss หยุดแอดแพง
@@ -502,10 +507,10 @@ export function RulesView() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rule-name" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="rule-name" className="block text-xs font-medium text-[#425466]">
                 ชื่อกฎ
               </label>
-              <input
+              <Input
                 id="rule-name"
                 type="text"
                 required
@@ -516,14 +521,14 @@ export function RulesView() {
                     ? 'เช่น ดันโพสต์ไลก์เกิน 80 อัตโนมัติ'
                     : 'เช่น หยุดแอดถ้าแชทแพงเกิน 75 บาท'
                 }
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="min-h-[42px]"
               />
             </div>
 
             {ruleType === 'auto_boost' ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="ab-metric" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="ab-metric" className="block text-xs font-medium text-[#425466]">
                     ตัวชี้วัดโพสต์
                   </label>
                   <select
@@ -532,7 +537,7 @@ export function RulesView() {
                     onChange={(e) =>
                       setAbMetric(e.target.value as 'likes' | 'comments' | 'total_engagement')
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm bg-white"
+                    className={stripeSelectClass}
                   >
                     <option value="total_engagement">การมีส่วนร่วมรวม</option>
                     <option value="likes">ยอดถูกใจ (Likes)</option>
@@ -541,43 +546,43 @@ export function RulesView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="ab-threshold" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="ab-threshold" className="block text-xs font-medium text-[#425466]">
                     ถึงเกณฑ์ (ครั้ง)
                   </label>
-                  <input
+                  <Input
                     id="ab-threshold"
                     type="number"
                     min={1}
                     value={abThreshold}
                     onChange={(e) => setAbThreshold(Number(e.target.value))}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm font-sans tabular-nums"
+                    className="min-h-[42px] font-sans tabular-nums"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="ab-lookback" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="ab-lookback" className="block text-xs font-medium text-[#425466]">
                     ภายในกี่ชั่วโมงหลังโพสต์
                   </label>
-                  <input
+                  <Input
                     id="ab-lookback"
                     type="number"
                     min={1}
                     max={168}
                     value={abLookback}
                     onChange={(e) => setAbLookback(Number(e.target.value))}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm font-sans tabular-nums"
+                    className="min-h-[42px] font-sans tabular-nums"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="ab-preset" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="ab-preset" className="block text-xs font-medium text-[#425466]">
                     เป้าหมายโฆษณา
                   </label>
                   <select
                     id="ab-preset"
                     value={abPreset}
                     onChange={(e) => setAbPreset(e.target.value as AdPresetKey)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm bg-white"
+                    className={stripeSelectClass}
                   >
                     <option value="messages">เน้นทักแชท</option>
                     <option value="engagement">เน้นมีส่วนร่วม</option>
@@ -586,39 +591,39 @@ export function RulesView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="ab-budget" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="ab-budget" className="block text-xs font-medium text-[#425466]">
                     งบต่อวัน (฿ ขั้นต่ำ 50)
                   </label>
-                  <input
+                  <Input
                     id="ab-budget"
                     type="number"
                     min={50}
                     step={50}
                     value={abBudget}
                     onChange={(e) => setAbBudget(Number(e.target.value))}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm font-sans tabular-nums"
+                    className="min-h-[42px] font-sans tabular-nums"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="ab-days" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="ab-days" className="block text-xs font-medium text-[#425466]">
                     จำนวนวัน (1-30)
                   </label>
-                  <input
+                  <Input
                     id="ab-days"
                     type="number"
                     min={1}
                     max={30}
                     value={abDays}
                     onChange={(e) => setAbDays(Number(e.target.value))}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm font-sans tabular-nums"
+                    className="min-h-[42px] font-sans tabular-nums"
                   />
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="sl-metric" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="sl-metric" className="block text-xs font-medium text-[#425466]">
                     ตัวชี้วัดที่ตรวจสอบ
                   </label>
                   <select
@@ -627,7 +632,7 @@ export function RulesView() {
                     onChange={(e) =>
                       setSlMetric(e.target.value as 'cost_per_message' | 'cpc' | 'spend')
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm bg-white"
+                    className={stripeSelectClass}
                   >
                     <option value="cost_per_message">ต้นทุนต่อแชท</option>
                     <option value="cpc">ต้นทุนต่อคลิก (CPC)</option>
@@ -636,14 +641,14 @@ export function RulesView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="sl-operator" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="sl-operator" className="block text-xs font-medium text-[#425466]">
                     เงื่อนไข
                   </label>
                   <select
                     id="sl-operator"
                     value={slOperator}
                     onChange={(e) => setSlOperator(e.target.value as 'gt' | 'gte')}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm bg-white"
+                    className={stripeSelectClass}
                   >
                     <option value="gt">มากกว่า (&gt;)</option>
                     <option value="gte">มากกว่าหรือเท่ากับ (&ge;)</option>
@@ -651,69 +656,71 @@ export function RulesView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="sl-threshold" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="sl-threshold" className="block text-xs font-medium text-[#425466]">
                     เกณฑ์หยุดแอด (บาท)
                   </label>
-                  <input
+                  <Input
                     id="sl-threshold"
                     type="number"
                     min={1}
                     value={slThreshold}
                     onChange={(e) => setSlThreshold(Number(e.target.value))}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm font-sans tabular-nums"
+                    className="min-h-[42px] font-sans tabular-nums"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="sl-min-spend" className="block text-xs font-medium text-slate-700">
+                  <label htmlFor="sl-min-spend" className="block text-xs font-medium text-[#425466]">
                     ใช้จ่ายขั้นต่ำก่อนหยุด (฿ &ge; 100)
                   </label>
-                  <input
+                  <Input
                     id="sl-min-spend"
                     type="number"
                     min={100}
                     step={50}
                     value={slMinSpend}
                     onChange={(e) => setSlMinSpend(Number(e.target.value))}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200/90 text-sm font-sans tabular-nums"
+                    className="min-h-[42px] font-sans tabular-nums"
                   />
                 </div>
               </div>
             )}
 
             {/* Plain-Thai Rule Summary Preview */}
-            <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-3.5 space-y-1">
-              <p className="text-[11px] font-semibold text-indigo-700">สรุปกฎเป็นภาษาไทย</p>
-              <p className="text-xs text-slate-800 leading-relaxed">
+            <div className="rounded-lg border border-[#635BFF]/20 bg-[#635BFF]/[0.05] p-3.5 space-y-1">
+              <p className="text-[11px] font-semibold text-[#5248E5]">สรุปกฎเป็นภาษาไทย</p>
+              <p className="text-xs text-[#0A2540] leading-relaxed">
                 {formatRuleSummaryTh(draftRuleInput)}
               </p>
             </div>
 
             {builderError && (
-              <p role="alert" className="text-xs text-rose-600">
+              <p role="alert" className="text-xs text-[#BE123C]">
                 {builderError}
               </p>
             )}
 
             <div className="flex items-center justify-end gap-2.5">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => {
                   setBuilderOpen(false);
                   setEditingRuleId(null);
                 }}
-                className="min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px]"
               >
                 ยกเลิก
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
+                variant="default"
                 disabled={savingRule}
-                className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer disabled:opacity-60"
+                className="min-h-[44px] sm:min-h-[40px]"
               >
                 {savingRule && <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />}
                 {editingRuleId ? 'บันทึกการแก้ไข' : 'บันทึกกฎอัตโนมัติ'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>

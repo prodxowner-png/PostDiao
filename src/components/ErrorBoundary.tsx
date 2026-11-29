@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Button } from './ui/button';
+import { Card } from './ui/card';
 
 interface Props {
   children: ReactNode;
@@ -48,28 +50,28 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] rounded-2xl p-6 text-center space-y-5">
-            <div className="mx-auto h-12 w-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+        <div className="min-h-dvh bg-[#F5F5F7] stripe-auth-aura flex items-center justify-center p-4 sm:p-6">
+          <Card className="max-w-md w-full p-6 sm:p-7 text-center space-y-5">
+            <div className="mx-auto h-12 w-12 rounded-xl bg-[#FEF2F2] border border-[#FECDD3] text-[#BE123C] flex items-center justify-center">
               <AlertTriangle strokeWidth={1.75} className="h-6 w-6" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-lg font-semibold text-slate-900">
+              <h1 className="text-lg font-semibold tracking-[-0.01em] text-[#0A2540]">
                 {this.state.isFirestorePermissionError
                   ? 'ไม่สามารถเข้าถึงฐานข้อมูล Firestore ได้'
                   : 'ขออภัย ระบบพบข้อผิดพลาดชั่วคราว'}
               </h1>
-              <p className="text-sm text-slate-600 leading-relaxed">{this.state.errorMessage}</p>
+              <p className="text-sm text-[#425466] leading-relaxed">{this.state.errorMessage}</p>
             </div>
-            <button
+            <Button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-xl text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 transition-colors cursor-pointer"
+              className="w-full sm:w-auto px-5"
             >
               <RefreshCw strokeWidth={1.75} className="h-4 w-4" />
               โหลดหน้าใหม่
-            </button>
-          </div>
+            </Button>
+          </Card>
         </div>
       );
     }

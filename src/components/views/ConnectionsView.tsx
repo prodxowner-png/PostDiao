@@ -30,6 +30,10 @@ import {
   truncatePlatformId,
 } from '../../lib/connections/formatters';
 import { parseApiJsonResponse } from '../../lib/http';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
 import type { AdAccountRecord, SocialAccountRecord } from '../../lib/types';
 
 type ChannelCategoryFilter = 'all' | 'meta' | 'ads' | 'line';
@@ -335,131 +339,134 @@ export function ConnectionsView() {
   const hasAnyMetaAssets = metaSocialAccounts.length > 0 || adAccounts.length > 0;
 
   return (
-    <div className="space-y-3.5 pb-6">
-      {/* 1. Clean Single-Row Page Header (No duplicate green security badge) */}
-      <div className="pt-1 pb-0.5">
+    <div className="space-y-4 pb-6">
+      {/* 1. Clean Single-Row Page Header */}
+      <div className="pt-0.5">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0A2540]">
             ช่องทางที่เชื่อมต่อ
           </h1>
 
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={() => void handleHealthCheckAll()}
             disabled={healthChecking}
-            className="shrink-0 h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer disabled:opacity-70"
+            className="shrink-0"
           >
             <RefreshCw
-              strokeWidth={1.85}
-              className={`h-3.5 w-3.5 text-violet-600 ${healthChecking ? 'animate-spin' : ''}`}
+              strokeWidth={1.75}
+              className={`h-3.5 w-3.5 text-[#635BFF] ${healthChecking ? 'animate-spin' : ''}`}
             />
             <span>ตรวจสอบทั้งหมด</span>
-          </button>
+          </Button>
         </div>
-        <p className="text-xs text-slate-500 mt-0.5">
+        <p className="text-xs sm:text-sm text-[#697386] mt-0.5">
           จัดการเพจ โฆษณา และ LINE OA ในที่เดียว
         </p>
       </div>
 
-      {/* 2. Quick Category Filter Chips */}
-      <div
-        role="group"
-        aria-label="กรองประเภทช่องทางที่เชื่อมต่อ"
-        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
-      >
-        {CATEGORY_FILTERS.map((chip) => {
-          const active = categoryFilter === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setCategoryFilter(chip.id)}
-              className={`h-8 px-3.5 rounded-full text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                active
-                  ? 'bg-violet-600 text-white font-semibold shadow-xs'
-                  : 'bg-white border border-slate-200/80 text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
+      {/* 2. Quick Category Segmented Filter */}
+      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar py-0.5">
+        <div
+          role="group"
+          aria-label="กรองประเภทช่องทางที่เชื่อมต่อ"
+          className="inline-flex items-center gap-1 rounded-lg bg-[#EFF1F4] p-1 border border-[#E3E8EE]/70"
+        >
+          {CATEGORY_FILTERS.map((chip) => {
+            const active = categoryFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setCategoryFilter(chip.id)}
+                className={`min-h-[38px] sm:min-h-[34px] px-3.5 rounded-md text-xs transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 ${
+                  active
+                    ? 'bg-white text-[#0A2540] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                    : 'text-[#425466] font-medium hover:text-[#0A2540]'
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 3. META ECOSYSTEM CARD (PAGES, IG & AD ACCOUNTS) */}
       {showMetaSection && (
-        <section
-          data-testid="meta-ecosystem-card"
-          className="rounded-2xl bg-white border border-slate-200/75 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] overflow-hidden"
-        >
+        <Card data-testid="meta-ecosystem-card" className="overflow-hidden">
           {/* Card Header */}
-          <div className="p-3.5 sm:p-4 border-b border-slate-100 flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          <div className="p-4 sm:p-5 border-b border-[#EDF2F7] flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-10 w-10 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD]/70 text-[#0369A1] flex items-center justify-center shrink-0">
                 <MetaInfinityIcon className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-[14.5px] sm:text-[15px] font-bold text-slate-900 truncate">
+                <h2 className="text-[15px] font-semibold text-[#0A2540] truncate">
                   Meta Ecosystem
                 </h2>
-                <p className="text-[11px] sm:text-xs text-slate-500 truncate">
+                <p className="text-xs text-[#697386] truncate">
                   Facebook, Instagram &amp; บัญชีโฆษณา
                 </p>
               </div>
             </div>
 
             {hasAnyMetaAssets && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => void handleStartMetaOAuth()}
                 disabled={metaConnecting}
-                className="h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-violet-50 text-violet-700 border border-violet-200/70 hover:bg-violet-100 text-xs font-semibold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer disabled:opacity-60"
+                className="shrink-0 text-[#635BFF] border-[#635BFF]/25 bg-[#635BFF]/[0.05] hover:bg-[#635BFF]/[0.12] hover:border-[#635BFF]/40"
               >
                 {metaConnecting ? (
-                  <Loader2 strokeWidth={2} className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 strokeWidth={1.75} className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Plus strokeWidth={2} className="h-3.5 w-3.5" />
+                  <Plus strokeWidth={1.75} className="h-3.5 w-3.5" />
                 )}
                 <span>เพิ่มบัญชี</span>
-              </button>
+              </Button>
             )}
           </div>
 
           {!hasAnyMetaAssets && (
-            <div className="p-4 border-b border-slate-100">
-              <button
+            <div className="p-4 sm:p-5 border-b border-[#EDF2F7]">
+              <Button
                 type="button"
                 onClick={() => void handleStartMetaOAuth()}
                 disabled={metaConnecting}
-                className="w-full h-10.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60"
+                className="w-full font-semibold"
               >
                 {metaConnecting ? (
-                  <Loader2 strokeWidth={2} className="h-4 w-4 animate-spin" />
+                  <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Plus strokeWidth={2} className="h-4 w-4" />
+                  <Plus strokeWidth={1.75} className="h-4 w-4" />
                 )}
                 <span>เชื่อมต่อบัญชี Meta</span>
-              </button>
+              </Button>
             </div>
           )}
 
           {metaNotice && (
-            <div className="mx-4 mt-3.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 flex items-start justify-between gap-2.5">
+            <div className="mx-4 sm:mx-5 mt-4 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#B45309] flex items-start justify-between gap-2.5">
               <div className="flex items-start gap-2">
                 <AlertTriangle
-                  strokeWidth={1.85}
-                  className="h-4 w-4 text-amber-600 shrink-0 mt-0.5"
+                  strokeWidth={1.75}
+                  className="h-4 w-4 text-[#B45309] shrink-0 mt-0.5"
                 />
-                <span>{metaNotice}</span>
+                <span className="leading-relaxed">{metaNotice}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setMetaNotice(null)}
                 aria-label="ปิดข้อความแจ้งเตือน Meta"
-                className="text-amber-700 hover:text-amber-950 p-0.5 cursor-pointer"
+                className="h-7 w-7 -mr-1 -my-1 rounded-md flex items-center justify-center text-[#B45309] hover:bg-[#FDE68A]/40 cursor-pointer shrink-0"
               >
-                <X className="h-3.5 w-3.5" />
+                <X strokeWidth={1.75} className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
@@ -467,14 +474,14 @@ export function ConnectionsView() {
           {/* Sub-Section A: เพจและบัญชีโซเชียล */}
           {showMetaPagesSubSection && (
             <div>
-              <div className="px-4 pt-3.5 pb-1.5 flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-slate-700">เพจและบัญชีโซเชียล</h3>
-                <span className="text-[11px] text-slate-400 font-sans tabular-nums">
+              <div className="px-4 sm:px-5 pt-3.5 pb-2 bg-[#F5F5F7]/40 border-b border-[#EDF2F7] flex items-center justify-between">
+                <h3 className="text-xs font-semibold text-[#425466]">เพจและบัญชีโซเชียล</h3>
+                <span className="text-[11px] text-[#697386] font-sans tabular-nums">
                   {metaSocialAccounts.length} บัญชี
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#EDF2F7]">
                 {metaSocialAccounts.map((acc) => {
                   const isFb = acc.platform === 'facebook';
                   const shortId = truncatePlatformId(acc.platformAccountId, 4, 4);
@@ -485,58 +492,54 @@ export function ConnectionsView() {
                   return (
                     <div
                       key={acc.id}
-                      className="px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2.5"
+                      className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2.5 hover:bg-[#F5F5F7]/40 transition-colors"
                     >
                       {/* Left Platform Icon Badge */}
                       <div
-                        className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        className={`h-9 w-9 rounded-lg border flex items-center justify-center shrink-0 ${
                           isFb
-                            ? 'bg-blue-50 text-blue-600'
-                            : 'bg-gradient-to-tr from-amber-50 via-pink-50 to-purple-50 text-pink-600'
+                            ? 'bg-[#F0F9FF] border-[#BAE6FD]/70 text-[#0369A1]'
+                            : 'bg-[#FEF2F2] border-[#FECDD3]/70 text-[#BE123C]'
                         }`}
                       >
                         {isFb ? (
-                          <Facebook strokeWidth={2} className="h-4.5 w-4.5" />
+                          <Facebook strokeWidth={1.75} className="h-[18px] w-[18px]" />
                         ) : (
-                          <Instagram strokeWidth={2} className="h-4.5 w-4.5" />
+                          <Instagram strokeWidth={1.75} className="h-[18px] w-[18px]" />
                         )}
                       </div>
 
                       {/* Middle Account Name & Single-Line Copyable Truncated ID */}
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13.5px] sm:text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-[#0A2540] truncate">
                           {acc.accountName}
                         </p>
                         <div className="flex items-center gap-1.5 mt-0.5 whitespace-nowrap">
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-[#697386]">
                             {isFb ? 'Facebook Page' : 'Instagram'}
                           </span>
-                          <span className="text-slate-300 text-[10px]">•</span>
+                          <span className="text-[#CBD5E1] text-[10px]">•</span>
                           <button
                             type="button"
                             onClick={() => void handleCopyId(copyKey, acc.platformAccountId)}
                             title={`คัดลอก ID: ${acc.platformAccountId}`}
-                            className="inline-flex items-center gap-1 text-[10.5px] text-slate-400 hover:text-violet-600 font-mono transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[11px] text-[#697386] hover:text-[#635BFF] font-mono transition-colors cursor-pointer"
                           >
                             <span>ID:{shortId}</span>
                             {isCopied ? (
-                              <Check className="h-3 w-3 text-emerald-600" />
+                              <Check strokeWidth={1.75} className="h-3 w-3 text-[#047857]" />
                             ) : (
-                              <Copy className="h-2.5 w-2.5" />
+                              <Copy strokeWidth={1.75} className="h-3 w-3" />
                             )}
                           </button>
                         </div>
                       </div>
 
                       {/* Right Standardized Pill + ⋯ Action Menu */}
-                      <div className="flex items-center gap-1 shrink-0" data-account-menu>
-                        <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/70 rounded-full px-2 sm:px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap">
-                          <span
-                            className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                            aria-hidden="true"
-                          />
+                      <div className="flex items-center gap-1.5 shrink-0" data-account-menu>
+                        <Badge variant="success" dot className="text-[11px] px-2 py-0.5">
                           เชื่อมต่อแล้ว
-                        </span>
+                        </Badge>
 
                         <div className="relative">
                           <button
@@ -546,35 +549,35 @@ export function ConnectionsView() {
                             onClick={() =>
                               setOpenMenuId((prev) => (prev === acc.id ? null : acc.id))
                             }
-                            className="h-7.5 w-7.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                            className="h-10 w-10 sm:h-9 sm:w-9 rounded-lg text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
                           >
-                            <MoreHorizontal className="h-4 w-4" />
+                            <MoreHorizontal strokeWidth={1.75} className="h-4 w-4" />
                           </button>
 
                           {menuOpen && (
                             <div
                               role="menu"
-                              className="absolute right-0 mt-1 w-44 rounded-xl bg-white border border-slate-200/90 shadow-lg shadow-slate-900/10 py-1 z-30 text-xs"
+                              className="absolute right-0 mt-1 w-48 stripe-popover py-1.5 z-30 text-xs"
                             >
                               <button
                                 type="button"
                                 role="menuitem"
                                 onClick={() => void handleTestAccountConnection(acc)}
-                                className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-2 text-left text-[#0A2540] hover:bg-[#EFF1F4] flex items-center gap-2 cursor-pointer"
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                <CheckCircle2 strokeWidth={1.75} className="h-3.5 w-3.5 text-[#047857]" />
                                 <span>ทดสอบการเชื่อมต่อ</span>
                               </button>
                               <button
                                 type="button"
                                 role="menuitem"
                                 onClick={() => void handleRefreshAccount(acc)}
-                                className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-2 text-left text-[#0A2540] hover:bg-[#EFF1F4] flex items-center gap-2 cursor-pointer"
                               >
-                                <RotateCw className="h-3.5 w-3.5 text-violet-600" />
+                                <RotateCw strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF]" />
                                 <span>รีเฟรชข้อมูล</span>
                               </button>
-                              <div className="my-1 border-t border-slate-100" />
+                              <div className="my-1 border-t border-[#EDF2F7]" />
                               <button
                                 type="button"
                                 role="menuitem"
@@ -582,9 +585,9 @@ export function ConnectionsView() {
                                   setOpenMenuId(null);
                                   setPendingDisconnectAccount(acc);
                                 }}
-                                className="w-full px-3 py-2 text-left text-rose-600 hover:bg-rose-50/70 font-medium flex items-center gap-2 cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-2 text-left text-[#BE123C] hover:bg-[#FEF2F2] font-medium flex items-center gap-2 cursor-pointer"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 strokeWidth={1.75} className="h-3.5 w-3.5" />
                                 <span>ตัดการเชื่อมต่อ</span>
                               </button>
                             </div>
@@ -600,15 +603,15 @@ export function ConnectionsView() {
 
           {/* Sub-Section B: บัญชีโฆษณาและเพดานงบรายวัน */}
           {showMetaAdsSubSection && (
-            <div className={showMetaPagesSubSection ? 'border-t border-slate-100' : ''}>
-              <div className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-slate-700">
+            <div className={showMetaPagesSubSection ? 'border-t border-[#EDF2F7]' : ''}>
+              <div className="px-4 sm:px-5 pt-3.5 pb-2 bg-[#F5F5F7]/40 border-b border-[#EDF2F7] flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-[#425466]">
                   บัญชีโฆษณาและเพดานงบรายวัน
                 </h3>
-                <span className="text-[11px] text-slate-400">ป้องกันใช้งบเกินกำหนด</span>
+                <span className="text-[11px] text-[#697386]">ป้องกันใช้งบเกินกำหนด</span>
               </div>
 
-              <div>
+              <div className="divide-y divide-[#EDF2F7]">
                 {adAccounts.map((adAcc) => {
                   const expDays = daysUntil(adAcc.tokenExpiresAt);
                   const isExpiringSoon = expDays !== null && expDays < 7;
@@ -624,66 +627,61 @@ export function ConnectionsView() {
 
                   const barColorClass =
                     progress.tone === 'danger'
-                      ? 'bg-rose-500'
+                      ? 'bg-[#DF1B41]'
                       : progress.tone === 'warning'
-                        ? 'bg-amber-500'
-                        : 'bg-violet-500';
+                        ? 'bg-[#F59E0B]'
+                        : 'bg-[#635BFF]';
 
                   return (
-                    <div
-                      key={adAcc.id}
-                      className="px-4 py-3.5 border-t border-slate-100 space-y-2.5"
-                    >
+                    <div key={adAcc.id} className="px-4 sm:px-5 py-4 space-y-3">
                       {/* Top Row: Ad Account Name + Expiry Pill + Inline Renew Button */}
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-[13.5px] sm:text-sm font-semibold text-slate-900 truncate min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-[#0A2540] truncate min-w-0 flex-1">
                             {adAcc.accountName}
                           </p>
 
                           <div className="flex items-center gap-1.5 shrink-0">
                             {expDays !== null && (
-                              <span
-                                className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap font-sans tabular-nums ${
-                                  isExpiringSoon
-                                    ? 'bg-amber-50 text-amber-700 border border-amber-200/80'
-                                    : 'bg-slate-100 text-slate-600'
-                                }`}
+                              <Badge
+                                variant={isExpiringSoon ? 'warning' : 'default'}
+                                className="text-[11px] tabular-nums"
                               >
                                 เหลือ {Math.max(0, expDays)} วัน
-                              </span>
+                              </Badge>
                             )}
 
                             {isExpiringSoon && (
-                              <button
+                              <Button
                                 type="button"
+                                size="sm"
                                 onClick={() => void handleRenewAdAccount(adAcc)}
                                 disabled={renewingAdAccId === adAcc.id}
-                                className="h-7 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold active:scale-95 transition-all inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                                className="h-8 px-2.5 text-[11px] bg-[#B45309] hover:bg-[#92400E] shadow-none"
                               >
                                 {renewingAdAccId === adAcc.id && (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <Loader2 strokeWidth={1.75} className="h-3 w-3 animate-spin" />
                                 )}
                                 <span>ต่ออายุ</span>
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </div>
 
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1.5 whitespace-nowrap font-sans tabular-nums">
+                        <div className="text-[11px] text-[#697386] flex items-center gap-1.5 whitespace-nowrap font-sans tabular-nums">
                           <button
                             type="button"
                             onClick={() =>
                               void handleCopyId(copyKey, adAcc.platformAdAccountId)
                             }
                             title={`คัดลอกรหัสบัญชีโฆษณา: ${adAcc.platformAdAccountId}`}
-                            className="font-mono text-slate-400 hover:text-violet-600 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="font-mono text-[#697386] hover:text-[#635BFF] inline-flex items-center gap-1 transition-colors cursor-pointer"
                           >
                             <span>{shortAdId}</span>
                             {isCopied ? (
-                              <Check className="h-2.5 w-2.5 text-emerald-600" />
+                              <Check strokeWidth={1.75} className="h-3 w-3 text-[#047857]" />
                             ) : (
-                              <Copy className="h-2.5 w-2.5" />
+                              <Copy strokeWidth={1.75} className="h-3 w-3" />
                             )}
                           </button>
                           <span>·</span>
@@ -693,7 +691,7 @@ export function ConnectionsView() {
 
                       {/* Spend vs Cap Progress Bar */}
                       <div
-                        className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"
+                        className="h-1.5 w-full rounded-full bg-[#EFF1F4] overflow-hidden"
                         role="progressbar"
                         aria-valuenow={progress.pct}
                         aria-valuemin={0}
@@ -701,7 +699,7 @@ export function ConnectionsView() {
                         aria-label={`สัดส่วนงบที่รันอยู่เทียบเพดานรายวันของ ${adAcc.accountName}`}
                       >
                         <div
-                          className={`h-full rounded-full transition-all ${barColorClass}`}
+                          className={`h-full rounded-full transition-all duration-300 ${barColorClass}`}
                           style={{ width: `${Math.max(4, progress.pct)}%` }}
                         />
                       </div>
@@ -710,9 +708,9 @@ export function ConnectionsView() {
                       <div className="flex items-center gap-2">
                         <label
                           htmlFor={`cap-${adAcc.id}`}
-                          className="flex-1 h-10 rounded-xl border border-slate-200/90 bg-slate-50/60 focus-within:bg-white focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-500/15 px-3 flex items-center justify-between cursor-text transition-all"
+                          className="flex-1 h-11 sm:h-10 rounded-lg border border-[#E3E8EE] bg-[#EFF1F4]/60 focus-within:bg-white focus-within:border-[#635BFF] focus-within:ring-2 focus-within:ring-[#635BFF]/20 px-3.5 flex items-center justify-between cursor-text transition-all"
                         >
-                          <span className="text-xs text-slate-500 select-none whitespace-nowrap">
+                          <span className="text-xs text-[#697386] select-none whitespace-nowrap">
                             เพดาน/วัน ฿
                           </span>
                           <input
@@ -727,27 +725,24 @@ export function ConnectionsView() {
                                 [adAcc.id]: e.target.value,
                               }))
                             }
-                            className="text-sm font-semibold text-slate-900 font-sans tabular-nums text-right bg-transparent outline-none w-24"
+                            className="text-sm font-semibold text-[#0A2540] font-sans tabular-nums text-right bg-transparent outline-none w-24"
                           />
                         </label>
 
-                        <button
+                        <Button
                           type="button"
+                          variant={isDirty ? 'default' : 'subtle'}
                           onClick={() => void handleSaveCap(adAcc.id, adAcc.dailySpendCap)}
                           disabled={!isDirty || savingCapId === adAcc.id}
-                          className={`shrink-0 h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
-                            isDirty
-                              ? 'bg-violet-600 hover:bg-violet-700 text-white shadow-sm active:scale-95 cursor-pointer'
-                              : 'bg-slate-100 text-slate-400 cursor-default'
-                          }`}
+                          className="shrink-0 px-4 text-xs"
                         >
                           {savingCapId === adAcc.id ? (
-                            <Loader2 strokeWidth={2} className="h-3.5 w-3.5 animate-spin" />
+                            <Loader2 strokeWidth={1.75} className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            <Save strokeWidth={1.85} className="h-3.5 w-3.5" />
+                            <Save strokeWidth={1.75} className="h-3.5 w-3.5" />
                           )}
                           <span>บันทึก</span>
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   );
@@ -755,45 +750,44 @@ export function ConnectionsView() {
               </div>
             </div>
           )}
-        </section>
+        </Card>
       )}
 
       {/* 4. LINE OFFICIAL ACCOUNT CARD (BRANDED & COLLAPSIBLE TOKEN FORM) */}
       {showLineSection && (
-        <section
-          data-testid="line-oa-card"
-          className="rounded-2xl bg-white border border-slate-200/75 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] overflow-hidden"
-        >
+        <Card data-testid="line-oa-card" className="overflow-hidden">
           {/* Card Header */}
-          <div className="p-3.5 sm:p-4 border-b border-slate-100 flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-[#06C755]/12 text-[#059640] flex items-center justify-center shrink-0">
-                <MessageCircle strokeWidth={2.1} className="h-5 w-5" />
+          <div className="p-4 sm:p-5 border-b border-[#EDF2F7] flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-10 w-10 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center justify-center shrink-0">
+                <MessageCircle strokeWidth={1.75} className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-[14px] sm:text-[15px] font-bold text-slate-900 truncate">
+                <h2 className="text-[15px] font-semibold text-[#0A2540] truncate">
                   LINE Official Account
                 </h2>
-                <p className="text-[11px] sm:text-xs text-slate-500 truncate">
+                <p className="text-xs text-[#697386] truncate">
                   Broadcast และโควต้าข้อความรายเดือน
                 </p>
               </div>
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               aria-expanded={isLinePanelExpanded}
               onClick={() => setLineFormOpen((prev) => !prev)}
-              className="h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-[#06C755]/10 text-[#059640] border border-[#06C755]/25 hover:bg-[#06C755]/15 text-xs font-semibold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+              className="shrink-0 text-[#047857] border-[#A7F3D0] bg-[#ECFDF5] hover:bg-[#D1FAE5]/70"
             >
-              <Plus strokeWidth={2} className="h-3.5 w-3.5" />
+              <Plus strokeWidth={1.75} className="h-3.5 w-3.5" />
               <span>เพิ่ม LINE OA</span>
-            </button>
+            </Button>
           </div>
 
           {/* Connected LINE OA Rows */}
           {lineAccounts.length > 0 && (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#EDF2F7]">
               {lineAccounts.map((acc) => {
                 const limit = acc.quotaLimit || 1000;
                 const quotaStatus = computeLineQuotaStatus(acc.quotaUsed, limit);
@@ -804,41 +798,37 @@ export function ConnectionsView() {
 
                 const quotaFillClass =
                   quotaStatus.tone === 'danger'
-                    ? 'bg-rose-500'
+                    ? 'bg-[#DF1B41]'
                     : quotaStatus.tone === 'warning'
-                      ? 'bg-amber-500'
-                      : 'bg-[#06C755]';
+                      ? 'bg-[#F59E0B]'
+                      : 'bg-[#10B981]';
 
                 return (
-                  <div key={acc.id} className="px-4 py-3.5 space-y-2.5">
+                  <div key={acc.id} className="px-4 sm:px-5 py-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-[#0A2540] truncate">
                           {acc.accountName}
                         </p>
                         <button
                           type="button"
                           onClick={() => void handleCopyId(copyKey, acc.platformAccountId)}
                           title={`คัดลอก LINE Bot ID: ${acc.platformAccountId}`}
-                          className="text-[11px] font-mono text-slate-400 inline-flex items-center gap-1 hover:text-slate-600 mt-0.5 transition-colors cursor-pointer"
+                          className="text-[11px] font-mono text-[#697386] inline-flex items-center gap-1 hover:text-[#635BFF] mt-0.5 transition-colors cursor-pointer"
                         >
                           <span>{shortBotId}</span>
                           {isCopied ? (
-                            <Check className="h-3 w-3 text-emerald-600" />
+                            <Check strokeWidth={1.75} className="h-3 w-3 text-[#047857]" />
                           ) : (
-                            <Copy className="h-2.5 w-2.5" />
+                            <Copy strokeWidth={1.75} className="h-3 w-3" />
                           )}
                         </button>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0" data-account-menu>
-                        <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/70 rounded-full px-2.5 py-0.5 text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap">
-                          <span
-                            className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                            aria-hidden="true"
-                          />
+                        <Badge variant="success" dot className="text-[11px] px-2 py-0.5">
                           เชื่อมต่อแล้ว
-                        </span>
+                        </Badge>
 
                         <div className="relative">
                           <button
@@ -848,44 +838,44 @@ export function ConnectionsView() {
                             onClick={() =>
                               setOpenMenuId((prev) => (prev === acc.id ? null : acc.id))
                             }
-                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                            className="h-10 w-10 sm:h-9 sm:w-9 rounded-lg text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
                           >
-                            <MoreHorizontal className="h-4 w-4" />
+                            <MoreHorizontal strokeWidth={1.75} className="h-4 w-4" />
                           </button>
 
                           {menuOpen && (
                             <div
                               role="menu"
-                              className="absolute right-0 mt-1 w-44 rounded-xl bg-white border border-slate-200/90 shadow-lg shadow-slate-900/10 py-1 z-30 text-xs"
+                              className="absolute right-0 mt-1 w-48 stripe-popover py-1.5 z-30 text-xs"
                             >
                               <button
                                 type="button"
                                 role="menuitem"
                                 onClick={() => void handleTestAccountConnection(acc)}
-                                className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-2 text-left text-[#0A2540] hover:bg-[#EFF1F4] flex items-center gap-2 cursor-pointer"
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                <CheckCircle2 strokeWidth={1.75} className="h-3.5 w-3.5 text-[#047857]" />
                                 <span>ทดสอบ Token</span>
                               </button>
                               <button
                                 type="button"
                                 role="menuitem"
                                 onClick={() => void handleRefreshAccount(acc)}
-                                className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-2 text-left text-[#0A2540] hover:bg-[#EFF1F4] flex items-center gap-2 cursor-pointer"
                               >
-                                <RotateCw className="h-3.5 w-3.5 text-violet-600" />
+                                <RotateCw strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF]" />
                                 <span>รีเฟรชโควต้า</span>
                               </button>
                               <button
                                 type="button"
                                 role="menuitem"
                                 onClick={handleFocusUpdateLineToken}
-                                className="w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-2 text-left text-[#0A2540] hover:bg-[#EFF1F4] flex items-center gap-2 cursor-pointer"
                               >
-                                <KeyRound className="h-3.5 w-3.5 text-indigo-600" />
+                                <KeyRound strokeWidth={1.75} className="h-3.5 w-3.5 text-[#0369A1]" />
                                 <span>อัปเดต Token</span>
                               </button>
-                              <div className="my-1 border-t border-slate-100" />
+                              <div className="my-1 border-t border-[#EDF2F7]" />
                               <button
                                 type="button"
                                 role="menuitem"
@@ -893,9 +883,9 @@ export function ConnectionsView() {
                                   setOpenMenuId(null);
                                   setPendingDisconnectAccount(acc);
                                 }}
-                                className="w-full px-3 py-2 text-left text-rose-600 hover:bg-rose-50/70 font-medium flex items-center gap-2 cursor-pointer"
+                                className="w-full min-h-[38px] px-3 py-2 text-left text-[#BE123C] hover:bg-[#FEF2F2] font-medium flex items-center gap-2 cursor-pointer"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 strokeWidth={1.75} className="h-3.5 w-3.5" />
                                 <span>ตัดการเชื่อมต่อ</span>
                               </button>
                             </div>
@@ -907,14 +897,14 @@ export function ConnectionsView() {
                     {/* Broadcast Quota Meter */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-500">โควต้า Broadcast เดือนนี้</span>
-                        <span className="font-semibold text-slate-800 font-sans tabular-nums">
+                        <span className="text-[#697386]">โควต้า Broadcast เดือนนี้</span>
+                        <span className="font-semibold text-[#0A2540] font-sans tabular-nums">
                           {acc.quotaUsed.toLocaleString()} / {limit.toLocaleString()}
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[#EFF1F4] overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all ${quotaFillClass}`}
+                          className={`h-full rounded-full transition-all duration-300 ${quotaFillClass}`}
                           style={{ width: `${Math.max(2, quotaStatus.pct)}%` }}
                         />
                       </div>
@@ -932,30 +922,30 @@ export function ConnectionsView() {
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.22, ease: 'easeInOut' }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                 onSubmit={handleConnectLine}
                 className="overflow-hidden"
               >
-                <div className="p-4 bg-slate-50/70 border-t border-slate-100 space-y-3">
+                <div className="p-4 sm:p-5 bg-[#F5F5F7]/70 border-t border-[#EDF2F7] space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="line-channel-token"
-                      className="text-xs font-semibold text-slate-700"
+                      className="text-xs font-semibold text-[#0A2540]"
                     >
                       LINE Channel Access Token
                     </label>
                     <button
                       type="button"
                       onClick={() => setLineGuideOpen((prev) => !prev)}
-                      className="text-[11px] text-violet-600 hover:text-violet-700 font-medium inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-[#635BFF] hover:text-[#5248E5] font-medium inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <HelpCircle className="h-3 w-3" />
+                      <HelpCircle strokeWidth={1.75} className="h-3.5 w-3.5" />
                       <span>วิธีรับ Token</span>
                     </button>
                   </div>
 
                   {lineGuideOpen && (
-                    <div className="rounded-xl bg-violet-50/80 border border-violet-200/70 px-3 py-2 text-[11px] text-violet-950 leading-relaxed">
+                    <div className="rounded-lg bg-[#635BFF]/[0.06] border border-[#635BFF]/20 px-3.5 py-2.5 text-xs text-[#0A2540] leading-relaxed">
                       เปิด <strong>LINE Developers Console</strong> → เลือก Channel ของร้าน →
                       ไปที่แท็บ <strong>Messaging API</strong> → เลื่อนลงสุดแล้วกด{' '}
                       <strong>Issue</strong> ตรง <em>Channel access token (long-lived)</em>
@@ -963,57 +953,53 @@ export function ConnectionsView() {
                   )}
 
                   <div className="relative">
-                    <input
+                    <Input
                       ref={lineTokenInputRef}
                       id="line-channel-token"
                       type={showLineToken ? 'text' : 'password'}
                       value={lineToken}
                       onChange={(e) => setLineToken(e.target.value)}
                       placeholder="วาง Channel Access Token ที่นี่..."
-                      className="w-full h-10.5 pl-3.5 pr-10 text-sm rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
+                      className="pr-11"
                     />
                     <button
                       type="button"
                       aria-label={showLineToken ? 'ซ่อน Token' : 'แสดง Token'}
                       onClick={() => setShowLineToken((prev) => !prev)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-lg text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 rounded-lg text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] flex items-center justify-center cursor-pointer"
                     >
                       {showLineToken ? (
-                        <EyeOff className="h-4 w-4" />
+                        <EyeOff strokeWidth={1.75} className="h-4 w-4" />
                       ) : (
-                        <Eye className="h-4 w-4" />
+                        <Eye strokeWidth={1.75} className="h-4 w-4" />
                       )}
                     </button>
                   </div>
 
                   {lineError && (
-                    <p role="alert" className="text-xs text-rose-600 font-medium">
+                    <p role="alert" className="text-xs text-[#BE123C] font-medium">
                       {lineError}
                     </p>
                   )}
 
-                  <button
-                    type="submit"
-                    disabled={lineSubmitting}
-                    className="w-full h-10.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60"
-                  >
+                  <Button type="submit" disabled={lineSubmitting} className="w-full font-semibold">
                     {lineSubmitting ? (
-                      <Loader2 strokeWidth={2} className="h-4 w-4 animate-spin" />
+                      <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
                     ) : (
-                      <KeyRound strokeWidth={1.85} className="h-4 w-4" />
+                      <KeyRound strokeWidth={1.75} className="h-4 w-4" />
                     )}
                     <span>ทดสอบและเชื่อมต่อ</span>
-                  </button>
+                  </Button>
                 </div>
               </motion.form>
             )}
           </AnimatePresence>
-        </section>
+        </Card>
       )}
 
       {/* 5. SINGLE SUBTLE TRUST FOOTER */}
-      <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 pt-2 text-center">
-        <ShieldCheck strokeWidth={2} className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+      <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#697386] pt-2 text-center">
+        <ShieldCheck strokeWidth={1.75} className="h-3.5 w-3.5 text-[#047857] shrink-0" />
         <span>ข้อมูล Token และการเชื่อมต่อทั้งหมดถูกเข้ารหัสปลอดภัยระดับองค์กร</span>
       </div>
 
@@ -1024,21 +1010,22 @@ export function ConnectionsView() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="disconnect-dialog-title"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A2540]/40 backdrop-blur-[3px]"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-sm rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xl space-y-4"
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-sm stripe-popover p-5 sm:p-6 space-y-4"
             >
               <div className="space-y-1.5">
-                <h3 id="disconnect-dialog-title" className="text-base font-bold text-slate-900">
+                <h3 id="disconnect-dialog-title" className="text-base font-semibold text-[#0A2540]">
                   ยืนยันการตัดการเชื่อมต่อ?
                 </h3>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-xs text-[#425466] leading-relaxed">
                   คุณต้องการตัดการเชื่อมต่อบัญชี{' '}
-                  <strong className="text-slate-800">
+                  <strong className="text-[#0A2540]">
                     {pendingDisconnectAccount.accountName}
                   </strong>{' '}
                   ใช่หรือไม่? คุณสามารถกลับมาเชื่อมต่อใหม่ได้ตลอดเวลา
@@ -1046,23 +1033,25 @@ export function ConnectionsView() {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
                   onClick={() => setPendingDisconnectAccount(null)}
                   disabled={disconnecting}
-                  className="h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                  className="text-xs"
                 >
                   ยกเลิก
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="destructive"
                   onClick={() => void handleConfirmDisconnect()}
                   disabled={disconnecting}
-                  className="h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="text-xs"
                 >
-                  {disconnecting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {disconnecting && <Loader2 strokeWidth={1.75} className="h-3.5 w-3.5 animate-spin" />}
                   <span>ตัดการเชื่อมต่อ</span>
-                </button>
+                </Button>
               </div>
             </motion.div>
           </div>

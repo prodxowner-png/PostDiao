@@ -12,6 +12,10 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
 
 interface ShopPreferencesState {
   shopName: string;
@@ -95,33 +99,33 @@ export function AccountSettingsView() {
     <div className="w-full max-w-full min-w-0 space-y-5 sm:space-y-6 pb-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0A2540]">
             ตั้งค่าบัญชีและร้านค้า
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#697386] mt-0.5">
             จัดการข้อมูลโปรไฟล์ร้านค้า ค่าเริ่มต้นของการเขียนแคปชัน และการแจ้งเตือนระบบ
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <UserCheck strokeWidth={1.75} className="h-4 w-4 text-emerald-600 shrink-0" />
-          <span>
+        <Badge variant="success" className="self-start sm:self-auto py-1 px-2.5">
+          <UserCheck strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate max-w-[240px]">
             {isDemoMode
               ? 'บัญชีพื้นที่ทำงานสาธิต'
               : user?.email ?? user?.phoneNumber ?? 'บัญชีเจ้าของร้าน'}
           </span>
-        </div>
+        </Badge>
       </div>
 
       <form onSubmit={handleSave} className="space-y-5">
         {/* 1. Shop Profile Card */}
-        <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-4 sm:p-5 space-y-4">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-            <div className="h-8 w-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+        <Card className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3 border-b border-[#EDF2F7] pb-3.5">
+            <div className="h-9 w-9 rounded-lg bg-[#EFF1F4] text-[#0A2540] flex items-center justify-center shrink-0">
               <Building2 strokeWidth={1.75} className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">ข้อมูลโปรไฟล์ร้านค้า</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-[#0A2540]">ข้อมูลโปรไฟล์ร้านค้า</h2>
+              <p className="text-xs text-[#697386]">
                 ชื่อแบรนด์และช่องทางติดต่อสำหรับแสดงในใบเสร็จและรายงานประจำเดือน
               </p>
             </div>
@@ -129,24 +133,23 @@ export function AccountSettingsView() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="pref-shop-name" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="pref-shop-name" className="block text-xs font-medium text-[#425466]">
                 ชื่อร้านค้า / แบรนด์
               </label>
-              <input
+              <Input
                 id="pref-shop-name"
                 type="text"
                 value={prefs.shopName}
                 onChange={(e) => setPrefs((prev) => ({ ...prev, shopName: e.target.value }))}
                 placeholder="ระบุชื่อร้านค้าของคุณ"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="pref-category" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="pref-category" className="block text-xs font-medium text-[#425466]">
                 หมวดหมู่ธุรกิจ
               </label>
-              <input
+              <Input
                 id="pref-category"
                 type="text"
                 value={prefs.businessCategory}
@@ -154,63 +157,62 @@ export function AccountSettingsView() {
                   setPrefs((prev) => ({ ...prev, businessCategory: e.target.value }))
                 }
                 placeholder="เช่น แฟชั่น, สกินแคร์, คาเฟ่"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="pref-email" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="pref-email" className="block text-xs font-medium text-[#425466]">
                 อีเมลติดต่อหลัก
               </label>
               <div className="relative flex items-center">
                 <Mail
                   strokeWidth={1.75}
-                  className="h-4 w-4 text-slate-400 absolute left-3.5 pointer-events-none"
+                  className="h-4 w-4 text-[#697386] absolute left-3.5 pointer-events-none"
                 />
-                <input
+                <Input
                   id="pref-email"
                   type="email"
                   value={prefs.contactEmail}
                   onChange={(e) =>
                     setPrefs((prev) => ({ ...prev, contactEmail: e.target.value }))
                   }
-                  className="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="pl-10"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="pref-phone" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="pref-phone" className="block text-xs font-medium text-[#425466]">
                 เบอร์โทรศัพท์ร้านค้า
               </label>
               <div className="relative flex items-center">
                 <Phone
                   strokeWidth={1.75}
-                  className="h-4 w-4 text-slate-400 absolute left-3.5 pointer-events-none"
+                  className="h-4 w-4 text-[#697386] absolute left-3.5 pointer-events-none"
                 />
-                <input
+                <Input
                   id="pref-phone"
                   type="tel"
                   value={prefs.contactPhone}
                   onChange={(e) =>
                     setPrefs((prev) => ({ ...prev, contactPhone: e.target.value }))
                   }
-                  className="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="pl-10 tabular-nums"
                 />
               </div>
             </div>
           </div>
-        </section>
+        </Card>
 
         {/* 2. Content & Timezone Preferences */}
-        <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-4 sm:p-5 space-y-4">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-            <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+        <Card className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3 border-b border-[#EDF2F7] pb-3.5">
+            <div className="h-9 w-9 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
               <Sparkles strokeWidth={1.75} className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">ค่าเริ่มต้นของร้านค้าและโซนเวลา</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-[#0A2540]">ค่าเริ่มต้นของร้านค้าและโซนเวลา</h2>
+              <p className="text-xs text-[#697386]">
                 กำหนดโทนภาษาเริ่มต้นของ Gemini AI และเวลามาตรฐานสำหรับตั้งเวลาโพสต์
               </p>
             </div>
@@ -218,7 +220,7 @@ export function AccountSettingsView() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="pref-default-tone" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="pref-default-tone" className="block text-xs font-medium text-[#425466]">
                 โทนภาษาเริ่มต้นของแบรนด์ (AI Caption)
               </label>
               <select
@@ -230,7 +232,7 @@ export function AccountSettingsView() {
                     defaultTone: e.target.value as ShopPreferencesState['defaultTone'],
                   }))
                 }
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex h-11 sm:h-10 w-full rounded-lg border border-[#E3E8EE] bg-white px-3.5 py-2 text-sm text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.03)] transition-all duration-150 hover:border-[#CBD5E1] focus-visible:outline-none focus-visible:border-[#635BFF] focus-visible:ring-2 focus-visible:ring-[#635BFF]/20"
               >
                 <option value="friendly">เป็นกันเอง อบอุ่น</option>
                 <option value="professional">มืออาชีพ น่าเชื่อถือ</option>
@@ -240,45 +242,46 @@ export function AccountSettingsView() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="pref-timezone" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="pref-timezone" className="block text-xs font-medium text-[#425466]">
                 โซนเวลาสำหรับตั้งเวลาโพสต์และบอทโฆษณา
               </label>
               <div className="relative flex items-center">
                 <Globe
                   strokeWidth={1.75}
-                  className="h-4 w-4 text-slate-400 absolute left-3.5 pointer-events-none"
+                  className="h-4 w-4 text-[#697386] absolute left-3.5 pointer-events-none"
                 />
-                <input
+                <Input
                   id="pref-timezone"
                   type="text"
                   readOnly
+                  surface="subtle"
                   value={prefs.timezone}
-                  className="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50 text-base sm:text-sm text-slate-600"
+                  className="pl-10 pr-10 text-[#425466] tabular-nums"
                 />
                 <Clock
                   strokeWidth={1.75}
-                  className="h-4 w-4 text-slate-400 absolute right-3.5 pointer-events-none"
+                  className="h-4 w-4 text-[#697386] absolute right-3.5 pointer-events-none"
                 />
               </div>
             </div>
           </div>
-        </section>
+        </Card>
 
         {/* 3. Notification Preferences */}
-        <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-4 sm:p-5 space-y-3.5">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-            <div className="h-8 w-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+        <Card className="p-5 sm:p-6 space-y-3.5">
+          <div className="flex items-center gap-3 border-b border-[#EDF2F7] pb-3.5">
+            <div className="h-9 w-9 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
               <Bell strokeWidth={1.75} className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">การแจ้งเตือนบัญชีและบอทอัตโนมัติ</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-[#0A2540]">การแจ้งเตือนบัญชีและบอทอัตโนมัติ</h2>
+              <p className="text-xs text-[#697386]">
                 เลือกเหตุการณ์สำคัญที่ต้องการให้แจ้งเตือนบนแถบกระดิ่งด้านบน
               </p>
             </div>
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#EDF2F7]">
             {[
               {
                 key: 'notifyBotStopLoss' as const,
@@ -305,11 +308,11 @@ export function AccountSettingsView() {
               return (
                 <div
                   key={item.key}
-                  className="py-3 flex items-center justify-between gap-3"
+                  className="py-3.5 flex items-center justify-between gap-4"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs sm:text-sm font-medium text-slate-900">{item.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
+                    <p className="text-xs sm:text-sm font-medium text-[#0A2540]">{item.title}</p>
+                    <p className="text-xs text-[#697386] mt-0.5 leading-relaxed">{item.desc}</p>
                   </div>
                   <button
                     type="button"
@@ -318,32 +321,36 @@ export function AccountSettingsView() {
                     onClick={() =>
                       setPrefs((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
                     }
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                      checked ? 'bg-indigo-600' : 'bg-slate-200'
-                    }`}
+                    className="h-11 px-1 inline-flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 rounded-lg"
                   >
                     <span
-                      aria-hidden="true"
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform ${
-                        checked ? 'translate-x-5' : 'translate-x-0'
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full border-2 border-transparent transition-colors duration-150 ${
+                        checked ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
                       }`}
-                    />
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-[0_1px_2px_rgba(10,37,64,0.18)] transition-transform duration-150 ${
+                          checked ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
                   </button>
                 </div>
               );
             })}
           </div>
-        </section>
+        </Card>
 
         <div className="flex justify-end">
-          <button
+          <Button
             type="submit"
             disabled={saving}
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full sm:w-auto px-5 font-semibold"
           >
             {savedRecently ? (
               <>
-                <Check strokeWidth={2} className="h-4 w-4 text-emerald-400" />
+                <Check strokeWidth={2} className="h-4 w-4 text-[#A7F3D0]" />
                 บันทึกเรียบร้อยแล้ว
               </>
             ) : (
@@ -352,7 +359,7 @@ export function AccountSettingsView() {
                 บันทึกการตั้งค่าบัญชีและร้านค้า
               </>
             )}
-          </button>
+          </Button>
         </div>
       </form>
     </div>
