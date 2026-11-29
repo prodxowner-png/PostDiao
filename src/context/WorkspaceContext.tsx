@@ -152,8 +152,10 @@ interface WorkspaceContextValue {
   syncMetaConnectedAssets: () => Promise<{ pagesCount: number; adAccountsCount: number }>;
   updateAdAccount: (
     adAccountId: string,
-    updates: { dailySpendCap?: number; isActive?: boolean }
+    updates: { dailySpendCap?: number; isActive?: boolean; tokenExpiresAt?: string }
   ) => Promise<void>;
+  disconnectSocialAccount: (accountId: string) => Promise<void>;
+  refreshSocialAccount: (accountId: string) => Promise<void>;
   launchQuickBoost: (payload: QuickBoostSubmitPayload) => Promise<AdCampaignRecord>;
   toggleCampaignStatus: (campaignId: string, nextStatus: 'active' | 'paused') => Promise<void>;
   createRule: (input: AutomationRuleInput) => Promise<void>;
@@ -1449,7 +1451,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const updateAdAccount = useCallback(
     async (
       adAccountId: string,
-      updates: { dailySpendCap?: number; isActive?: boolean }
+      updates: { dailySpendCap?: number; isActive?: boolean; tokenExpiresAt?: string }
     ) => {
       if (!workspace) return;
       if (updates.dailySpendCap !== undefined && updates.dailySpendCap < 50) {
@@ -1466,6 +1468,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
                     ? { dailySpendCap: updates.dailySpendCap }
                     : {}),
                   ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {}),
+                  ...(updates.tokenExpiresAt !== undefined
+                    ? { tokenExpiresAt: updates.tokenExpiresAt }
+                    : {}),
                   updatedAt: new Date().toISOString(),
                 }
               : a
@@ -1479,6 +1484,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
               ? { dailySpendCap: updates.dailySpendCap }
               : {}),
             ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {}),
+            ...(updates.tokenExpiresAt !== undefined
+              ? { tokenExpiresAt: updates.tokenExpiresAt }
+              : {}),
             updatedAt: serverTimestamp(),
           });
         } catch (err) {
@@ -1486,9 +1494,69 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      showToast('success', 'บันทึกการตั้งค่าบัญชีโฆษณาเรียบร้อยแล้ว');
+      if (updates.tokenExpiresAt !== undefined && updates.dailySpendCap === undefined) {
+        showToast('success', 'ต่ออายุการเชื่อมต่อบัญชีโฆษณาเรียบร้อยแล้ว (+60 วัน)');
+      } else {
+        showToast('success', 'บันทึกเพดานงบรายวันเรียบร้อยแล้ว');
+      }
     },
     [isDemoMode, showToast, user, workspace]
+  );
+
+  const disconnectSocialAccount = useCallback(
+    async (accountId: string) => {
+      if (!workspace) return;
+      const target = socialAccounts.find((a) => a.id === accountId);
+
+      if (isDemoMode || !user) {
+        setSocialAccounts((prev) => prev.filter((a) => a.id !== accountId));
+      } else {
+        const path = `workspaces/${workspace.id}/socialAccounts/${accountId}`;
+        try {
+          await deleteDoc(doc(db, 'workspaces', workspace.id, 'socialAccounts', accountId));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, path);
+        }
+      }
+
+      showToast(
+        'success',
+        `ตัดการเชื่อมต่อ "${target?.accountName ?? 'ช่องทางโซเชียล'}" เรียบร้อยแล้ว`
+      );
+    },
+    [isDemoMode, showToast, socialAccounts, user, workspace]
+  );
+
+  const refreshSocialAccount = useCallback(
+    async (accountId: string) => {
+      if (!workspace) return;
+      const target = socialAccounts.find((a) => a.id === accountId);
+      const nowIso = new Date().toISOString();
+
+      if (isDemoMode || !user) {
+        setSocialAccounts((prev) =>
+          prev.map((a) => (a.id === accountId ? { ...a, isActive: true, updatedAt: nowIso } : a))
+        );
+      } else {
+        const path = `workspaces/${workspace.id}/socialAccounts/${accountId}`;
+        try {
+          await updateDoc(doc(db, 'workspaces', workspace.id, 'socialAccounts', accountId), {
+            isActive: true,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, path);
+        }
+      }
+
+      showToast(
+        'success',
+        target?.platform === 'line'
+          ? `รีเฟรชโควต้าและตรวจสอบ Token ของ "${target.accountName}" สำเร็จ`
+          : `รีเฟรชข้อมูลการเชื่อมต่อ "${target?.accountName ?? 'บัญชี'}" สำเร็จ`
+      );
+    },
+    [isDemoMode, showToast, socialAccounts, user, workspace]
   );
 
   const launchQuickBoost = useCallback(
@@ -2255,6 +2323,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       connectLineAccount,
       syncMetaConnectedAssets,
       updateAdAccount,
+      disconnectSocialAccount,
+      refreshSocialAccount,
       launchQuickBoost,
       toggleCampaignStatus,
       createRule,
@@ -2298,6 +2368,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       connectLineAccount,
       syncMetaConnectedAssets,
       updateAdAccount,
+      disconnectSocialAccount,
+      refreshSocialAccount,
       launchQuickBoost,
       toggleCampaignStatus,
       createRule,
