@@ -4,13 +4,22 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import {
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  RecaptchaVerifier,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPhoneNumber,
   signInWithPopup,
   signOut,
+  updateProfile,
+  type ConfirmationResult,
   type User,
 } from 'firebase/auth';
 import {
@@ -33,6 +42,7 @@ import {
   db,
   googleProvider,
   handleFirestoreError,
+  normalizePhoneNumberToE164,
   OperationType,
 } from '../lib/firebase';
 import { createSeedBundle } from '../lib/seed';
@@ -129,6 +139,18 @@ interface WorkspaceContextValue {
   clearToast: () => void;
   showToast: (type: 'success' | 'error' | 'info', text: string) => void;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  startPhoneSignIn: (
+    phoneNumber: string,
+    recaptchaContainerId: string
+  ) => Promise<ConfirmationResult>;
+  confirmPhoneSignIn: (
+    confirmationResult: ConfirmationResult,
+    verificationCode: string
+  ) => Promise<void>;
+  clearPhoneRecaptcha: () => void;
   enterDemoMode: () => void;
   switchToDemoWorkspace: () => Promise<void>;
   retryBootstrap: () => void;
@@ -381,6 +403,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           const displayName =
             currentUser.displayName?.trim() ||
             currentUser.email?.split('@')[0] ||
+            currentUser.phoneNumber ||
             'Baan Botanica TH';
           const safeStoreName = `ร้าน ${displayName}`.slice(0, 120);
           const seed = createSeedBundle(currentUser.uid, workspaceId, safeStoreName);
@@ -814,9 +837,72 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [isDemoMode, user, workspace]
   );
 
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+
+  const clearPhoneRecaptcha = useCallback(() => {
+    if (recaptchaVerifierRef.current) {
+      try {
+        recaptchaVerifierRef.current.clear();
+      } catch {
+        // Ignore cleanup errors if DOM element was already removed
+      }
+      recaptchaVerifierRef.current = null;
+    }
+  }, []);
+
   const signInWithGoogle = useCallback(async () => {
     await signInWithPopup(auth, googleProvider);
   }, []);
+
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+  }, []);
+
+  const signUpWithEmail = useCallback(
+    async (email: string, password: string, displayName?: string) => {
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      if (displayName && displayName.trim()) {
+        await updateProfile(cred.user, { displayName: displayName.trim() });
+      }
+      void sendEmailVerification(cred.user).catch(() => undefined);
+    },
+    []
+  );
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim());
+  }, []);
+
+  const startPhoneSignIn = useCallback(
+    async (phoneNumber: string, recaptchaContainerId: string): Promise<ConfirmationResult> => {
+      const normalized = normalizePhoneNumberToE164(phoneNumber);
+      if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
+        const err = new Error('Invalid phone number') as Error & { code?: string };
+        err.code = 'auth/invalid-phone-number';
+        throw err;
+      }
+      clearPhoneRecaptcha();
+      const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
+        size: 'invisible',
+      });
+      recaptchaVerifierRef.current = verifier;
+      try {
+        return await signInWithPhoneNumber(auth, normalized, verifier);
+      } catch (err) {
+        clearPhoneRecaptcha();
+        throw err;
+      }
+    },
+    [clearPhoneRecaptcha]
+  );
+
+  const confirmPhoneSignIn = useCallback(
+    async (confirmationResult: ConfirmationResult, verificationCode: string) => {
+      await confirmationResult.confirm(verificationCode.trim());
+      clearPhoneRecaptcha();
+    },
+    [clearPhoneRecaptcha]
+  );
 
   const enterDemoMode = useCallback(() => {
     setFirestoreError(null);
@@ -936,7 +1022,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             ownerId: user.uid,
             workspaceId: workspace.id,
             workspaceName: workspace.name,
-            submitterEmail: user.email || '',
+            submitterEmail: user.email || user.phoneNumber || '',
             planCode: data.slip.planCode,
             amountThb: data.slip.amountThb,
             slipImageUrl: data.slip.slipImageUrl,
@@ -2309,6 +2395,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       clearToast,
       showToast,
       signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      sendPasswordReset,
+      startPhoneSignIn,
+      confirmPhoneSignIn,
+      clearPhoneRecaptcha,
       enterDemoMode,
       switchToDemoWorkspace,
       retryBootstrap,
@@ -2354,6 +2446,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       clearToast,
       showToast,
       signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      sendPasswordReset,
+      startPhoneSignIn,
+      confirmPhoneSignIn,
+      clearPhoneRecaptcha,
       enterDemoMode,
       switchToDemoWorkspace,
       retryBootstrap,

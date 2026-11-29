@@ -117,22 +117,29 @@ function PostDiaoRouter() {
               เข้าสู่ระบบสำเร็จ แต่ Cloud Firestore บล็อกการเชื่อมต่อ
             </h1>
             <p className="text-xs text-slate-500">
-              บัญชีที่เข้าสู่ระบบ: <span className="font-medium text-slate-700">{user.email}</span>
+              บัญชีที่เข้าสู่ระบบ:{' '}
+              <span className="font-medium text-slate-700">
+                {user.email || user.phoneNumber || user.uid}
+              </span>
             </p>
           </div>
 
           <div className="rounded-xl bg-[#F7F8FA] border border-slate-200/70 p-4 space-y-2 text-xs text-slate-600 leading-relaxed">
-            <p className="font-medium text-slate-800">
-              สาเหตุ: โปรเจกต์ Firebase เปิดบังคับ App Check บน Cloud Firestore อยู่
+            <p className="font-medium text-slate-800 break-words">
+              รายละเอียด: {firestoreError}
+            </p>
+            <p className="text-slate-500">
+              หากระบบแจ้งว่าไม่มีสิทธิ์หรือติด App Check กรุณาตรวจสอบ:
             </p>
             <ol className="list-decimal pl-4 space-y-1">
               <li>
-                เปิด <span className="font-medium text-slate-800">Firebase Console → App Check → APIs</span>
+                ตรวจสอบว่าได้ deploy <span className="font-medium text-slate-800">firestore.rules</span> ลงฐานข้อมูล{' '}
+                <span className="font-medium text-slate-800">postdiao</span> แล้ว
               </li>
               <li>
-                เลือก <span className="font-medium text-slate-800">Cloud Firestore</span> แล้วกด{' '}
-                <span className="font-medium text-slate-800">Unenforce</span> (หรือใส่ reCAPTCHA Site Key ใน{' '}
-                <span className="font-medium text-slate-800">VITE_FIREBASE_RECAPTCHA_SITE_KEY</span>)
+                หากเปิดบังคับ <span className="font-medium text-slate-800">Firebase App Check</span> บน Cloud Firestore
+                ให้กด <span className="font-medium text-slate-800">Unenforce</span> หรือตั้งค่า{' '}
+                <span className="font-medium text-slate-800">VITE_FIREBASE_RECAPTCHA_SITE_KEY</span>
               </li>
               <li>กลับมากดปุ่ม “ลองเชื่อมต่ออีกครั้ง” ด้านล่าง</li>
             </ol>

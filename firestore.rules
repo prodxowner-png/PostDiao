@@ -1,3 +1,28 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: workspaces/{workspaceId}
+//   - ownerId: string (required, immutable, == auth.uid)
+//   - name: string (required, 1..120 chars)
+//   - planTier: string (required, enum: free|pro|agency)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time)
+//
+// Subcollections under workspaces/{workspaceId}:
+//   - socialAccounts/{accountId} (owner-scoped, validated by isValidSocialAccount)
+//   - adAccounts/{adAccountId} (owner-scoped, validated by isValidAdAccount)
+//   - posts/{postId} (owner-scoped, validated by isValidPost)
+//   - adCampaigns/{campaignId} (owner-scoped, validated by isValidAdCampaign)
+//   - automationRules/{ruleId} (owner-scoped, validated by isValidAutomationRule)
+//   - auditLogs/{logId} (owner-scoped, append-only, validated by isValidAuditLog)
+//
+// Collection: subscriptions/{workspaceId} (owner-scoped trial create & quota increment; admin plan updates)
+// Collection: paymentSlips/{slipId} (owner submits pending; verified admin approves/rejects once)
+// Collection: billingMeta/{metaId} (authenticated read; verified admin write for founderPass)
+// Collection: admins/{uid} (read-only by rules via exists(); closed to client writes by default-deny)
+//
+// ===============================================================
 rules_version = '2';
 
 service cloud.firestore {
@@ -12,17 +37,25 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Supports Google Sign-In, Email/Password, and Phone Authentication (excludes anonymous)
     function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Strict verified-email check reserved for admin privileges
+    function isVerifiedEmailUser() {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isVerifiedAdminEmail() {
-      return isVerifiedUser() && request.auth.token.email == 'b.b.thodsawat@gmail.com';
+      return isVerifiedEmailUser()
+        && request.auth.token.email in ['b.b.thodsawat@gmail.com', 'pos.production.app@gmail.com'];
     }
 
     function isAdmin() {
       return isVerifiedAdminEmail()
-        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+        || (isVerifiedEmailUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
     function isValidId(id) {

@@ -35,7 +35,7 @@ export function AccountSettingsView() {
   const [prefs, setPrefs] = useState<ShopPreferencesState>(() => ({
     shopName: workspace?.name ?? 'Baan Botanica TH',
     contactEmail: user?.email ?? 'contact@baanbotanica.th',
-    contactPhone: '089-456-7890',
+    contactPhone: user?.phoneNumber ?? '089-456-7890',
     businessCategory: 'ความงามและสกินแคร์ (Beauty & Skincare)',
     defaultTone: 'friendly',
     timezone: 'Asia/Bangkok (GMT+07:00)',
@@ -57,18 +57,20 @@ export function AccountSettingsView() {
           ...parsed,
           shopName: parsed.shopName || workspace?.name || prev.shopName,
           contactEmail: parsed.contactEmail || user?.email || prev.contactEmail,
+          contactPhone: parsed.contactPhone || user?.phoneNumber || prev.contactPhone,
         }));
       } else if (workspace?.name) {
         setPrefs((prev) => ({
           ...prev,
           shopName: workspace.name,
           contactEmail: user?.email || prev.contactEmail,
+          contactPhone: user?.phoneNumber || prev.contactPhone,
         }));
       }
     } catch {
       // ignore localStorage read errors
     }
-  }, [storageKey, user?.email, workspace?.name]);
+  }, [storageKey, user?.email, user?.phoneNumber, workspace?.name]);
 
   function handleSave(e: FormEvent) {
     e.preventDefault();
@@ -102,7 +104,11 @@ export function AccountSettingsView() {
         </div>
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <UserCheck strokeWidth={1.75} className="h-4 w-4 text-emerald-600 shrink-0" />
-          <span>{isDemoMode ? 'บัญชีพื้นที่ทำงานสาธิต' : user?.email ?? 'บัญชีเจ้าของร้าน'}</span>
+          <span>
+            {isDemoMode
+              ? 'บัญชีพื้นที่ทำงานสาธิต'
+              : user?.email ?? user?.phoneNumber ?? 'บัญชีเจ้าของร้าน'}
+          </span>
         </div>
       </div>
 

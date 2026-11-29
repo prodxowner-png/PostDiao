@@ -8,7 +8,7 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 
 // Automatically initialize Firebase App Check if a reCAPTCHA site key is configured
 const recaptchaSiteKey = (
@@ -18,6 +18,12 @@ const recaptchaSiteKey = (
 ).trim();
 
 if (typeof window !== 'undefined' && recaptchaSiteKey) {
+  if (import.meta.env.DEV) {
+    (
+      self as typeof self & { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }
+    ).FIREBASE_APPCHECK_DEBUG_TOKEN =
+      import.meta.env.VITE_APPCHECK_DEBUG_TOKEN || true;
+  }
   const useEnterprise = import.meta.env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE === 'true';
   try {
     initializeAppCheck(app, {
@@ -33,8 +39,29 @@ if (typeof window !== 'undefined' && recaptchaSiteKey) {
 
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+auth.languageCode = 'th';
+
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+/**
+ * Normalize Thai local phone numbers (e.g. 081-234-5678) into E.164 (+66812345678).
+ * Numbers already starting with '+' are cleaned of spaces/hyphens and kept as-is.
+ */
+export function normalizePhoneNumberToE164(rawInput: string): string {
+  const cleaned = rawInput.trim().replace(/[\s\-()]/g, '');
+  if (!cleaned) return '';
+  if (cleaned.startsWith('+')) {
+    return cleaned;
+  }
+  if (cleaned.startsWith('0') && cleaned.length >= 9 && cleaned.length <= 10) {
+    return `+66${cleaned.slice(1)}`;
+  }
+  if (cleaned.startsWith('66') && cleaned.length >= 10 && cleaned.length <= 11) {
+    return `+${cleaned}`;
+  }
+  return `+${cleaned}`;
+}
 
 export function mapFirebaseAuthErrorToThai(err: unknown): string {
   const code =
@@ -43,6 +70,7 @@ export function mapFirebaseAuthErrorToThai(err: unknown): string {
       : '';
   const rawMessage = err instanceof Error ? err.message : String(err ?? '');
 
+  // Google Popup & OAuth errors
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return 'ยกเลิกหน้าต่างเข้าสู่ระบบ Google แล้ว กรุณากดลองใหม่อีกครั้ง';
   }
@@ -52,16 +80,68 @@ export function mapFirebaseAuthErrorToThai(err: unknown): string {
   if (code === 'auth/unauthorized-domain') {
     return 'โดเมนนี้ยังไม่ได้รับอนุญาตใน Firebase Authentication กรุณาเปิดผ่านลิงก์หลักของแอปหรือเพิ่มโดเมนใน Firebase Console';
   }
+  if (code === 'auth/account-exists-with-different-credential') {
+    return 'อีเมลนี้ถูกผูกกับวิธีเข้าสู่ระบบอื่นแล้ว กรุณาเข้าสู่ระบบด้วยวิธีที่เคยสมัครไว้';
+  }
+
+  // Email/Password errors
+  if (code === 'auth/invalid-email') {
+    return 'รูปแบบอีเมลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง';
+  }
+  if (code === 'auth/user-disabled') {
+    return 'บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ';
+  }
+  if (
+    code === 'auth/user-not-found' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/invalid-credential'
+  ) {
+    return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบแล้วลองใหม่';
+  }
+  if (code === 'auth/email-already-in-use') {
+    return 'อีเมลนี้ถูกใช้งานแล้ว กรุณาเปลี่ยนไปหน้า “เข้าสู่ระบบ” หรือใช้อีเมลอื่น';
+  }
+  if (code === 'auth/weak-password') {
+    return 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร';
+  }
+  if (code === 'auth/missing-password') {
+    return 'กรุณากรอกรหัสผ่าน';
+  }
+
+  // Phone Authentication errors
+  if (code === 'auth/invalid-phone-number' || code === 'auth/missing-phone-number') {
+    return 'รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง (ตัวอย่าง: 0812345678 หรือ +66812345678)';
+  }
+  if (code === 'auth/invalid-verification-code') {
+    return 'รหัส OTP ไม่ถูกต้อง กรุณาตรวจสอบรหัส 6 หลักอีกครั้ง';
+  }
+  if (code === 'auth/code-expired') {
+    return 'รหัส OTP หมดอายุแล้ว กรุณากดส่งรหัสใหม่อีกครั้ง';
+  }
+  if (code === 'auth/quota-exceeded') {
+    return 'โควตาการส่ง SMS OTP เกินกำหนดชั่วคราว กรุณาลองใหม่ภายหลัง';
+  }
+  if (code === 'auth/captcha-check-failed') {
+    return 'การตรวจสอบ reCAPTCHA ไม่ผ่าน กรุณารีเฟรชหน้าแล้วลองใหม่';
+  }
+  if (code === 'auth/billing-not-enabled') {
+    return 'การส่ง SMS OTP จริงต้องเปิดใช้งาน Blaze Plan ในโปรเจกต์ Firebase (หรือใช้เบอร์ทดสอบใน Firebase Console → Authentication → Sign-in method → Phone)';
+  }
+
+  // Common errors
+  if (code === 'auth/too-many-requests') {
+    return 'มีการลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง';
+  }
   if (code === 'auth/network-request-failed') {
     return 'ไม่สามารถเชื่อมต่อเครือข่ายเพื่อเข้าสู่ระบบได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';
   }
   if (code === 'auth/operation-not-allowed') {
-    return 'ยังไม่ได้เปิดใช้งาน Google Sign-In ในโปรเจกต์ Firebase Authentication';
+    return 'วิธีเข้าสู่ระบบนี้ยังไม่ได้เปิดใช้งานใน Firebase Authentication ของโปรเจกต์ postdiao';
   }
   if (code === 'auth/internal-error' || rawMessage.includes('auth/internal-error')) {
-    return 'ระบบ Firebase Authentication ปฏิเสธการเข้าสู่ระบบ (มักเกิดจากการเปิดบังคับ Firebase App Check บน Authentication โดยยังไม่ได้ผูก reCAPTCHA Site Key หรือหน้าพรีวิวบล็อกป๊อปอัป) กรุณาตรวจสอบ App Check ใน Firebase Console หรือเปิดแอปในแท็บ Chrome ปกติ';
+    return 'ระบบ Firebase Authentication ปฏิเสธการเข้าสู่ระบบ (กรุณาตรวจสอบ App Check หรือ Authorized Domains ใน Firebase Console แล้วลองใหม่)';
   }
-  return 'ไม่สามารถเข้าสู่ระบบด้วยบัญชี Google ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง';
+  return 'ไม่สามารถเข้าสู่ระบบได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง';
 }
 
 export enum OperationType {
@@ -80,12 +160,14 @@ export interface FirestoreErrorInfo {
   authInfo: {
     userId?: string | null;
     email?: string | null;
+    phoneNumber?: string | null;
     emailVerified?: boolean | null;
     isAnonymous?: boolean | null;
     tenantId?: string | null;
     providerInfo?: {
       providerId?: string | null;
       email?: string | null;
+      phoneNumber?: string | null;
     }[];
   };
 }
@@ -100,6 +182,7 @@ export function handleFirestoreError(
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,
+      phoneNumber: auth.currentUser?.phoneNumber,
       emailVerified: auth.currentUser?.emailVerified,
       isAnonymous: auth.currentUser?.isAnonymous,
       tenantId: auth.currentUser?.tenantId,
@@ -107,6 +190,7 @@ export function handleFirestoreError(
         auth.currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
+          phoneNumber: provider.phoneNumber,
         })) || [],
     },
     operationType,

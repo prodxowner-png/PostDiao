@@ -330,7 +330,7 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
                 {workspace?.name ?? 'PostDiao Store'}
               </p>
               <p className="text-xs text-slate-500 truncate">
-                {isDemoMode ? 'โหมดทดลองใช้งาน' : user?.email ?? 'เจ้าของร้าน'}
+                {isDemoMode ? 'โหมดทดลองใช้งาน' : user?.email ?? user?.phoneNumber ?? 'เจ้าของร้าน'}
               </p>
             </div>
           </div>
@@ -532,7 +532,7 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
                         {workspace?.name ?? 'PostDiao Store'}
                       </p>
                       <p className="text-xs text-slate-500 truncate mt-0.5">
-                        {user?.email ?? 'contact@baanbotanica.th'}
+                        {user?.email ?? user?.phoneNumber ?? 'contact@baanbotanica.th'}
                       </p>
                     </div>
                   </div>
