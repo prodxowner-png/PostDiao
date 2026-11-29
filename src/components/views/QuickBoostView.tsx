@@ -13,6 +13,9 @@ import {
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { META_AD_PRESETS } from '../../lib/ads/presets';
 import { checkDailySpendCap } from '../../lib/ads/rule-schemas';
+import { Button } from '../ui/button';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
 import type { AdPresetKey, AppView } from '../../lib/types';
 
 interface QuickBoostViewProps {
@@ -165,40 +168,36 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0A2540]">
           ยิงแอดด่วน
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+        <p className="text-xs sm:text-sm text-[#697386] mt-0.5">
           เลือกโพสต์ เป้าหมาย และงบประมาณ เพื่อเริ่มโปรโมทได้อย่างปลอดภัยในไม่กี่ขั้นตอน
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* Wizard Steps */}
         <div className="lg:col-span-8 space-y-5">
           {/* Step 1: Select Published Facebook Post */}
-          <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100">
-              <h2 className="text-sm font-semibold text-slate-900">
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#EDF2F7] bg-[#F5F5F7]/40">
+              <h2 className="text-sm font-semibold text-[#0A2540]">
                 1. เลือกโพสต์ Facebook ที่ต้องการโปรโมท
               </h2>
             </div>
 
             {publishedFbOptions.length === 0 ? (
               <div className="p-8 text-center space-y-3">
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-[#425466]">
                   ยังไม่มีโพสต์ Facebook ที่เผยแพร่สำเร็จสำหรับยิงแอด
                 </p>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('composer')}
-                  className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer"
-                >
+                <Button type="button" size="sm" onClick={() => onNavigate('composer')}>
                   สร้างและเผยแพร่โพสต์ก่อน
-                </button>
+                </Button>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#EDF2F7]">
                 {publishedFbOptions.map((item) => {
                   const active = item.postTargetId === selectedTargetId;
                   return (
@@ -207,7 +206,7 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                       type="button"
                       onClick={() => setSelectedTargetId(item.postTargetId)}
                       className={`w-full text-left px-5 py-4 flex items-start gap-3.5 transition-colors cursor-pointer ${
-                        active ? 'bg-indigo-50/50' : 'bg-white hover:bg-slate-50/70'
+                        active ? 'bg-[#635BFF]/[0.05]' : 'bg-white hover:bg-[#F5F5F7]/50'
                       }`}
                     >
                       {item.thumb ? (
@@ -215,22 +214,22 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                           src={item.thumb}
                           alt={item.accountName}
                           referrerPolicy="no-referrer"
-                          className="h-14 w-14 rounded-xl object-cover border border-slate-200/70 shrink-0"
+                          className="h-14 w-14 rounded-lg object-cover border border-[#E3E8EE] shrink-0"
                         />
                       ) : (
-                        <div className="h-14 w-14 rounded-xl bg-slate-100 shrink-0" />
+                        <div className="h-14 w-14 rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] shrink-0" />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-indigo-700">{item.accountName}</p>
-                        <p className="text-sm text-slate-900 line-clamp-2 mt-0.5 leading-snug">
+                        <p className="text-xs font-semibold text-[#635BFF]">{item.accountName}</p>
+                        <p className="text-sm text-[#0A2540] line-clamp-2 mt-0.5 leading-snug">
                           {item.caption}
                         </p>
                       </div>
                       <span
-                        className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 mt-1 ${
+                        className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 mt-1 transition-colors ${
                           active
-                            ? 'bg-slate-900 border-slate-900 text-white'
-                            : 'border-slate-300 bg-white'
+                            ? 'bg-[#635BFF] border-[#635BFF] text-white'
+                            : 'border-[#CBD5E1] bg-white'
                         }`}
                       >
                         {active && <Check strokeWidth={2.25} className="h-3 w-3" />}
@@ -240,14 +239,14 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                 })}
               </div>
             )}
-          </section>
+          </Card>
 
           {/* Step 2: Select Ad Account */}
-          <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100">
-              <h2 className="text-sm font-semibold text-slate-900">2. เลือกบัญชีโฆษณา</h2>
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#EDF2F7] bg-[#F5F5F7]/40">
+              <h2 className="text-sm font-semibold text-[#0A2540]">2. เลือกบัญชีโฆษณา</h2>
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#EDF2F7]">
               {activeAdAccounts.map((acc) => {
                 const active = acc.id === selectedAdAccountId;
                 const usedBudget = campaigns
@@ -261,27 +260,27 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                     type="button"
                     onClick={() => setSelectedAdAccountId(acc.id)}
                     className={`w-full text-left px-5 py-4 flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                      active ? 'bg-indigo-50/50' : 'bg-white hover:bg-slate-50/70'
+                      active ? 'bg-[#635BFF]/[0.05]' : 'bg-white hover:bg-[#F5F5F7]/50'
                     }`}
                   >
                     <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-semibold text-slate-900 truncate">
+                      <p className="text-sm font-semibold text-[#0A2540] truncate">
                         {acc.accountName}
                       </p>
-                      <p className="text-[11px] text-slate-400">{acc.platformAdAccountId}</p>
-                      <p className="text-xs text-slate-600 pt-0.5 font-sans tabular-nums">
+                      <p className="text-[11px] font-mono text-[#697386]">{acc.platformAdAccountId}</p>
+                      <p className="text-xs text-[#425466] pt-0.5 font-sans tabular-nums">
                         คงเหลือวงเงินเพิ่มได้{' '}
-                        <span className="font-semibold text-indigo-700">
+                        <span className="font-semibold text-[#635BFF]">
                           ฿{headroom.toLocaleString()}
                         </span>{' '}
                         / เพดาน ฿{acc.dailySpendCap.toLocaleString()}/วัน
                       </p>
                     </div>
                     <span
-                      className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 ${
+                      className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                         active
-                          ? 'bg-slate-900 border-slate-900 text-white'
-                          : 'border-slate-300 bg-white'
+                          ? 'bg-[#635BFF] border-[#635BFF] text-white'
+                          : 'border-[#CBD5E1] bg-white'
                       }`}
                     >
                       {active && <Check strokeWidth={2.25} className="h-3 w-3" />}
@@ -290,11 +289,11 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                 );
               })}
             </div>
-          </section>
+          </Card>
 
           {/* Step 3: Select Ad Preset */}
-          <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-slate-900">3. เลือกเป้าหมายโฆษณา</h2>
+          <Card className="p-5 sm:p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-[#0A2540]">3. เลือกเป้าหมายโฆษณา</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {(Object.keys(META_AD_PRESETS) as AdPresetKey[]).map((key) => {
                 const preset = META_AD_PRESETS[key];
@@ -306,26 +305,26 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                     key={key}
                     type="button"
                     onClick={() => setPresetKey(key)}
-                    className={`text-left p-4 rounded-xl border space-y-2 transition-colors cursor-pointer ${
+                    className={`text-left p-4 rounded-xl border space-y-2 transition-all duration-150 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 ${
                       active
-                        ? 'border-indigo-300 bg-indigo-50/60'
-                        : 'border-slate-200/80 bg-white hover:bg-slate-50'
+                        ? 'border-[#635BFF] bg-[#635BFF]/[0.06] ring-1 ring-[#635BFF]/20'
+                        : 'border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7]/50'
                     }`}
                   >
                     <Icon
                       strokeWidth={1.75}
-                      className={`h-5 w-5 ${active ? 'text-indigo-600' : 'text-slate-400'}`}
+                      className={`h-5 w-5 ${active ? 'text-[#635BFF]' : 'text-[#697386]'}`}
                     />
-                    <p className="text-sm font-semibold text-slate-900">{preset.shortLabelTh}</p>
-                    <p className="text-xs text-slate-500 leading-relaxed">{preset.descriptionTh}</p>
+                    <p className="text-sm font-semibold text-[#0A2540]">{preset.shortLabelTh}</p>
+                    <p className="text-xs text-[#697386] leading-relaxed">{preset.descriptionTh}</p>
                   </button>
                 );
               })}
             </div>
 
             {presetKey === 'local_awareness' && (
-              <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100">
-                <label htmlFor="geo-radius" className="text-xs font-medium text-slate-700">
+              <div className="pt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#EDF2F7]">
+                <label htmlFor="geo-radius" className="text-xs font-medium text-[#425466]">
                   รัศมีเป้าหมายรอบร้านค้า (กิโลเมตร)
                 </label>
                 <div className="flex items-center gap-3">
@@ -336,43 +335,43 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                     max={25}
                     value={radiusKm}
                     onChange={(e) => setRadiusKm(Number(e.target.value))}
-                    className="w-40 accent-slate-900"
+                    className="w-40 accent-[#635BFF]"
                   />
-                  <span className="text-sm font-sans tabular-nums font-semibold text-slate-900 w-16 text-right">
+                  <span className="text-sm font-sans tabular-nums font-semibold text-[#0A2540] w-16 text-right">
                     {radiusKm} กม.
                   </span>
                 </div>
               </div>
             )}
-          </section>
+          </Card>
 
           {/* Step 4: Budget & Duration */}
-          <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-slate-900">
+          <Card className="p-5 sm:p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-[#0A2540]">
               4. กำหนดงบประมาณและระยะเวลา
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="boost-daily-budget" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="boost-daily-budget" className="block text-xs font-medium text-[#425466]">
                   งบประมาณต่อวัน (บาท · ขั้นต่ำ 50 บาท)
                 </label>
-                <input
+                <Input
                   id="boost-daily-budget"
                   type="number"
                   min={50}
                   step={50}
                   value={dailyBudget}
                   onChange={(e) => setDailyBudget(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm font-sans tabular-nums tracking-tight text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="font-sans tabular-nums"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="boost-duration" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="boost-duration" className="block text-xs font-medium text-[#425466]">
                   ระยะเวลารันโฆษณา (1–30 วัน)
                 </label>
-                <input
+                <Input
                   id="boost-duration"
                   type="number"
                   min={1}
@@ -381,53 +380,52 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                   onChange={(e) =>
                     setDurationDays(Math.min(30, Math.max(1, Number(e.target.value) || 1)))
                   }
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm font-sans tabular-nums tracking-tight text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="font-sans tabular-nums"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="boost-campaign-name" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="boost-campaign-name" className="block text-xs font-medium text-[#425466]">
                 ชื่อแคมเปญ (ไม่บังคับ)
               </label>
-              <input
+              <Input
                 id="boost-campaign-name"
                 type="text"
                 value={campaignName}
                 onChange={(e) => setCampaignName(e.target.value)}
                 placeholder="เช่น โปรโมทเซรั่ม Baan Botanica รอบสิ้นเดือน"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
-          </section>
+          </Card>
         </div>
 
         {/* Right Sticky Summary */}
-        <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-5 space-y-5 lg:sticky lg:top-6">
-          <h2 className="text-sm font-semibold text-slate-900">สรุปงบประมาณแคมเปญ</h2>
+        <aside className="lg:col-span-4 stripe-card p-5 sm:p-6 space-y-5 lg:sticky lg:top-6">
+          <h2 className="text-sm font-semibold text-[#0A2540]">สรุปงบประมาณแคมเปญ</h2>
 
           <div className="space-y-2.5 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">เป้าหมาย</span>
-              <span className="font-medium text-slate-900">
+              <span className="text-[#697386]">เป้าหมาย</span>
+              <span className="font-medium text-[#0A2540]">
                 {META_AD_PRESETS[presetKey].shortLabelTh}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">งบประมาณรายวัน</span>
-              <span className="font-sans tabular-nums font-medium text-slate-900">
+              <span className="text-[#697386]">งบประมาณรายวัน</span>
+              <span className="font-sans tabular-nums font-medium text-[#0A2540]">
                 ฿{(Number.isFinite(dailyBudget) ? dailyBudget : 0).toLocaleString()}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">ระยะเวลา</span>
-              <span className="font-sans tabular-nums font-medium text-slate-900">
+              <span className="text-[#697386]">ระยะเวลา</span>
+              <span className="font-sans tabular-nums font-medium text-[#0A2540]">
                 {durationDays} วัน
               </span>
             </div>
-            <div className="pt-3 border-t border-slate-100 flex justify-between items-baseline">
-              <span className="font-semibold text-slate-900">งบประมาณรวมโดยประมาณ</span>
-              <span className="text-xl font-semibold text-slate-900 font-sans tabular-nums tracking-tight">
+            <div className="pt-3 border-t border-[#EDF2F7] flex justify-between items-baseline">
+              <span className="font-semibold text-[#0A2540]">งบประมาณรวมโดยประมาณ</span>
+              <span className="text-xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.02em]">
                 ฿{estimatedTotal.toLocaleString()}
               </span>
             </div>
@@ -435,17 +433,17 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
 
           {selectedAdAccount && (
             <div
-              className={`rounded-xl px-3.5 py-3 text-xs ${
+              className={`rounded-lg border px-3.5 py-3 text-xs ${
                 capCheck.allowed
-                  ? 'bg-emerald-50/70 text-emerald-900 ring-1 ring-emerald-600/15'
-                  : 'bg-rose-50 text-rose-800 ring-1 ring-rose-600/15'
+                  ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
+                  : 'bg-[#FEF2F2] text-[#BE123C] border-[#FECDD3]'
               }`}
             >
               <div className="flex items-start gap-2">
                 {capCheck.allowed ? (
-                  <ShieldCheck strokeWidth={1.75} className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <ShieldCheck strokeWidth={1.75} className="h-4 w-4 text-[#047857] shrink-0 mt-0.5" />
                 ) : (
-                  <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                  <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-[#BE123C] shrink-0 mt-0.5" />
                 )}
                 <div className="space-y-0.5 font-sans tabular-nums">
                   <p className="font-semibold">
@@ -461,38 +459,38 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
           )}
 
           {error && (
-            <p role="alert" className="text-xs text-rose-600">
+            <p role="alert" className="text-xs text-[#BE123C]">
               {error}
             </p>
           )}
 
-          <button
+          <Button
             type="button"
             disabled={!capCheck.allowed || !selectedPost || !selectedAdAccount || dailyBudget < 50}
             onClick={handleOpenConfirm}
-            className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full min-h-[46px] font-semibold"
           >
             <Rocket strokeWidth={1.75} className="h-4 w-4" />
             ตรวจสอบและเปิดแคมเปญ
-          </button>
+          </Button>
         </aside>
       </div>
 
-      {/* Obsidian Confirmation Dialog */}
+      {/* Confirmation Dialog */}
       {confirmOpen && selectedAdAccount && selectedPost && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="boost-confirm-title"
-          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0A2540]/40 backdrop-blur-[3px] flex items-center justify-center p-4"
         >
-          <div className="max-w-md w-full bg-white border border-slate-200/80 rounded-2xl p-6 space-y-5 shadow-xl">
+          <div className="max-w-md w-full stripe-popover p-6 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 id="boost-confirm-title" className="text-base font-semibold text-slate-900">
+                <h3 id="boost-confirm-title" className="text-base font-semibold text-[#0A2540]">
                   ยืนยันการเปิดแคมเปญโฆษณา
                 </h3>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[#697386] mt-1">
                   ระบบจะตรวจสอบโครงสร้างโฆษณาและเพดานงบให้ครบถ้วนก่อนเริ่มนำส่งจริง
                 </p>
               </div>
@@ -500,26 +498,26 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
                 type="button"
                 aria-label="ปิดหน้าต่างยืนยัน"
                 onClick={() => setConfirmOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="h-9 w-9 -mr-1.5 -mt-1 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] cursor-pointer"
               >
-                <X strokeWidth={1.75} className="h-5 w-5" />
+                <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-4 space-y-2 text-xs text-slate-700">
+            <div className="rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] p-4 space-y-2 text-xs text-[#425466]">
               <p>
-                <span className="text-slate-500">บัญชีโฆษณา:</span>{' '}
-                <span className="font-semibold text-slate-900">{selectedAdAccount.accountName}</span>
+                <span className="text-[#697386]">บัญชีโฆษณา:</span>{' '}
+                <span className="font-semibold text-[#0A2540]">{selectedAdAccount.accountName}</span>
               </p>
               <p>
-                <span className="text-slate-500">เป้าหมาย:</span>{' '}
-                <span className="font-semibold text-slate-900">
+                <span className="text-[#697386]">เป้าหมาย:</span>{' '}
+                <span className="font-semibold text-[#0A2540]">
                   {META_AD_PRESETS[presetKey].labelTh}
                 </span>
               </p>
               <p className="font-sans tabular-nums">
-                <span className="text-slate-500">งบประมาณ:</span>{' '}
-                <span className="font-semibold text-slate-900">
+                <span className="text-[#697386]">งบประมาณ:</span>{' '}
+                <span className="font-semibold text-[#0A2540]">
                   ฿{dailyBudget.toLocaleString()}/วัน × {durationDays} วัน (รวม ฿
                   {estimatedTotal.toLocaleString()})
                 </span>
@@ -527,22 +525,22 @@ export function QuickBoostView({ preselectedPostTargetId, onNavigate }: QuickBoo
             </div>
 
             <div className="flex items-center justify-end gap-2.5">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={() => setConfirmOpen(false)}
-                className="min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer"
               >
                 ยกเลิก
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={launching}
                 onClick={() => void handleConfirmLaunch()}
-                className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer disabled:opacity-60"
+                className="font-semibold"
               >
                 {launching && <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />}
                 ยืนยันยิงแอดเลย
-              </button>
+              </Button>
             </div>
           </div>
         </div>

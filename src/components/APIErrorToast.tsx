@@ -11,6 +11,8 @@ import {
   subscribeGeminiApiErrors,
   type GeminiErrorPresentation,
 } from '../lib/ai/api-error';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 import type { AppView } from '../lib/types';
 
 export interface APIErrorToastProps {
@@ -121,14 +123,16 @@ export function APIErrorToast({ onNavigate, autoHideMs = 12_000 }: APIErrorToast
             aria-live="assertive"
             data-testid="api-error-toast"
             data-status={err.status}
-            className={`pointer-events-auto rounded-2xl border bg-white p-4 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] space-y-3 ${
-              isWarning ? 'border-amber-200/90' : 'border-rose-200/90'
+            className={`pointer-events-auto stripe-popover p-4 space-y-3 ${
+              isWarning ? 'border-[#FDE68A]' : 'border-[#FECDD3]'
             }`}
           >
             <div className="flex items-start gap-3">
               <div
-                className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                  isWarning ? 'bg-amber-50 text-amber-600' : 'bg-rose-50 text-rose-600'
+                className={`h-9 w-9 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${
+                  isWarning
+                    ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+                    : 'bg-[#FEF2F2] border-[#FECDD3] text-[#BE123C]'
                 }`}
               >
                 {isWarning ? (
@@ -139,75 +143,70 @@ export function APIErrorToast({ onNavigate, autoHideMs = 12_000 }: APIErrorToast
               </div>
 
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Badge variant="primary" className="px-2 py-0.5 text-[11px]">
                     <Sparkles strokeWidth={1.75} className="h-3 w-3" />
                     Gemini AI
-                  </span>
-                  <span
-                    className={`text-[11px] font-mono font-medium px-1.5 py-0.5 rounded-md ${
-                      isWarning ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'
-                    }`}
+                  </Badge>
+                  <Badge
+                    variant={isWarning ? 'warning' : 'destructive'}
+                    className="px-1.5 py-0.5 text-[11px] font-mono tabular-nums"
                   >
                     HTTP {err.status}
-                  </span>
+                  </Badge>
                 </div>
-                <p className="text-sm font-semibold text-slate-900 leading-snug">{err.title}</p>
-                <p className="text-xs text-slate-600 leading-relaxed">{err.message}</p>
+                <p className="text-sm font-semibold text-[#0A2540] leading-snug">{err.title}</p>
+                <p className="text-xs text-[#425466] leading-relaxed">{err.message}</p>
               </div>
 
               <button
                 type="button"
                 onClick={() => dismiss(err.id)}
                 aria-label="ปิดการแจ้งเตือนข้อผิดพลาด"
-                className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+                className="h-10 w-10 sm:h-8 sm:w-8 -mr-1 -mt-1 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="rounded-xl bg-[#F7F8FA] border border-slate-200/70 px-3 py-2.5 text-xs text-slate-700 leading-relaxed">
-              <span className="font-semibold text-slate-900">คำแนะนำ: </span>
+            <div className="rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] px-3 py-2.5 text-xs text-[#425466] leading-relaxed">
+              <span className="font-semibold text-[#0A2540]">คำแนะนำ: </span>
               {err.instruction}
             </div>
 
             <div className="flex items-center justify-end gap-2">
               {err.actionType === 'billing' && onNavigate && (
-                <button
+                <Button
                   type="button"
+                  size="sm"
                   onClick={() => {
                     dismiss(err.id);
                     onNavigate('billing');
                   }}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   {err.actionLabel ?? 'ดูแพ็กเกจ'}
                   <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               )}
 
               {err.retryable && err.onRetry && (
-                <button
+                <Button
                   type="button"
+                  size="sm"
                   onClick={() => {
                     const retryFn = err.onRetry;
                     dismiss(err.id);
                     retryFn?.();
                   }}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <RefreshCw strokeWidth={1.75} className="h-3.5 w-3.5" />
                   {err.actionLabel ?? 'ลองใหม่อีกครั้ง'}
-                </button>
+                </Button>
               )}
 
-              <button
-                type="button"
-                onClick={() => dismiss(err.id)}
-                className="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer"
-              >
+              <Button type="button" variant="secondary" size="sm" onClick={() => dismiss(err.id)}>
                 รับทราบ
-              </button>
+              </Button>
             </div>
           </div>
         );

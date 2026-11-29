@@ -12,6 +12,9 @@ import {
 } from 'lucide-react';
 import { BILLING_PLANS, type PaidPlanCode } from '../../lib/billing/plans';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 
 interface PromptPayCheckoutDrawerProps {
   planCode: PaidPlanCode | null;
@@ -201,25 +204,25 @@ export function PromptPayCheckoutDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby="promptpay-drawer-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0A2540]/40 backdrop-blur-[3px] p-0 sm:p-4"
     >
-      <div className="w-full sm:max-w-md max-h-[92vh] bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200/80 shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22)] flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-md max-h-[92dvh] bg-white rounded-t-2xl sm:rounded-xl border border-[#E3E8EE] shadow-[0_2px_4px_rgba(10,37,64,0.05),0_16px_36px_-6px_rgba(10,37,64,0.18)] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-[#EDF2F7] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h2
               id="promptpay-drawer-title"
-              className="text-base font-semibold text-slate-900 truncate"
+              className="text-base font-semibold tracking-[-0.01em] text-[#0A2540] truncate"
             >
               ชำระเงินด้วย PromptPay QR
             </h2>
-            <p className="text-xs text-slate-500 truncate">{plan.thaiName}</p>
+            <p className="text-xs text-[#697386] truncate">{plan.thaiName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="ปิดหน้าต่างชำระเงิน"
-            className="h-8 w-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="h-11 w-11 sm:h-9 sm:w-9 -mr-1.5 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
           >
             <X strokeWidth={1.75} className="h-4 w-4" />
           </button>
@@ -229,83 +232,83 @@ export function PromptPayCheckoutDrawer({
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           {submittedState ? (
             <div className="py-6 text-center space-y-4">
-              <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto ring-1 ring-emerald-600/15">
+              <div className="h-12 w-12 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center justify-center mx-auto">
                 <CheckCircle2 strokeWidth={1.75} className="h-6 w-6" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="text-base font-semibold text-[#0A2540]">
                   {submittedState.autoApproved
                     ? 'เปิดใช้งานแพ็กเกจเรียบร้อยแล้ว'
                     : 'ได้รับสลิปการโอนเงินแล้ว'}
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-[#425466] leading-relaxed">
                   {submittedState.autoApproved
                     ? `ระบบตรวจสอบสลิปอัตโนมัติสำเร็จ และอัปเกรดเป็น ${plan.thaiName} ให้ร้านของคุณเรียบร้อยแล้ว`
                     : `ส่งหลักฐานการโอน ฿${plan.priceThb.toLocaleString()} สำหรับ ${plan.thaiName} เรียบร้อยแล้ว ทีมงานจะตรวจสอบและเปิดสิทธิ์ให้โดยเร็ว`}
                 </p>
                 {submittedState.verificationNote && (
-                  <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">
+                  <p className="text-xs text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg px-3 py-2">
                     {submittedState.verificationNote}
                   </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition-colors cursor-pointer"
-              >
+              <Button type="button" onClick={onClose} className="w-full font-semibold">
                 กลับสู่หน้าแพ็กเกจ
-              </button>
+              </Button>
             </div>
           ) : (
             <>
               {/* Exact Amount & QR Card */}
-              <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FA] p-4 space-y-4">
+              <div className="rounded-xl border border-[#E3E8EE] bg-[#EFF1F4]/80 p-4 space-y-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-500">ยอดชำระสุทธิ</span>
-                  <span className="text-2xl font-semibold text-slate-900 font-sans tabular-nums tracking-tight">
+                  <span className="text-xs font-medium text-[#425466]">ยอดชำระสุทธิ</span>
+                  <span className="text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.02em]">
                     ฿{plan.priceThb.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
 
                 {loadingQr ? (
-                  <div className="h-56 flex flex-col items-center justify-center gap-2 text-slate-500 bg-white rounded-xl border border-slate-200/70">
-                    <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                  <div className="h-56 flex flex-col items-center justify-center gap-2.5 text-[#425466] bg-white rounded-xl border border-[#E3E8EE]">
+                    <Loader2 strokeWidth={1.75} className="h-5 w-5 animate-spin text-[#635BFF]" />
                     <span className="text-xs">กำลังสร้าง PromptPay QR ยอดตรงเป๊ะ...</span>
                   </div>
                 ) : qrError ? (
-                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200/80 text-xs text-rose-700 flex items-start gap-2">
+                  <div className="p-4 rounded-xl bg-[#FEF2F2] border border-[#FECDD3] text-xs text-[#BE123C] flex items-start gap-2">
                     <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>{qrError}</span>
                   </div>
                 ) : qrData ? (
-                  <div className="bg-white rounded-xl border border-slate-200/70 p-4 flex flex-col items-center gap-3">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-[11px] font-medium text-slate-700">
-                      <QrCode strokeWidth={1.75} className="h-3.5 w-3.5 text-slate-600" />
+                  <div className="bg-white rounded-xl border border-[#E3E8EE] shadow-[0_1px_2px_rgba(10,37,64,0.04)] p-4 flex flex-col items-center gap-3">
+                    <Badge variant="primary" className="text-[11px] py-0.5">
+                      <QrCode strokeWidth={1.75} className="h-3.5 w-3.5" />
                       Thai QR Payment · พร้อมเพย์
+                    </Badge>
+
+                    <div className="p-2 rounded-lg border border-[#E3E8EE] bg-white">
+                      <img
+                        src={qrData.qrDataUrl}
+                        alt={`PromptPay QR สำหรับ ${plan.thaiName} ยอด ${plan.priceThb} บาท`}
+                        className="w-44 h-44 object-contain"
+                      />
                     </div>
 
-                    <img
-                      src={qrData.qrDataUrl}
-                      alt={`PromptPay QR สำหรับ ${plan.thaiName} ยอด ${plan.priceThb} บาท`}
-                      className="w-48 h-48 rounded-lg border border-slate-100 object-contain"
-                    />
-
                     <div className="text-center space-y-0.5">
-                      <p className="text-sm font-semibold text-slate-900">{qrData.accountName}</p>
-                      <p className="text-xs text-slate-500 font-sans tabular-nums">
+                      <p className="text-sm font-semibold text-[#0A2540]">{qrData.accountName}</p>
+                      <p className="text-xs text-[#697386] font-sans tabular-nums">
                         พร้อมเพย์ {qrData.promptPayIdMasked}
                       </p>
                     </div>
 
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="sm"
                       onClick={handleDownloadQr}
-                      className="w-full h-10 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full"
                     >
-                      <Download strokeWidth={1.75} className="h-4 w-4 text-slate-600" />
+                      <Download strokeWidth={1.75} className="h-4 w-4 text-[#425466]" />
                       บันทึก QR
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </div>
@@ -315,11 +318,11 @@ export function PromptPayCheckoutDrawer({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="billing-slip-upload"
-                    className="text-xs font-semibold text-slate-900"
+                    className="text-xs font-semibold text-[#0A2540]"
                   >
                     อัปโหลดสลิปการโอนเงิน
                   </label>
-                  <span className="text-[11px] text-slate-400">PNG / JPG / WebP</span>
+                  <span className="text-[11px] text-[#697386]">PNG / JPG / WebP</span>
                 </div>
 
                 <input
@@ -332,17 +335,17 @@ export function PromptPayCheckoutDrawer({
                 />
 
                 {slipImageUrl ? (
-                  <div className="rounded-xl border border-slate-200/80 bg-white p-3 flex items-center gap-3">
+                  <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5]/40 p-3 flex items-center gap-3">
                     <img
                       src={slipImageUrl}
                       alt="ตัวอย่างสลิปที่อัปโหลด"
-                      className="h-16 w-12 rounded-lg object-cover border border-slate-200/70 shrink-0"
+                      className="h-16 w-12 rounded-lg object-cover border border-[#E3E8EE] shrink-0"
                     />
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="text-xs font-medium text-slate-900 truncate">
+                      <p className="text-xs font-semibold text-[#0A2540] truncate">
                         {slipFileName || 'สลิปโอนเงินพร้อมส่ง'}
                       </p>
-                      <p className="text-[11px] text-emerald-700">แนบสลิปเรียบร้อยแล้ว</p>
+                      <p className="text-[11px] font-medium text-[#047857]">แนบสลิปเรียบร้อยแล้ว</p>
                     </div>
                     <button
                       type="button"
@@ -351,7 +354,7 @@ export function PromptPayCheckoutDrawer({
                         setSlipFileName('');
                       }}
                       aria-label="ลบรูปสลิป"
-                      className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                      className="h-10 w-10 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#BE123C] hover:bg-[#FEF2F2] transition-colors cursor-pointer shrink-0"
                     >
                       <Trash2 strokeWidth={1.75} className="h-4 w-4" />
                     </button>
@@ -360,43 +363,42 @@ export function PromptPayCheckoutDrawer({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full rounded-xl border border-dashed border-slate-300 hover:border-slate-400 bg-slate-50/70 hover:bg-slate-50 px-4 py-6 flex flex-col items-center justify-center gap-2 text-center transition-colors cursor-pointer"
+                    className="w-full rounded-xl border border-dashed border-[#CBD5E1] hover:border-[#635BFF] bg-[#EFF1F4]/70 hover:bg-[#635BFF]/[0.04] px-4 py-6 flex flex-col items-center justify-center gap-2 text-center transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
                   >
-                    <div className="h-9 w-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-600">
+                    <div className="h-10 w-10 rounded-lg bg-white border border-[#E3E8EE] shadow-[0_1px_2px_rgba(10,37,64,0.04)] flex items-center justify-center text-[#635BFF]">
                       <ImagePlus strokeWidth={1.75} className="h-4 w-4" />
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-xs font-medium text-slate-800">
+                      <p className="text-xs font-semibold text-[#0A2540]">
                         แตะเพื่อเลือกรูปสลิปจากเครื่อง
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-[#697386]">
                         กรุณาโอนยอดตรงตาม QR เพื่อความรวดเร็วในการอนุมัติ
                       </p>
                     </div>
                   </button>
                 )}
 
-                <div>
+                <div className="space-y-1.5 pt-1">
                   <label
                     htmlFor="billing-slip-note"
-                    className="block text-xs font-medium text-slate-600 mb-1"
+                    className="block text-xs font-medium text-[#425466]"
                   >
                     หมายเหตุเพิ่มเติม (ไม่บังคับ)
                   </label>
-                  <input
+                  <Input
                     id="billing-slip-note"
                     type="text"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     maxLength={200}
                     placeholder="เช่น โอนจาก K PLUS เวลา 14:20 น."
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200/80 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-400"
                   />
                 </div>
               </div>
 
               {submitError && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200/80 px-3.5 py-2.5 text-xs text-rose-700 flex items-start gap-2">
+                <div className="rounded-lg bg-[#FEF2F2] border border-[#FECDD3] px-3.5 py-2.5 text-xs text-[#BE123C] flex items-start gap-2">
                   <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>{submitError}</span>
                 </div>
@@ -407,24 +409,24 @@ export function PromptPayCheckoutDrawer({
 
         {/* Sticky Footer */}
         {!submittedState && (
-          <div className="px-5 py-4 border-t border-slate-100 bg-white space-y-2.5 shrink-0">
-            <button
+          <div className="px-5 py-4 border-t border-[#EDF2F7] bg-white pb-safe space-y-2.5 shrink-0">
+            <Button
               type="button"
               onClick={() => void handleSubmitSlip()}
               disabled={submitting || loadingQr || Boolean(qrError)}
-              className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full font-semibold"
             >
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
                   กำลังส่งข้อมูลชำระเงิน...
                 </>
               ) : (
                 'แจ้งชำระเงิน'
               )}
-            </button>
-            <p className="text-[11px] text-slate-400 text-center flex items-center justify-center gap-1">
-              <ShieldCheck strokeWidth={1.75} className="h-3.5 w-3.5 text-emerald-600" />
+            </Button>
+            <p className="text-[11px] text-[#697386] text-center flex items-center justify-center gap-1.5">
+              <ShieldCheck strokeWidth={1.75} className="h-3.5 w-3.5 text-[#047857]" />
               ระบบตรวจสอบสลิปและปรับแพ็กเกจอย่างปลอดภัย
             </p>
           </div>

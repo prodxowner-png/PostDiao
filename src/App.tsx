@@ -16,6 +16,8 @@ import { AccountSettingsView } from './components/views/AccountSettingsView';
 import { BillingView } from './components/views/BillingView';
 import { AdminPaymentsView } from './components/views/AdminPaymentsView';
 import { OwnerAdminConsoleView } from './components/views/OwnerAdminConsoleView';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
 import type { AppView } from './lib/types';
 
 function resolveInitialView(): AppView {
@@ -98,80 +100,78 @@ function PostDiaoRouter() {
 
   if (!authReady || (user && loadingData)) {
     return (
-      <div className="min-h-screen bg-[#F7F8FA] flex flex-col items-center justify-center gap-3 text-slate-600">
-        <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
-        <p className="text-sm">กำลังเตรียมพื้นที่ทำงาน PostDiao...</p>
+      <div className="min-h-dvh bg-[#F5F5F7] flex flex-col items-center justify-center gap-3 text-[#425466]">
+        <Loader2 strokeWidth={1.75} className="h-6 w-6 animate-spin text-[#635BFF]" />
+        <p className="text-sm font-medium">กำลังเตรียมพื้นที่ทำงาน PostDiao...</p>
       </div>
     );
   }
 
   if (user && firestoreError) {
     return (
-      <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-6 sm:p-7 space-y-5">
+      <div className="min-h-dvh bg-[#F5F5F7] stripe-auth-aura flex items-center justify-center px-4 py-10">
+        <Card className="w-full max-w-md p-6 sm:p-7 space-y-5">
           <div className="flex flex-col items-center text-center space-y-2.5">
-            <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] flex items-center justify-center">
               <AlertTriangle strokeWidth={1.75} className="h-6 w-6" />
             </div>
-            <h1 className="text-lg font-semibold text-slate-900">
+            <h1 className="text-lg font-semibold tracking-[-0.01em] text-[#0A2540]">
               เข้าสู่ระบบสำเร็จ แต่ Cloud Firestore บล็อกการเชื่อมต่อ
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#697386]">
               บัญชีที่เข้าสู่ระบบ:{' '}
-              <span className="font-medium text-slate-700">
+              <span className="font-medium text-[#0A2540]">
                 {user.email || user.phoneNumber || user.uid}
               </span>
             </p>
           </div>
 
-          <div className="rounded-xl bg-[#F7F8FA] border border-slate-200/70 p-4 space-y-2 text-xs text-slate-600 leading-relaxed">
-            <p className="font-medium text-slate-800 break-words">
+          <div className="rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] p-4 space-y-2 text-xs text-[#425466] leading-relaxed">
+            <p className="font-medium text-[#0A2540] break-words">
               รายละเอียด: {firestoreError}
             </p>
-            <p className="text-slate-500">
+            <p className="text-[#697386]">
               หากระบบแจ้งว่าไม่มีสิทธิ์หรือติด App Check กรุณาตรวจสอบ:
             </p>
             <ol className="list-decimal pl-4 space-y-1">
               <li>
-                ตรวจสอบว่าได้ deploy <span className="font-medium text-slate-800">firestore.rules</span> ลงฐานข้อมูล{' '}
-                <span className="font-medium text-slate-800">postdiao</span> แล้ว
+                ตรวจสอบว่าได้ deploy <span className="font-medium text-[#0A2540]">firestore.rules</span> ลงฐานข้อมูล{' '}
+                <span className="font-medium text-[#0A2540]">postdiao</span> แล้ว
               </li>
               <li>
-                หากเปิดบังคับ <span className="font-medium text-slate-800">Firebase App Check</span> บน Cloud Firestore
-                ให้กด <span className="font-medium text-slate-800">Unenforce</span> หรือตั้งค่า{' '}
-                <span className="font-medium text-slate-800">VITE_FIREBASE_RECAPTCHA_SITE_KEY</span>
+                หากเปิดบังคับ <span className="font-medium text-[#0A2540]">Firebase App Check</span> บน Cloud Firestore
+                ให้กด <span className="font-medium text-[#0A2540]">Unenforce</span> หรือตั้งค่า{' '}
+                <span className="font-medium text-[#0A2540]">VITE_FIREBASE_RECAPTCHA_SITE_KEY</span>
               </li>
               <li>กลับมากดปุ่ม “ลองเชื่อมต่ออีกครั้ง” ด้านล่าง</li>
             </ol>
           </div>
 
           <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={retryBootstrap}
-              className="w-full h-11 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
+            <Button type="button" onClick={retryBootstrap} className="w-full">
               <RefreshCw strokeWidth={1.75} className="h-4 w-4" />
               ลองเชื่อมต่ออีกครั้ง
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
               onClick={() => void switchToDemoWorkspace()}
-              className="w-full h-10 px-4 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full text-xs"
             >
-              <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 text-[#7C3AED]" />
+              <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF]" />
               สลับไปดูพื้นที่ทำงานสาธิต (Demo Workspace) ชั่วคราว
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => void logout()}
-              className="w-full h-9 px-4 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full text-xs text-[#697386]"
             >
               <LogOut strokeWidth={1.75} className="h-3.5 w-3.5" />
               ออกจากระบบ
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       </div>
     );
   }
