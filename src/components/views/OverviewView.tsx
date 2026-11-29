@@ -12,6 +12,7 @@ import {
   Rocket,
   Send,
   Sparkles,
+  TrendingUp,
   User,
   Wallet,
   X,
@@ -217,6 +218,14 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
                 </span>
                 <span className="tabular-nums">เชื่อมต่อ {activeSocialCount} ช่องทาง</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('insights')}
+                className="bg-violet-50 text-violet-700 border border-violet-200/70 rounded-full px-2.5 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-violet-100/70 transition-colors cursor-pointer shrink-0"
+              >
+                <TrendingUp strokeWidth={1.8} className="h-3 w-3 shrink-0" />
+                <span>วิเคราะห์การเติบโต →</span>
               </button>
             </div>
             <p className="text-xs text-slate-500 mt-1">

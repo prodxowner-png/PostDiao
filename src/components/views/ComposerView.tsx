@@ -173,6 +173,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
   const [activeTab, setActiveTab] = useState<SocialPlatform>('facebook');
   const [mediaSourceTab, setMediaSourceTab] = useState<MediaSourceTab>('upload');
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [step4AiOpen, setStep4AiOpen] = useState(false);
   const [draftDrawerOpen, setDraftDrawerOpen] = useState(false);
   const [publishMode, setPublishMode] = useState<PublishScheduleMode>('immediate');
 
@@ -183,6 +184,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
   );
   const [targetAudience, setTargetAudience] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiLoadingTarget, setAiLoadingTarget] = useState<'all' | SocialPlatform | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiConfigWarning, setAiConfigWarning] = useState<string | null>(null);
   const [lineButtonLabel, setLineButtonLabel] = useState<string | null>(null);
@@ -292,7 +294,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     showToast('success', `คัดลอกแคปชันไปยังครบทั้ง 3 แพลตฟอร์มแล้ว`);
   }
 
-  async function handleGenerateAiCaptions() {
+  async function handleGenerateAiCaptions(targetPlatform: 'all' | SocialPlatform = 'all') {
     setAiError(null);
     const access = checkAccess('ai_generation');
     if (!access.allowed) {
@@ -315,6 +317,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     }
 
     setAiLoading(true);
+    setAiLoadingTarget(targetPlatform);
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
     try {
@@ -331,6 +334,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
           productInfo: productInfo.trim(),
           tone,
           targetAudience: targetAudience.trim() || undefined,
+          targetPlatform,
         }),
       });
       const data = await parseApiJsonResponse<GeneratedCaptionsResult & { error?: string }>(
@@ -345,18 +349,40 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
         .filter(Boolean)
         .join('\n\n');
 
-      setCaptions({
-        facebook: fbFull,
-        instagram: igFull,
-        line: data.line_oa.message,
-      });
-      setLineButtonLabel(data.line_oa.button_label);
+      if (targetPlatform === 'all') {
+        setCaptions({
+          facebook: fbFull,
+          instagram: igFull,
+          line: data.line_oa.message,
+        });
+        setLineButtonLabel(data.line_oa.button_label);
+        showToast('success', 'Gemini AI สร้างแคปชันแยกสไตล์ครบทั้ง 3 แพลตฟอร์มแล้ว');
+        setAiPanelOpen(false);
+        setStep4AiOpen(false);
+      } else {
+        const nextText =
+          targetPlatform === 'facebook'
+            ? fbFull
+            : targetPlatform === 'instagram'
+              ? igFull
+              : data.line_oa.message;
+        setCaptions((prev) => ({
+          ...prev,
+          [targetPlatform]: nextText,
+        }));
+        if (targetPlatform === 'line') {
+          setLineButtonLabel(data.line_oa.button_label);
+        }
+        showToast(
+          'success',
+          `Gemini AI สร้างแคปชันเฉพาะ ${PLATFORM_LABEL[targetPlatform]} แล้ว`
+        );
+      }
+
       await recordAiQuotaUsage();
-      showToast('success', 'Gemini AI สร้างแคปชันแยกสไตล์ครบทั้ง 3 แพลตฟอร์มแล้ว');
-      setAiPanelOpen(false);
     } catch (err) {
       const retryAction = () => {
-        void handleGenerateAiCaptions();
+        void handleGenerateAiCaptions(targetPlatform);
       };
       if (err instanceof DOMException && err.name === 'AbortError') {
         const timeoutMsg = 'การเชื่อมต่อ Gemini AI ใช้เวลานานเกินกำหนด กรุณากดลองใหม่อีกครั้ง';
@@ -392,6 +418,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     } finally {
       window.clearTimeout(timeoutId);
       setAiLoading(false);
+      setAiLoadingTarget(null);
     }
   }
 
@@ -1012,7 +1039,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] space-y-3"
           >
             {/* Header Row */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="h-5 w-5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold inline-flex items-center justify-center shrink-0">
                   4
@@ -1022,15 +1049,164 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 </h2>
               </div>
 
-              <button
-                type="button"
-                onClick={handleCopyCaptionToAllPlatforms}
-                className="text-xs text-violet-600 hover:text-violet-700 font-medium inline-flex items-center gap-1 shrink-0 active:scale-95 transition-transform cursor-pointer"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                <span>คัดลอกไปทุกแพลตฟอร์ม</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-testid="step4-ai-toggle"
+                  aria-expanded={step4AiOpen}
+                  onClick={() => setStep4AiOpen((prev) => !prev)}
+                  className={`h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 border transition-all active:scale-95 cursor-pointer ${
+                    step4AiOpen
+                      ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                      : 'bg-violet-50 text-violet-700 border-violet-200/80 hover:bg-violet-100/80'
+                  }`}
+                >
+                  <Sparkles className="h-3 w-3 shrink-0" />
+                  <span>AI สร้างแคปชัน</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyCaptionToAllPlatforms}
+                  className="text-xs text-violet-600 hover:text-violet-700 font-medium inline-flex items-center gap-1 shrink-0 active:scale-95 transition-transform cursor-pointer"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">คัดลอกไปทุกแพลตฟอร์ม</span>
+                  <span className="sm:hidden">คัดลอกทั้งหมด</span>
+                </button>
+              </div>
             </div>
+
+            {/* Inline Step 4 Gemini AI Platform-Specific Caption Generator */}
+            <AnimatePresence initial={false}>
+              {step4AiOpen && (
+                <motion.div
+                  key="step4-ai-generator-bar"
+                  data-testid="step4-ai-panel"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="overflow-hidden"
+                >
+                  <div className="rounded-xl bg-gradient-to-br from-violet-50/90 via-indigo-50/50 to-white border border-violet-200/80 p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-violet-950 flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-violet-600 shrink-0" />
+                        <span>ให้ Gemini AI ร่างแคปชันตามสไตล์แพลตฟอร์ม</span>
+                      </p>
+                      <button
+                        type="button"
+                        aria-label="ปิดแถบ AI สร้างแคปชัน"
+                        onClick={() => setStep4AiOpen(false)}
+                        className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="step4-ai-topic"
+                        className="block text-[11px] font-medium text-slate-700"
+                      >
+                        หัวข้อสินค้า / จุดเด่นที่ต้องการสื่อสาร
+                      </label>
+                      <input
+                        id="step4-ai-topic"
+                        type="text"
+                        value={productInfo}
+                        onChange={(e) => {
+                          setProductInfo(e.target.value);
+                          if (aiError) setAiError(null);
+                        }}
+                        placeholder="เช่น เซรั่มบำรุงผิว 30ml ซึมไว ราคา 690 บาท ส่งฟรี..."
+                        className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-medium text-slate-700">
+                        โทนภาษา
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {TONE_OPTIONS.map((opt) => {
+                          const isSelected = tone === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setTone(opt.value)}
+                              className={`h-7 px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                                isSelected
+                                  ? 'bg-violet-600 text-white shadow-2xs'
+                                  : 'bg-white border border-slate-200/80 text-slate-600 hover:border-violet-300'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {aiConfigWarning && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-lg border border-amber-200/90 bg-amber-50/90 px-2.5 py-1.5 text-[11px] text-amber-800 break-words"
+                      >
+                        <AlertTriangle
+                          strokeWidth={1.75}
+                          className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5"
+                        />
+                        <span className="min-w-0 flex-1">{aiConfigWarning}</span>
+                      </div>
+                    )}
+
+                    {aiError && aiError !== aiConfigWarning && (
+                      <p role="alert" className="text-[11px] text-rose-600 break-words">
+                        {aiError}
+                      </p>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        data-testid="step4-ai-generate-active"
+                        disabled={aiLoading || Boolean(aiConfigWarning)}
+                        onClick={() => void handleGenerateAiCaptions(activeTab)}
+                        className="h-9 px-3 rounded-xl bg-white border border-violet-300 text-violet-700 hover:bg-violet-50 text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {aiLoading && aiLoadingTarget === activeTab ? (
+                          <Loader2 strokeWidth={1.8} className="h-3.5 w-3.5 animate-spin shrink-0" />
+                        ) : (
+                          <Sparkles strokeWidth={1.8} className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span className="truncate">
+                          สร้างเฉพาะ {PLATFORM_LABEL[activeTab]}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="step4-ai-generate-all"
+                        disabled={aiLoading || Boolean(aiConfigWarning)}
+                        onClick={() => void handleGenerateAiCaptions('all')}
+                        className="h-9 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs font-semibold shadow-sm shadow-indigo-500/20 inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {aiLoading && aiLoadingTarget === 'all' ? (
+                          <Loader2 strokeWidth={1.8} className="h-3.5 w-3.5 animate-spin shrink-0" />
+                        ) : (
+                          <Sparkles strokeWidth={1.8} className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span className="truncate">สร้างแยกทั้ง 3 แพลตฟอร์ม</span>
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Platform Tabs with Colored Icons + Emerald Status Dot */}
             <div
@@ -1077,7 +1253,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 onChange={(e) =>
                   setCaptions((prev) => ({ ...prev, [activeTab]: e.target.value }))
                 }
-                placeholder={`เขียนแคปชันสำหรับ ${PLATFORM_LABEL[activeTab]} หรือเปิด Gemini AI ด้านบนเพื่อช่วยร่างให้ครบทั้ง 3 แพลตฟอร์ม...`}
+                placeholder={`เขียนแคปชันสำหรับ ${PLATFORM_LABEL[activeTab]} หรือกดปุ่ม "AI สร้างแคปชัน" ด้านบนเพื่อร่างแยกแพลตฟอร์มทันที...`}
                 className="w-full text-[14px] leading-relaxed text-slate-800 placeholder:text-[13.5px] placeholder:text-slate-400 min-h-[132px] rounded-xl border border-slate-200/90 p-3 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
               />
 

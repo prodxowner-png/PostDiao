@@ -7,6 +7,7 @@ import { AppShell } from './components/AppShell';
 import { OverviewView } from './components/views/OverviewView';
 import { ComposerView } from './components/views/ComposerView';
 import { CalendarView } from './components/views/CalendarView';
+import { GrowthInsightsView } from './components/views/GrowthInsightsView';
 import { AdsDashboardView } from './components/views/AdsDashboardView';
 import { QuickBoostView } from './components/views/QuickBoostView';
 import { RulesView } from './components/views/RulesView';
@@ -36,6 +37,7 @@ function resolveInitialView(): AppView {
     'overview',
     'composer',
     'calendar',
+    'insights',
     'ads',
     'boost',
     'rules',
@@ -176,6 +178,7 @@ function PostDiaoRouter() {
       {activeView === 'overview' && <OverviewView onNavigate={handleNavigate} />}
       {activeView === 'composer' && <ComposerView onNavigate={(v) => handleNavigate(v)} />}
       {activeView === 'calendar' && <CalendarView onNavigate={handleNavigate} />}
+      {activeView === 'insights' && <GrowthInsightsView onNavigate={(v) => handleNavigate(v)} />}
       {activeView === 'ads' && <AdsDashboardView onNavigate={(v) => handleNavigate(v)} />}
       {activeView === 'boost' && (
         <QuickBoostView

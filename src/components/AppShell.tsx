@@ -19,6 +19,7 @@ import {
   Rocket,
   Settings,
   ShieldCheck,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import { PostDiaoLogo } from './brand/PostDiaoLogo';
@@ -41,6 +42,7 @@ const DESKTOP_NAV_ITEMS: Array<{
   { id: 'overview', label: 'ภาพรวม', icon: LayoutDashboard },
   { id: 'composer', label: 'สร้างโพสต์', icon: PenSquare },
   { id: 'calendar', label: 'ปฏิทินโพสต์', icon: CalendarDays },
+  { id: 'insights', label: 'วิเคราะห์การเติบโต', icon: TrendingUp },
   { id: 'ads', label: 'ยิงแอด', icon: Megaphone },
   { id: 'boost', label: 'ยิงแอดด่วน', icon: Rocket },
   { id: 'rules', label: 'กฎอัตโนมัติ', icon: Bot },
@@ -583,6 +585,26 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
                       </span>
                       <span className="text-sm font-medium text-slate-700 truncate">
                         ตั้งค่าบัญชีและร้านค้า
+                      </span>
+                    </div>
+                    <ChevronRight strokeWidth={1.75} className="h-4 w-4 text-slate-300 shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onNavigate('insights');
+                    }}
+                    className="w-full min-h-[44px] px-2.5 py-2 rounded-xl flex items-center justify-between gap-3 transition-all hover:bg-slate-50 active:scale-[0.98] active:bg-slate-100/80 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="h-8 w-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                        <TrendingUp strokeWidth={1.75} className="h-4 w-4" />
+                      </span>
+                      <span className="text-sm font-medium text-slate-700 truncate">
+                        วิเคราะห์การเติบโต (Insights)
                       </span>
                     </div>
                     <ChevronRight strokeWidth={1.75} className="h-4 w-4 text-slate-300 shrink-0" />

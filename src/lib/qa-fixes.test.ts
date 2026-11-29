@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_GEMINI_MODEL,
   GeminiCaptionError,
+  generateCaptionsInputSchema,
   getGeminiRuntimeStatus,
   isGeminiApiKeyConfigured,
   isTransientGeminiError,
@@ -181,4 +182,34 @@ test('Per-platform character limits enforce IG 2200, LINE OA 5000, and Facebook 
     ],
   });
   assert.equal(lineOver.success, false);
+});
+
+test('generateCaptionsInputSchema supports optional targetPlatform for per-platform or multi-platform generation', () => {
+  const defaultParsed = generateCaptionsInputSchema.safeParse({
+    productInfo: 'เซรั่มบำรุงผิว 30ml ราคา 690 บาท',
+    tone: 'friendly',
+  });
+  assert.equal(defaultParsed.success, true);
+  if (defaultParsed.success) {
+    assert.equal(defaultParsed.data.targetPlatform, 'all');
+  }
+
+  for (const plat of ['facebook', 'instagram', 'line'] as const) {
+    const platParsed = generateCaptionsInputSchema.safeParse({
+      productInfo: 'เซรั่มบำรุงผิว 30ml ราคา 690 บาท',
+      tone: 'urgent_promo',
+      targetPlatform: plat,
+    });
+    assert.equal(platParsed.success, true);
+    if (platParsed.success) {
+      assert.equal(platParsed.data.targetPlatform, plat);
+    }
+  }
+
+  const invalidPlat = generateCaptionsInputSchema.safeParse({
+    productInfo: 'เซรั่มบำรุงผิว 30ml',
+    tone: 'friendly',
+    targetPlatform: 'tiktok',
+  });
+  assert.equal(invalidPlat.success, false);
 });

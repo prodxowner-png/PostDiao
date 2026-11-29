@@ -150,6 +150,7 @@ export const generateCaptionsInputSchema = z.object({
   tone: z.enum(['friendly', 'professional', 'urgent_promo', 'storytelling']).default('friendly'),
   targetAudience: z.string().trim().max(300).optional(),
   callToAction: z.string().trim().max(200).optional(),
+  targetPlatform: z.enum(['all', 'facebook', 'instagram', 'line']).optional().default('all'),
 });
 
 export type GenerateCaptionsInput = z.infer<typeof generateCaptionsInputSchema>;
@@ -460,11 +461,23 @@ export async function generatePlatformCaptions(
     },
   });
 
+  const targetPlatformHint =
+    input.targetPlatform && input.targetPlatform !== 'all'
+      ? `แพลตฟอร์มเป้าหมายหลักที่ผู้ใช้กำลังแก้ไข: ${
+          input.targetPlatform === 'facebook'
+            ? 'Facebook Page'
+            : input.targetPlatform === 'instagram'
+              ? 'Instagram Business'
+              : 'LINE OA Broadcast'
+        } (ให้ปรับเนื้อหาของแพลตฟอร์มนี้ให้โดดเด่นและเหมาะสมเป็นพิเศษ)`
+      : null;
+
   const userPrompt = [
     `ข้อมูลสินค้า/บริการ:\n${input.productInfo}`,
     `โทนภาษา: ${TONE_LABELS[input.tone]}`,
     input.targetAudience ? `กลุ่มเป้าหมาย: ${input.targetAudience}` : null,
     input.callToAction ? `Call-to-Action ที่ต้องการ: ${input.callToAction}` : null,
+    targetPlatformHint,
   ]
     .filter(Boolean)
     .join('\n\n');

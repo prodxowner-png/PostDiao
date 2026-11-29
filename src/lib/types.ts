@@ -9,6 +9,7 @@ export type AppView =
   | 'overview'
   | 'composer'
   | 'calendar'
+  | 'insights'
   | 'ads'
   | 'boost'
   | 'rules'
