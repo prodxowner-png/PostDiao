@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Multi-tenant PostDiao store workspace owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "planTier": { "type": "string", "enum": ["free", "pro", "agency"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "planTier", "createdAt", "updatedAt"]
+    },
+    "SocialAccount": {
+      "title": "SocialAccount",
+      "description": "Connected Facebook Page, Instagram Business, or LINE OA account metadata (never stores tokens in Firestore).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "platform": { "type": "string", "enum": ["facebook", "instagram", "line"] },
+        "platformAccountId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "accountName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "avatarUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "quotaLimit": { "type": "number" },
+        "quotaUsed": { "type": "number" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "platform", "platformAccountId", "accountName", "avatarUrl", "isActive", "quotaLimit", "quotaUsed", "isDemo", "createdAt", "updatedAt"]
+    },
+    "AdAccount": {
+      "title": "AdAccount",
+      "description": "Connected Meta Ad Account with daily spend cap and token expiry metadata (no tokens stored in Firestore).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "platform": { "type": "string", "enum": ["facebook"] },
+        "platformAdAccountId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "accountName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "accountStatus": { "type": "number" },
+        "dailySpendCap": { "type": "number" },
+        "tokenExpiresAt": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "isActive": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "platform", "platformAdAccountId", "accountName", "currency", "accountStatus", "dailySpendCap", "tokenExpiresAt", "isActive", "isDemo", "createdAt", "updatedAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Omnichannel social post with per-platform target statuses and idempotency key.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "baseCaption": { "type": "string", "minLength": 0, "maxLength": 5000 },
+        "mediaUrls": { "type": "array" },
+        "scheduledAt": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "processing", "completed", "partial_failed", "failed"] },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targets": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "baseCaption", "mediaUrls", "scheduledAt", "status", "idempotencyKey", "targets", "createdAt", "updatedAt"]
+    },
+    "AdCampaign": {
+      "title": "AdCampaign",
+      "description": "Meta Quick Boost or Auto-Boost campaign with daily insights and status.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adAccountId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "postId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "postTargetId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "platform": { "type": "string", "enum": ["facebook"] },
+        "platformCampaignId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "objective": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "presetKey": { "type": "string", "enum": ["messages", "engagement", "local_awareness"] },
+        "dailyBudget": { "type": "number" },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "status": { "type": "string", "enum": ["draft", "active", "paused", "completed", "error"] },
+        "startTime": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "endTime": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "triggeredByRuleId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "spend": { "type": "number" },
+        "impressions": { "type": "number" },
+        "reach": { "type": "number" },
+        "clicks": { "type": "number" },
+        "ctr": { "type": "number" },
+        "cpc": { "type": "number" },
+        "postEngagements": { "type": "number" },
+        "messagingConversationsStarted": { "type": "number" },
+        "costPerMessage": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "adAccountId", "postId", "postTargetId", "platform", "platformCampaignId", "name", "objective", "presetKey", "dailyBudget", "currency", "status", "startTime", "endTime", "triggeredByRuleId", "idempotencyKey", "spend", "impressions", "reach", "clicks", "ctr", "cpc", "postEngagements", "messagingConversationsStarted", "costPerMessage", "createdAt", "updatedAt"]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "Auto-Boost or Stop-Loss autonomous rule definition.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "ruleType": { "type": "string", "enum": ["auto_boost", "stop_loss"] },
+        "conditions": { "type": "object" },
+        "action": { "type": "object" },
+        "isActive": { "type": "boolean" },
+        "lastTriggeredAt": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "name", "ruleType", "conditions", "action", "isActive", "lastTriggeredAt", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only immutable audit log for user and autonomous bot events.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorType": { "type": "string", "enum": ["user", "system"] },
+        "actorId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "entityId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "actorType", "actorId", "action", "entityType", "entityId", "summary", "createdAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Workspace subscription plan, status, expiration, monthly AI quota, and bot rules limit.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "planCode": { "type": "string", "enum": ["trial", "starter_monthly", "starter_yearly", "pro_monthly", "pro_yearly", "founder_pass"] },
+        "status": { "type": "string", "enum": ["trialing", "active", "expired"] },
+        "expiresAt": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "aiQuotaLimit": { "type": "number" },
+        "aiQuotaUsed": { "type": "number" },
+        "quotaResetAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "botRulesLimit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "workspaceName", "planCode", "status", "expiresAt", "aiQuotaLimit", "aiQuotaUsed", "quotaResetAt", "botRulesLimit", "createdAt", "updatedAt"]
+    },
+    "PaymentSlip": {
+      "title": "PaymentSlip",
+      "description": "PromptPay QR bank transfer slip submitted for plan upgrade or Founder Pass.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "submitterEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "planCode": { "type": "string", "enum": ["starter_monthly", "starter_yearly", "pro_monthly", "pro_yearly", "founder_pass"] },
+        "amountThb": { "type": "number" },
+        "slipImageUrl": { "type": "string", "minLength": 10, "maxLength": 700000 },
+        "slipRef": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "note": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "reviewedAt": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "reviewedBy": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "workspaceName", "submitterEmail", "planCode", "amountThb", "slipImageUrl", "slipRef", "status", "note", "reviewedAt", "reviewedBy", "createdAt"]
+    },
+    "BillingFounderPassMeta": {
+      "title": "BillingFounderPassMeta",
+      "description": "Non-PII aggregate counter of approved Founder Pass seats (capped at 50).",
+      "type": "object",
+      "properties": {
+        "approvedSeats": { "type": "number" },
+        "maxSeats": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["approvedSeats", "maxSeats", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Root workspace documents owned by authenticated users."
+    },
+    "/workspaces/{workspaceId}/socialAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/SocialAccount" },
+      "description": "Connected social platform accounts (FB Pages, IG Business, LINE OA) with zero token fields."
+    },
+    "/workspaces/{workspaceId}/adAccounts/{adAccountId}": {
+      "schema": { "$ref": "#/entities/AdAccount" },
+      "description": "Connected Meta Ad Accounts with daily spend cap guardrails and zero token fields."
+    },
+    "/workspaces/{workspaceId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Omnichannel social posts and embedded platform target statuses."
+    },
+    "/workspaces/{workspaceId}/adCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/AdCampaign" },
+      "description": "Active, paused, and completed Meta ad campaigns and synced insights."
+    },
+    "/workspaces/{workspaceId}/automationRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "Autonomous Auto-Boost and Stop-Loss rules."
+    },
+    "/workspaces/{workspaceId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only immutable audit log for user and system bot actions."
+    },
+    "/subscriptions/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "Workspace billing subscription record (1:1 keyed by workspaceId)."
+    },
+    "/paymentSlips/{slipId}": {
+      "schema": { "$ref": "#/entities/PaymentSlip" },
+      "description": "PromptPay QR transfer slips submitted by workspace owners and reviewed by platform admins."
+    },
+    "/billingMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/BillingFounderPassMeta" },
+      "description": "Non-PII aggregate counter for Founder Pass seat availability."
+    }
+  }
+}

@@ -1,0 +1,539 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'b.b.thodsawat@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    // Entity validation blueprints
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'planTier', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'planTier', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.planTier in ['free', 'pro', 'agency']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSocialAccount(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'platform', 'platformAccountId', 'accountName',
+          'avatarUrl', 'isActive', 'quotaLimit', 'quotaUsed', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'platform', 'platformAccountId', 'accountName',
+          'avatarUrl', 'isActive', 'quotaLimit', 'quotaUsed', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.workspaceId == workspaceId
+        && data.platform in ['facebook', 'instagram', 'line']
+        && data.platformAccountId is string && data.platformAccountId.size() >= 1 && data.platformAccountId.size() <= 128
+        && data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 120
+        && data.avatarUrl is string && data.avatarUrl.size() <= 500
+        && data.isActive is bool
+        && data.quotaLimit is number && data.quotaLimit >= 0
+        && data.quotaUsed is number && data.quotaUsed >= 0
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdAccount(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'platform', 'platformAdAccountId', 'accountName',
+          'currency', 'accountStatus', 'dailySpendCap', 'tokenExpiresAt', 'isActive',
+          'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'platform', 'platformAdAccountId', 'accountName',
+          'currency', 'accountStatus', 'dailySpendCap', 'tokenExpiresAt', 'isActive',
+          'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.workspaceId == workspaceId
+        && data.platform == 'facebook'
+        && data.platformAdAccountId is string && data.platformAdAccountId.size() >= 1 && data.platformAdAccountId.size() <= 128
+        && data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 120
+        && data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 6
+        && data.accountStatus is number
+        && data.dailySpendCap is number && data.dailySpendCap >= 50
+        && data.tokenExpiresAt is string && data.tokenExpiresAt.size() <= 64
+        && data.isActive is bool
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'baseCaption', 'mediaUrls', 'scheduledAt',
+          'status', 'idempotencyKey', 'targets', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'baseCaption', 'mediaUrls', 'scheduledAt',
+          'status', 'idempotencyKey', 'targets', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.workspaceId == workspaceId
+        && data.baseCaption is string && data.baseCaption.size() <= 5000
+        && data.mediaUrls is list && data.mediaUrls.size() <= 10
+        && (data.mediaUrls.size() == 0 || data.mediaUrls[0] is map)
+        && data.scheduledAt is string && data.scheduledAt.size() <= 64
+        && data.status in ['draft', 'scheduled', 'processing', 'completed', 'partial_failed', 'failed']
+        && data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 128
+        && data.targets is list && data.targets.size() >= 1 && data.targets.size() <= 10
+        && data.targets[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdCampaign(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'adAccountId', 'postId', 'postTargetId',
+          'platform', 'platformCampaignId', 'name', 'objective', 'presetKey',
+          'dailyBudget', 'currency', 'status', 'startTime', 'endTime',
+          'triggeredByRuleId', 'idempotencyKey', 'spend', 'impressions',
+          'reach', 'clicks', 'ctr', 'cpc', 'postEngagements',
+          'messagingConversationsStarted', 'costPerMessage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'adAccountId', 'postId', 'postTargetId',
+          'platform', 'platformCampaignId', 'name', 'objective', 'presetKey',
+          'dailyBudget', 'currency', 'status', 'startTime', 'endTime',
+          'triggeredByRuleId', 'idempotencyKey', 'spend', 'impressions',
+          'reach', 'clicks', 'ctr', 'cpc', 'postEngagements',
+          'messagingConversationsStarted', 'costPerMessage', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.workspaceId == workspaceId
+        && data.adAccountId is string && data.adAccountId.size() >= 1 && data.adAccountId.size() <= 128
+        && data.postId is string && data.postId.size() <= 128
+        && data.postTargetId is string && data.postTargetId.size() <= 128
+        && data.platform == 'facebook'
+        && data.platformCampaignId is string && data.platformCampaignId.size() >= 1 && data.platformCampaignId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.objective is string && data.objective.size() >= 1 && data.objective.size() <= 64
+        && data.presetKey in ['messages', 'engagement', 'local_awareness']
+        && data.dailyBudget is number && data.dailyBudget >= 50
+        && data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 6
+        && data.status in ['draft', 'active', 'paused', 'completed', 'error']
+        && data.startTime is string && data.startTime.size() <= 64
+        && data.endTime is string && data.endTime.size() <= 64
+        && data.triggeredByRuleId is string && data.triggeredByRuleId.size() <= 128
+        && data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 128
+        && data.spend is number && data.spend >= 0
+        && data.impressions is number && data.impressions >= 0
+        && data.reach is number && data.reach >= 0
+        && data.clicks is number && data.clicks >= 0
+        && data.ctr is number && data.ctr >= 0
+        && data.cpc is number && data.cpc >= 0
+        && data.postEngagements is number && data.postEngagements >= 0
+        && data.messagingConversationsStarted is number && data.messagingConversationsStarted >= 0
+        && data.costPerMessage is number && data.costPerMessage >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationRule(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'name', 'ruleType', 'conditions',
+          'action', 'isActive', 'lastTriggeredAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'name', 'ruleType', 'conditions',
+          'action', 'isActive', 'lastTriggeredAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.workspaceId == workspaceId
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.ruleType in ['auto_boost', 'stop_loss']
+        && data.conditions is map
+        && data.action is map
+        && data.isActive is bool
+        && data.lastTriggeredAt is string && data.lastTriggeredAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'actorType', 'actorId', 'action',
+          'entityType', 'entityId', 'summary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'actorType', 'actorId', 'action',
+          'entityType', 'entityId', 'summary', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.workspaceId == workspaceId
+        && data.actorType in ['user', 'system']
+        && data.actorId is string && data.actorId.size() <= 128
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 100
+        && data.entityType is string && data.entityType.size() >= 1 && data.entityType.size() <= 64
+        && data.entityId is string && data.entityId.size() <= 128
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubscription(data, workspaceId) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'workspaceName', 'planCode', 'status',
+          'expiresAt', 'aiQuotaLimit', 'aiQuotaUsed', 'quotaResetAt',
+          'botRulesLimit', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'workspaceName', 'planCode', 'status',
+          'expiresAt', 'aiQuotaLimit', 'aiQuotaUsed', 'quotaResetAt',
+          'botRulesLimit', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.workspaceId == workspaceId
+        && data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 120
+        && data.planCode in ['trial', 'starter_monthly', 'starter_yearly', 'pro_monthly', 'pro_yearly', 'founder_pass']
+        && data.status in ['trialing', 'active', 'expired']
+        && data.expiresAt is string && data.expiresAt.size() <= 64
+        && data.aiQuotaLimit is number && data.aiQuotaLimit >= 0 && data.aiQuotaLimit <= 10000
+        && data.aiQuotaUsed is number && data.aiQuotaUsed >= 0 && data.aiQuotaUsed <= 10000
+        && data.quotaResetAt is string && data.quotaResetAt.size() >= 1 && data.quotaResetAt.size() <= 64
+        && data.botRulesLimit is number && data.botRulesLimit >= -1 && data.botRulesLimit <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentSlip(data) {
+      return data.keys().hasAll([
+          'ownerId', 'workspaceId', 'workspaceName', 'submitterEmail', 'planCode',
+          'amountThb', 'slipImageUrl', 'slipRef', 'status', 'note',
+          'reviewedAt', 'reviewedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workspaceId', 'workspaceName', 'submitterEmail', 'planCode',
+          'amountThb', 'slipImageUrl', 'slipRef', 'status', 'note',
+          'reviewedAt', 'reviewedBy', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.workspaceId)
+        && data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 120
+        && data.submitterEmail is string && data.submitterEmail.size() <= 160
+        && data.planCode in ['starter_monthly', 'starter_yearly', 'pro_monthly', 'pro_yearly', 'founder_pass']
+        && data.amountThb is number && data.amountThb > 0 && data.amountThb <= 100000
+        && data.slipImageUrl is string && data.slipImageUrl.size() >= 10 && data.slipImageUrl.size() <= 700000
+        && data.slipRef is string && data.slipRef.size() <= 128
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.note is string && data.note.size() <= 300
+        && data.reviewedAt is string && data.reviewedAt.size() <= 64
+        && data.reviewedBy is string && data.reviewedBy.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFounderPassMeta(data) {
+      return data.keys().hasAll(['approvedSeats', 'maxSeats', 'updatedAt'])
+        && data.keys().hasOnly(['approvedSeats', 'maxSeats', 'updatedAt'])
+        && data.approvedSeats is number && data.approvedSeats >= 0 && data.approvedSeats <= 50
+        && data.maxSeats is number && data.maxSeats == 50
+        && data.updatedAt is timestamp;
+    }
+
+    // Workspaces collection
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && (resource == null || resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isVerifiedAdminEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'planTier', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(workspaceId) && existing().ownerId == request.auth.uid;
+
+      // Social Accounts subcollection
+      match /socialAccounts/{accountId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(accountId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(accountId)
+          && isValidSocialAccount(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(accountId)
+          && isValidSocialAccount(incoming(), workspaceId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['accountName', 'avatarUrl', 'isActive', 'quotaLimit', 'quotaUsed', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(accountId) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Ad Accounts subcollection
+      match /adAccounts/{adAccountId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(adAccountId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(adAccountId)
+          && isValidAdAccount(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(adAccountId)
+          && isValidAdAccount(incoming(), workspaceId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['dailySpendCap', 'isActive', 'tokenExpiresAt', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(adAccountId) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Posts subcollection
+      match /posts/{postId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(postId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(postId)
+          && isValidPost(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(postId)
+          && isValidPost(incoming(), workspaceId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().idempotencyKey == existing().idempotencyKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && (
+            (existing().status != 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'targets', 'updatedAt']))
+            || (existing().status == 'draft' && incoming().diff(existing()).affectedKeys().hasOnly(['baseCaption', 'mediaUrls', 'scheduledAt', 'status', 'targets', 'updatedAt']))
+          );
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(postId) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Ad Campaigns subcollection
+      match /adCampaigns/{campaignId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(campaignId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(campaignId)
+          && isValidAdCampaign(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(campaignId)
+          && isValidAdCampaign(incoming(), workspaceId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().idempotencyKey == existing().idempotencyKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'completed'
+          && isWorkspaceOwner(workspaceId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'spend', 'impressions', 'reach', 'clicks', 'ctr',
+              'cpc', 'postEngagements', 'messagingConversationsStarted', 'costPerMessage', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(campaignId) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Automation Rules subcollection
+      match /automationRules/{ruleId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(ruleId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(ruleId)
+          && isValidAutomationRule(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(ruleId)
+          && isValidAutomationRule(incoming(), workspaceId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['lastTriggeredAt', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'conditions', 'action', 'isActive', 'updatedAt'])
+          );
+        allow delete: if isVerifiedUser() && isValidId(workspaceId) && isValidId(ruleId) && isWorkspaceOwner(workspaceId);
+      }
+
+      // Audit Logs subcollection (strictly append-only)
+      match /auditLogs/{logId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(logId) && isWorkspaceOwner(workspaceId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(logId)
+          && isValidAuditLog(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // Subscriptions collection (1:1 keyed by workspaceId)
+    match /subscriptions/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && (resource == null || resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isVerifiedAdminEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidSubscription(incoming(), workspaceId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().ownerId == request.auth.uid
+            && incoming().planCode == 'trial'
+            && incoming().status == 'trialing'
+            && incoming().aiQuotaLimit == 15
+            && incoming().aiQuotaUsed == 0
+            && incoming().botRulesLimit == 2
+            && isWorkspaceOwner(workspaceId)
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidSubscription(incoming(), workspaceId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Platform owner admin approving plan upgrade or extending expiry
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'planCode', 'status', 'expiresAt', 'aiQuotaLimit', 'aiQuotaUsed',
+            'quotaResetAt', 'botRulesLimit', 'updatedAt'
+          ]))
+          ||
+          // Tier 2: Workspace owner incrementing monthly AI quota usage only (cannot self-upgrade)
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['aiQuotaUsed', 'quotaResetAt', 'updatedAt'])
+            && incoming().aiQuotaUsed <= existing().aiQuotaLimit
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Payment Slips collection (owner submits pending, admin approves/rejects once)
+    match /paymentSlips/{slipId} {
+      allow get: if isSignedIn() && isValidId(slipId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isVerifiedAdminEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(slipId)
+        && isValidPaymentSlip(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && isWorkspaceOwner(incoming().workspaceId)
+        && (
+          isAdmin()
+          || (
+            incoming().status == 'pending'
+            && incoming().slipRef == ''
+            && incoming().reviewedAt == ''
+            && incoming().reviewedBy == ''
+          )
+        );
+      allow update: if isAdmin()
+        && isValidId(slipId)
+        && isValidPaymentSlip(incoming())
+        && existing().status == 'pending'
+        && incoming().ownerId == existing().ownerId
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().planCode == existing().planCode
+        && incoming().amountThb == existing().amountThb
+        && incoming().slipImageUrl == existing().slipImageUrl
+        && incoming().createdAt == existing().createdAt
+        && incoming().status in ['approved', 'rejected']
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'slipRef', 'note', 'reviewedAt', 'reviewedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Non-PII Founder Pass seat availability counter
+    match /billingMeta/{metaId} {
+      allow get: if isSignedIn() && isValidId(metaId);
+      allow list: if false;
+      allow create: if isAdmin()
+        && metaId == 'founderPass'
+        && isValidFounderPassMeta(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && metaId == 'founderPass'
+        && isValidFounderPassMeta(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['approvedSeats', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

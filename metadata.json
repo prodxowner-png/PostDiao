@@ -1,0 +1,6 @@
+{
+  "name": "PostDiao — โพสต์เดียวครบทุกโซเชียล",
+  "description": "โพสต์เดียว ครบทุกโซเชียล ยิงแอดอัตโนมัติด้วย AI — แพลตฟอร์ม Omnichannel Social Commerce และระบบยิงแอดอัตโนมัติสำหรับร้านค้าออนไลน์ไทย",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
