@@ -11,6 +11,7 @@ import { AdsDashboardView } from './components/views/AdsDashboardView';
 import { QuickBoostView } from './components/views/QuickBoostView';
 import { RulesView } from './components/views/RulesView';
 import { ConnectionsView } from './components/views/ConnectionsView';
+import { AccountSettingsView } from './components/views/AccountSettingsView';
 import { BillingView } from './components/views/BillingView';
 import { AdminPaymentsView } from './components/views/AdminPaymentsView';
 import { OwnerAdminConsoleView } from './components/views/OwnerAdminConsoleView';
@@ -39,6 +40,7 @@ function resolveInitialView(): AppView {
     'boost',
     'rules',
     'connections',
+    'account_settings',
     'billing',
     'admin_payments',
     'admin_console',
@@ -183,6 +185,7 @@ function PostDiaoRouter() {
       )}
       {activeView === 'rules' && <RulesView />}
       {activeView === 'connections' && <ConnectionsView />}
+      {activeView === 'account_settings' && <AccountSettingsView />}
       {activeView === 'billing' && <BillingView onNavigate={(v) => handleNavigate(v)} />}
       {(activeView === 'admin_console' || activeView === 'admin_payments') && (
         <OwnerAdminConsoleView onNavigate={(v) => handleNavigate(v)} />

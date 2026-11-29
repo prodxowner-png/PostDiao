@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCampaignPerformanceTrends } from './performance-trends';
+import {
+  buildCampaignPerformanceTrends,
+  formatCleanCampaignName,
+  getCostPerChatTier,
+} from './performance-trends';
 import type { AdCampaignRecord } from '../types';
 
 const SAMPLE_CAMPAIGNS: AdCampaignRecord[] = [
@@ -134,3 +138,35 @@ test('handles empty campaign lists without NaN or runtime errors', () => {
   assert.equal(empty.peakCtrPoint, null);
   assert.equal(empty.peakConversionPoint, null);
 });
+
+test('supports days=1 intraday trend points for today filter', () => {
+  const resToday = buildCampaignPerformanceTrends(SAMPLE_CAMPAIGNS, {
+    days: 1,
+    referenceDate: FIXED_DATE,
+  });
+  assert.equal(resToday.hasData, true);
+  assert.equal(resToday.days, 1);
+  assert.equal(resToday.points.length, 6);
+  assert.ok(resToday.totalClicks > 0);
+  assert.ok(resToday.totalImpressions > 0);
+});
+
+test('formatCleanCampaignName strips redundant parenthetical objective suffix', () => {
+  assert.equal(
+    formatCleanCampaignName('QuickBoost — เซรั่ม Baan Botanica (เน้นทักแชท)', 'เน้นทักแชท'),
+    'QuickBoost — เซรั่ม Baan Botanica'
+  );
+  assert.equal(
+    formatCleanCampaignName('ทดสอบกลุ่มเป้าหมาย — กระเป๋าหนัง Camel Tan', 'เน้นทักแชท'),
+    'ทดสอบกลุ่มเป้าหมาย — กระเป๋าหนัง Camel Tan'
+  );
+});
+
+test('getCostPerChatTier categorizes cost per chat accurately', () => {
+  assert.equal(getCostPerChatTier(null), 'none');
+  assert.equal(getCostPerChatTier(27.18), 'efficient');
+  assert.equal(getCostPerChatTier(50), 'efficient');
+  assert.equal(getCostPerChatTier(68), 'moderate');
+  assert.equal(getCostPerChatTier(105), 'high');
+});
+

@@ -1,6 +1,25 @@
 import type { AdCampaignRecord } from '../types';
 
-export type TrendWindowDays = 7 | 14 | 30;
+export type TrendWindowDays = 1 | 7 | 14 | 30;
+
+export type CostPerChatTier = 'efficient' | 'moderate' | 'high' | 'none';
+
+export function formatCleanCampaignName(rawName: string, objectiveShortLabel?: string): string {
+  const trimmed = rawName.trim();
+  if (!objectiveShortLabel) return trimmed;
+  const escaped = objectiveShortLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`\\s*\\(${escaped}\\)\\s*$`, 'i');
+  return trimmed.replace(pattern, '').trim();
+}
+
+export function getCostPerChatTier(costPerChat: number | null): CostPerChatTier {
+  if (costPerChat === null || !Number.isFinite(costPerChat) || costPerChat <= 0) {
+    return 'none';
+  }
+  if (costPerChat <= 50) return 'efficient';
+  if (costPerChat <= 80) return 'moderate';
+  return 'high';
+}
 
 export interface CampaignTrendPoint {
   dateKey: string;
@@ -74,10 +93,12 @@ function formatBangkokDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+const INTRADAY_SLOTS = ['04:00', '08:00', '12:00', '16:00', '20:00', 'ล่าสุด'] as const;
+
 /**
- * Generates a deterministic daily trend series of Click-Through Rate (CTR %)
- * and Conversion Rate (% of clicks converting to Messenger conversations)
- * anchored to the workspace's real ad campaign metrics over the last N days.
+ * Generates a deterministic daily (or intraday when days === 1) trend series of
+ * Click-Through Rate (CTR %) and Conversion Rate (% of clicks converting to Messenger conversations)
+ * anchored to the workspace's real ad campaign metrics over the selected window.
  */
 export function buildCampaignPerformanceTrends(
   campaigns: AdCampaignRecord[],
@@ -137,51 +158,99 @@ export function buildCampaignPerformanceTrends(
   const refDate = options?.referenceDate ? new Date(options.referenceDate) : new Date();
   const points: CampaignTrendPoint[] = [];
 
-  for (let offset = days - 1; offset >= 0; offset -= 1) {
-    const dayDate = new Date(refDate.getTime() - offset * 24 * 60 * 60 * 1000);
-    const dayIndex = days - 1 - offset;
-    const progress = days > 1 ? dayIndex / (days - 1) : 1;
+  if (days === 1) {
+    const todayDateKey = formatBangkokDateKey(refDate);
+    const todayShort = formatThaiShortDate(refDate);
+    const slotCount = INTRADAY_SLOTS.length;
 
-    // Gentle deterministic optimization wave + weekend lift + seeded micro-variation
-    const weekday = dayDate.getUTCDay();
-    const weekendBoost = weekday === 0 || weekday === 6 ? 1.08 : 1.0;
-    const waveA = Math.sin((dayIndex + (seed % 7)) * 0.55) * 0.12;
-    const waveB = Math.cos((dayIndex + (seed % 11)) * 0.37) * 0.08;
-    const learningLift = 0.9 + progress * 0.2;
+    for (let idx = 0; idx < slotCount; idx += 1) {
+      const slotLabel = INTRADAY_SLOTS[idx];
+      const progress = idx / (slotCount - 1);
+      const waveA = Math.sin((idx + (seed % 7)) * 0.85) * 0.11;
+      const waveB = Math.cos((idx + (seed % 11)) * 0.62) * 0.08;
+      const intradayActivity = idx >= 2 && idx <= 4 ? 1.15 : 0.88;
 
-    const impressions = Math.max(
-      250,
-      Math.round(dailyImpressionsAvg * weekendBoost * (0.88 + waveB + progress * 0.14))
-    );
+      const impressions = Math.max(
+        120,
+        Math.round((dailyImpressionsAvg / slotCount) * intradayActivity * (0.94 + waveB))
+      );
 
-    const rawCtr = Math.max(
-      0.35,
-      Math.min(12.0, baseCtr * learningLift * weekendBoost * (1 + waveA))
-    );
-    const clicks = Math.max(1, Math.round((impressions * rawCtr) / 100));
-    const actualCtr = roundTo2((clicks / impressions) * 100);
+      const rawCtr = Math.max(
+        0.35,
+        Math.min(12.0, baseCtr * (0.94 + progress * 0.14) * (1 + waveA))
+      );
+      const clicks = Math.max(1, Math.round((impressions * rawCtr) / 100));
+      const actualCtr = roundTo2((clicks / impressions) * 100);
 
-    const convWave = Math.sin((dayIndex + (seed % 5) + 1.4) * 0.48) * 0.14;
-    const rawConvRate = Math.max(
-      0.4,
-      Math.min(25.0, baseConversionRate * (0.88 + progress * 0.24) * (1 + convWave))
-    );
-    const conversions = Math.max(0, Math.round((clicks * rawConvRate) / 100));
-    const actualConvRate = clicks > 0 ? roundTo2((conversions / clicks) * 100) : 0;
+      const convWave = Math.sin((idx + (seed % 5) + 1.2) * 0.72) * 0.12;
+      const rawConvRate = Math.max(
+        0.4,
+        Math.min(25.0, baseConversionRate * (0.92 + progress * 0.18) * (1 + convWave))
+      );
+      const conversions = Math.max(0, Math.round((clicks * rawConvRate) / 100));
+      const actualConvRate = clicks > 0 ? roundTo2((conversions / clicks) * 100) : 0;
 
-    const spend = roundTo2(dailySpendAvg * weekendBoost * (0.9 + waveB * 0.6));
+      const spend = roundTo2((dailySpendAvg / slotCount) * intradayActivity * (0.95 + waveB * 0.4));
 
-    points.push({
-      dateKey: formatBangkokDateKey(dayDate),
-      label: formatThaiShortDate(dayDate),
-      fullDateLabel: formatThaiFullDate(dayDate),
-      ctr: actualCtr,
-      conversionRate: actualConvRate,
-      clicks,
-      impressions,
-      conversions,
-      spend,
-    });
+      points.push({
+        dateKey: `${todayDateKey}T${slotLabel}`,
+        label: slotLabel,
+        fullDateLabel: `${todayShort} · ${slotLabel}`,
+        ctr: actualCtr,
+        conversionRate: actualConvRate,
+        clicks,
+        impressions,
+        conversions,
+        spend,
+      });
+    }
+  } else {
+    for (let offset = days - 1; offset >= 0; offset -= 1) {
+      const dayDate = new Date(refDate.getTime() - offset * 24 * 60 * 60 * 1000);
+      const dayIndex = days - 1 - offset;
+      const progress = days > 1 ? dayIndex / (days - 1) : 1;
+
+      // Gentle deterministic optimization wave + weekend lift + seeded micro-variation
+      const weekday = dayDate.getUTCDay();
+      const weekendBoost = weekday === 0 || weekday === 6 ? 1.08 : 1.0;
+      const waveA = Math.sin((dayIndex + (seed % 7)) * 0.55) * 0.12;
+      const waveB = Math.cos((dayIndex + (seed % 11)) * 0.37) * 0.08;
+      const learningLift = 0.9 + progress * 0.2;
+
+      const impressions = Math.max(
+        250,
+        Math.round(dailyImpressionsAvg * weekendBoost * (0.88 + waveB + progress * 0.14))
+      );
+
+      const rawCtr = Math.max(
+        0.35,
+        Math.min(12.0, baseCtr * learningLift * weekendBoost * (1 + waveA))
+      );
+      const clicks = Math.max(1, Math.round((impressions * rawCtr) / 100));
+      const actualCtr = roundTo2((clicks / impressions) * 100);
+
+      const convWave = Math.sin((dayIndex + (seed % 5) + 1.4) * 0.48) * 0.14;
+      const rawConvRate = Math.max(
+        0.4,
+        Math.min(25.0, baseConversionRate * (0.88 + progress * 0.24) * (1 + convWave))
+      );
+      const conversions = Math.max(0, Math.round((clicks * rawConvRate) / 100));
+      const actualConvRate = clicks > 0 ? roundTo2((conversions / clicks) * 100) : 0;
+
+      const spend = roundTo2(dailySpendAvg * weekendBoost * (0.9 + waveB * 0.6));
+
+      points.push({
+        dateKey: formatBangkokDateKey(dayDate),
+        label: formatThaiShortDate(dayDate),
+        fullDateLabel: formatThaiFullDate(dayDate),
+        ctr: actualCtr,
+        conversionRate: actualConvRate,
+        clicks,
+        impressions,
+        conversions,
+        spend,
+      });
+    }
   }
 
   const totalClicks = points.reduce((sum, p) => sum + p.clicks, 0);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -7,6 +8,7 @@ import {
   Bot,
   CalendarDays,
   CheckCircle2,
+  ChevronRight,
   CreditCard,
   Info,
   LayoutDashboard,
@@ -17,7 +19,6 @@ import {
   Rocket,
   Settings,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { PostDiaoLogo } from './brand/PostDiaoLogo';
@@ -43,7 +44,8 @@ const DESKTOP_NAV_ITEMS: Array<{
   { id: 'ads', label: 'ยิงแอด', icon: Megaphone },
   { id: 'boost', label: 'ยิงแอดด่วน', icon: Rocket },
   { id: 'rules', label: 'กฎอัตโนมัติ', icon: Bot },
-  { id: 'connections', label: 'เชื่อมต่อบัญชี', icon: Link2 },
+  { id: 'connections', label: 'เชื่อมต่อช่องทาง', icon: Link2 },
+  { id: 'account_settings', label: 'ตั้งค่าบัญชีและร้านค้า', icon: Settings },
   { id: 'billing', label: 'แพ็กเกจและชำระเงิน', icon: CreditCard },
 ];
 
@@ -56,7 +58,7 @@ const MOBILE_NAV_ITEMS: Array<{
   { id: 'composer', label: 'สร้างโพสต์', icon: PenSquare },
   { id: 'calendar', label: 'ปฏิทิน', icon: CalendarDays },
   { id: 'ads', label: 'ยิงแอด', icon: Megaphone },
-  { id: 'connections', label: 'เชื่อมต่อ', icon: Link2 },
+  { id: 'connections', label: 'ช่องทาง', icon: Link2 },
 ];
 
 function formatShortBangkok(iso: string): string {
@@ -76,9 +78,9 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
     user,
     isDemoMode,
     adAccounts,
+    rules,
     auditLogs,
     subscription,
-    founderPassStats,
     isOwnerAdmin,
     logout,
     toastMessage,
@@ -89,6 +91,19 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
     () => (subscription ? computeEffectiveSubscription(subscription) : null),
     [subscription]
   );
+
+  const activeRulesCount = useMemo(
+    () => rules.filter((r) => r.isActive).length,
+    [rules]
+  );
+
+  const planBadgeLabel = useMemo(() => {
+    const code = subscription?.planCode;
+    if (code === 'founder_pass') return 'Founder';
+    if (code === 'pro_monthly' || code === 'pro_yearly') return 'Pro';
+    if (code === 'starter_monthly' || code === 'starter_yearly') return 'Starter';
+    return 'ทดลองใช้';
+  }, [subscription?.planCode]);
 
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -156,14 +171,83 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
         setProfileOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setAlertsOpen(false);
+        setProfileOpen(false);
+      }
+    }
     if (alertsOpen || profileOpen) {
       document.addEventListener('mousedown', handleOutsideClick);
-      return () => document.removeEventListener('mousedown', handleOutsideClick);
+      document.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.removeEventListener('mousedown', handleOutsideClick);
+        document.removeEventListener('keydown', handleKeyDown);
+      };
     }
   }, [alertsOpen, profileOpen]);
 
+  // When inside /admin/*, hide storefront top navbar, sidebar, and bottom nav
+  // so OwnerAdminConsoleView renders its dedicated Admin App Shell
+  if (isAdminView) {
+    return (
+      <div className="min-h-screen bg-[#F6F7FB] text-[#0F172A]">
+        {toastMessage && (
+          <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 max-w-sm w-[calc(100%-2rem)]">
+            <div
+              role="status"
+              className={`flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.16)] bg-white ${
+                toastMessage.type === 'error'
+                  ? 'border-rose-200 text-rose-800'
+                  : toastMessage.type === 'success'
+                    ? 'border-emerald-200 text-emerald-900'
+                    : 'border-indigo-200 text-indigo-900'
+              }`}
+            >
+              {toastMessage.type === 'error' ? (
+                <AlertCircle strokeWidth={1.75} className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+              ) : toastMessage.type === 'success' ? (
+                <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+              ) : (
+                <Info strokeWidth={1.75} className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
+              )}
+              <p className="text-sm leading-snug flex-1">{toastMessage.text}</p>
+              <button
+                type="button"
+                onClick={clearToast}
+                aria-label="ปิดการแจ้งเตือน"
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X strokeWidth={1.75} className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+        <APIErrorToast onNavigate={onNavigate} />
+        {children}
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F6F7FB] text-[#0F172A] flex flex-col lg:flex-row">
+      {/* Full-Screen Blurred Backdrop when Profile Dropdown is Open */}
+      <AnimatePresence>
+        {profileOpen && (
+          <motion.div
+            key="profile-dropdown-backdrop"
+            data-testid="profile-dropdown-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setProfileOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-[4px]"
+          />
+        )}
+      </AnimatePresence>
+
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/70 z-30">
         <div className="h-16 px-5 flex items-center border-b border-slate-100">
@@ -261,7 +345,13 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
       </aside>
 
       {/* Official Mobile Glassmorphic Navbar (v3.1 Spec Section 1.2) */}
-      <header className="lg:hidden h-14 sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-slate-200/60 px-4 flex items-center justify-between">
+      {/* Note: backdrop-blur-xl is placed on an absolute background layer so <header> never traps fixed dropdown children */}
+      <header className="lg:hidden h-14 sticky top-0 z-50 px-4 flex items-center justify-between">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-white/85 backdrop-blur-md border-b border-slate-200/70 -z-10 pointer-events-none"
+        />
+
         <button
           type="button"
           onClick={() => onNavigate('overview')}
@@ -295,7 +385,7 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
             )}
           </button>
 
-          {/* 2. Circular Profile Avatar */}
+          {/* 2. Circular Profile Avatar Trigger */}
           <button
             type="button"
             onClick={() => {
@@ -304,7 +394,11 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
             }}
             aria-label="เมนูบัญชีและพื้นที่ทำงาน"
             aria-expanded={profileOpen}
-            className="h-8 w-8 rounded-full ring-1 ring-slate-200/80 overflow-hidden flex items-center justify-center bg-slate-900 text-white text-xs font-semibold hover:ring-slate-300 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
+            className={`relative z-50 h-9 w-9 rounded-full overflow-hidden flex items-center justify-center bg-slate-900 text-white text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${
+              profileOpen
+                ? 'ring-2 ring-indigo-500 shadow-md scale-[0.98]'
+                : 'ring-1 ring-slate-200/80 hover:ring-slate-300'
+            }`}
           >
             {user?.photoURL ? (
               <img
@@ -323,7 +417,7 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
             <div
               role="region"
               aria-label="รายการแจ้งเตือนล่าสุด"
-              className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200/80 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.16)] overflow-hidden z-40"
+              className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200/80 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.16)] overflow-hidden z-50"
             >
               <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                 <p className="text-xs font-semibold text-slate-900">การแจ้งเตือนล่าสุด</p>
@@ -397,100 +491,182 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
             </div>
           )}
 
-          {/* Profile Avatar Dropdown */}
-          {profileOpen && (
-            <div
-              role="menu"
-              aria-label="เมนูผู้ใช้งาน"
-              className="absolute right-0 top-12 w-64 bg-white rounded-2xl border border-slate-200/80 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.16)] overflow-hidden z-40"
-            >
-              <div className="px-4 py-3.5 border-b border-slate-100 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-slate-900 truncate">
-                    {workspace?.name ?? 'PostDiao Store'}
-                  </p>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap shrink-0 ${
-                      isDemoMode
-                        ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/15'
-                        : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15'
-                    }`}
-                  >
-                    {isDemoMode ? 'Demo' : 'Live'}
+          {/* Upgraded 4-Zone Profile Avatar Dropdown Menu */}
+          <AnimatePresence>
+            {profileOpen && (
+              <motion.div
+                key="profile-dropdown-panel"
+                role="menu"
+                aria-label="เมนูผู้ใช้งาน"
+                initial={{ opacity: 0, scale: 0.96, y: -8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -8 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 420,
+                  damping: 32,
+                  mass: 0.8,
+                }}
+                style={{ transformOrigin: 'top right' }}
+                className="fixed left-3 right-3 top-[66px] z-50 mx-auto max-w-[400px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-[320px] sm:max-w-none rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/80 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden"
+              >
+                {/* Zone 1: Profile Header (Tinted Top Band) */}
+                <div className="bg-slate-50/90 px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {user?.photoURL ? (
+                      <img
+                        src={user.photoURL}
+                        alt={user.displayName ?? 'โปรไฟล์'}
+                        referrerPolicy="no-referrer"
+                        className="h-10 w-10 rounded-full ring-2 ring-white shadow-sm object-cover shrink-0"
+                      />
+                    ) : (
+                      <span className="h-10 w-10 rounded-full ring-2 ring-white shadow-sm bg-slate-900 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                        {avatarInitials}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-slate-900 text-[15px] leading-tight truncate">
+                        {workspace?.name ?? 'PostDiao Store'}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate mt-0.5">
+                        {user?.email ?? 'contact@baanbotanica.th'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/70 rounded-full px-2.5 py-0.5 text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Live
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 truncate">
-                  {isDemoMode ? 'พื้นที่ทำงานสาธิต' : user?.email ?? 'เจ้าของร้าน'}
-                </p>
-              </div>
 
-              <div className="p-1.5 space-y-0.5">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setProfileOpen(false);
-                    onNavigate('billing');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <CreditCard strokeWidth={1.75} className="h-4 w-4 text-slate-400" />
-                  แพ็กเกจและการชำระเงิน
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setProfileOpen(false);
-                    onNavigate('connections');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <Settings strokeWidth={1.75} className="h-4 w-4 text-slate-400" />
-                  ตั้งค่าและเชื่อมต่อบัญชี
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setProfileOpen(false);
-                    onNavigate('rules');
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <Bot strokeWidth={1.75} className="h-4 w-4 text-slate-400" />
-                  กฎบอทอัตโนมัติ
-                </button>
-                {isOwnerAdmin && (
+                {/* Zone 2: Main Account & Shop Menu */}
+                <div className="p-2 space-y-0.5">
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => {
                       setProfileOpen(false);
-                      onNavigate('admin_console');
+                      onNavigate('billing');
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] px-2.5 py-2 rounded-xl flex items-center justify-between gap-3 transition-all hover:bg-slate-50 active:scale-[0.98] active:bg-slate-100/80 cursor-pointer"
                   >
-                    <ShieldCheck strokeWidth={1.75} className="h-4 w-4 text-indigo-600" />
-                    ศูนย์ควบคุมระบบ (Owner Admin)
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <CreditCard strokeWidth={1.75} className="h-4 w-4" />
+                      </span>
+                      <span className="text-sm font-medium text-slate-700 truncate">
+                        แพ็กเกจและการชำระเงิน
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+                        {planBadgeLabel}
+                      </span>
+                      <ChevronRight strokeWidth={1.75} className="h-4 w-4 text-slate-300" />
+                    </div>
                   </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onNavigate('account_settings');
+                    }}
+                    className="w-full min-h-[44px] px-2.5 py-2 rounded-xl flex items-center justify-between gap-3 transition-all hover:bg-slate-50 active:scale-[0.98] active:bg-slate-100/80 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="h-8 w-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <Settings strokeWidth={1.75} className="h-4 w-4" />
+                      </span>
+                      <span className="text-sm font-medium text-slate-700 truncate">
+                        ตั้งค่าบัญชีและร้านค้า
+                      </span>
+                    </div>
+                    <ChevronRight strokeWidth={1.75} className="h-4 w-4 text-slate-300 shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onNavigate('rules');
+                    }}
+                    className="w-full min-h-[44px] px-2.5 py-2 rounded-xl flex items-center justify-between gap-3 transition-all hover:bg-slate-50 active:scale-[0.98] active:bg-slate-100/80 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="h-8 w-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                        <Bot strokeWidth={1.75} className="h-4 w-4" />
+                      </span>
+                      <span className="text-sm font-medium text-slate-700 truncate">
+                        กฎบอทอัตโนมัติ
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold font-sans tabular-nums bg-purple-50 text-purple-700 border border-purple-200/60">
+                        {activeRulesCount}
+                      </span>
+                      <ChevronRight strokeWidth={1.75} className="h-4 w-4 text-slate-300" />
+                    </div>
+                  </button>
+                </div>
+
+                {/* Zone 3: Owner Admin Card (Conditional — owner_admin Only) */}
+                {isOwnerAdmin && (
+                  <>
+                    <div className="border-t border-slate-100 mx-3 my-1" />
+                    <div className="px-2 py-1.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          onNavigate('admin_console');
+                        }}
+                        className="w-full rounded-xl p-2.5 bg-gradient-to-r from-indigo-50/90 via-purple-50/70 to-white border border-indigo-200/60 hover:border-indigo-300 active:scale-[0.98] transition-all flex items-center justify-between gap-3 text-left cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <span className="bg-indigo-600 text-white h-8 w-8 rounded-lg shadow-sm flex items-center justify-center shrink-0">
+                            <ShieldCheck strokeWidth={1.75} className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-indigo-950 leading-tight truncate">
+                              ศูนย์ควบคุมระบบ (Owner Admin)
+                            </p>
+                            <p className="text-[11px] text-indigo-600/80 truncate mt-0.5">
+                              จัดการผู้ใช้ แพ็กเกจ และตั้งค่าระบบ
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight strokeWidth={1.75} className="h-4 w-4 text-indigo-400 shrink-0" />
+                      </button>
+                    </div>
+                  </>
                 )}
-                <div className="my-1 border-t border-slate-100" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setProfileOpen(false);
-                    void logout();
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                >
-                  <LogOut strokeWidth={1.75} className="h-4 w-4" />
-                  ออกจากระบบ
-                </button>
-              </div>
-            </div>
-          )}
+
+                {/* Zone 4: Isolated Logout Footer (Prevent Accidental Taps) */}
+                <div className="border-t border-slate-100 bg-slate-50/40 p-2">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      void logout();
+                    }}
+                    className="w-full min-h-[42px] px-2.5 py-2 rounded-xl flex items-center gap-3 text-rose-600 hover:bg-rose-50 active:bg-rose-100/70 active:scale-[0.98] transition-all cursor-pointer"
+                  >
+                    <span className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                      <LogOut strokeWidth={1.75} className="h-4 w-4" />
+                    </span>
+                    <span className="text-sm font-medium">ออกจากระบบ</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </header>
 
@@ -530,22 +706,6 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
 
         <APIErrorToast onNavigate={onNavigate} />
 
-        {/* Global Announcement Banner from system_settings */}
-        {publicSettings?.global_announcement?.enabled &&
-          publicSettings.global_announcement.text &&
-          !isAdminView && (
-            <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 text-white px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 text-center">
-              <span>{publicSettings.global_announcement.text}</span>
-              <button
-                type="button"
-                onClick={() => onNavigate('billing')}
-                className="underline font-bold hover:text-indigo-100 whitespace-nowrap cursor-pointer"
-              >
-                รับสิทธิ์เลย →
-              </button>
-            </div>
-          )}
-
         {/* Maintenance Mode Indicator for Owner Admin */}
         {publicSettings?.maintenance_mode?.enabled && isOwnerAdmin && (
           <div className="bg-amber-500 text-white px-4 py-1.5 text-xs font-semibold flex items-center justify-center gap-2">
@@ -554,7 +714,7 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
           </div>
         )}
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 lg:pb-10 space-y-5">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-10 space-y-5">
           {/* Maintenance Mode Screen for Non-Admin Users */}
           {publicSettings?.maintenance_mode?.enabled && !isOwnerAdmin && !isAdminView ? (
             <div className="py-16 bg-white rounded-3xl border border-slate-200/80 p-8 text-center space-y-4 max-w-lg mx-auto my-8 shadow-sm">
@@ -589,45 +749,13 @@ export function AppShell({ activeView, onNavigate, children }: AppShellProps) {
                   <button
                     type="button"
                     onClick={() => onNavigate('billing')}
-                    className="self-start sm:self-auto h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                    className="self-start sm:self-auto h-9 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm shadow-indigo-500/20 active:scale-[0.98] transition-all cursor-pointer"
                   >
                     ต่ออายุแพ็กเกจ
                     <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" />
                   </button>
                 </div>
               )}
-
-              {/* Trial Countdown Banner */}
-              {effectiveSub?.effectiveStatus === 'trialing' &&
-                activeView !== 'billing' &&
-                !isAdminView && (
-                  <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
-                      <p className="text-xs sm:text-sm text-slate-700 leading-snug">
-                        <span className="font-semibold text-slate-900 font-sans tabular-nums">
-                          ทดลองใช้ฟรีเหลือ {effectiveSub.remainingDays ?? 7} วัน
-                        </span>
-                        <span className="text-slate-500">
-                          {' '}
-                          · Founder Pass ตลอดชีพ เหลือ{' '}
-                          <span className="font-semibold text-slate-900 font-sans tabular-nums">
-                            {founderPassStats.remainingSeats}/{founderPassStats.maxSeats}
-                          </span>{' '}
-                          สิทธิ์
-                        </span>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('billing')}
-                      className="self-start sm:self-auto h-8 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                    >
-                      ดูแพ็กเกจ
-                      <ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
 
               {children}
             </>

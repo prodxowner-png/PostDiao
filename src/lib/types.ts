@@ -13,6 +13,7 @@ export type AppView =
   | 'boost'
   | 'rules'
   | 'connections'
+  | 'account_settings'
   | 'billing'
   | 'admin_payments'
   | 'admin_console';

@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   CalendarClock,
+  Camera,
   Check,
+  ChevronDown,
+  Copy,
+  FileClock,
   ImagePlus,
   Link2,
   Loader2,
+  MessageCircle,
   Save,
   Send,
+  Share2,
   Sparkles,
-  Trash2,
+  Store,
   X,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -21,6 +28,7 @@ import type {
   AppView,
   GeneratedCaptionsResult,
   MediaItem,
+  PostRecord,
   SocialPlatform,
 } from '../../lib/types';
 
@@ -28,10 +36,19 @@ interface ComposerViewProps {
   onNavigate: (view: AppView) => void;
 }
 
+type MediaSourceTab = 'upload' | 'library' | 'url';
+type PublishScheduleMode = 'immediate' | 'schedule';
+
 const PLATFORM_LABEL: Record<SocialPlatform, string> = {
   facebook: 'Facebook',
   instagram: 'Instagram',
   line: 'LINE OA',
+};
+
+const PLATFORM_TIP: Record<SocialPlatform, string> = {
+  facebook: 'เหมาะกับแคปชันเล่าจุดเด่นสินค้า พร้อมแฮชแท็กและลิงก์ทักแชท',
+  instagram: 'เน้นแคปชันกระชับ ชวนดูภาพสินค้า พร้อมแฮชแท็ก 5–10 คำ',
+  line: 'ข้อความบรอดแคสต์สั้น กระชับ ชวนกดปุ่มทักแชททันที',
 };
 
 const TONE_OPTIONS: Array<{
@@ -44,8 +61,34 @@ const TONE_OPTIONS: Array<{
   { value: 'storytelling', label: 'เล่าเรื่องชวนติดตาม' },
 ];
 
+function toBangkokDatetimeLocalValue(date: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  return `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}`;
+}
+
+function computePresetBangkokValue(preset: 'plus_1h' | 'tomorrow_09' | 'tomorrow_18'): string {
+  const now = new Date();
+  if (preset === 'plus_1h') {
+    return toBangkokDatetimeLocalValue(new Date(now.getTime() + 60 * 60 * 1000));
+  }
+  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const datePart = toBangkokDatetimeLocalValue(tomorrow).split('T')[0];
+  return preset === 'tomorrow_09' ? `${datePart}T09:00` : `${datePart}T18:00`;
+}
+
 function formatScheduleDisplay(raw: string): string {
-  if (!raw) return 'เลือกวันและเวลา (เวลาไทย)';
+  if (!raw) return 'เลือกวันและเวลา (เวลาไทย UTC+7)';
   const d = new Date(`${raw}:00+07:00`);
   if (Number.isNaN(d.getTime())) return raw;
   return new Intl.DateTimeFormat('th-TH', {
@@ -58,13 +101,62 @@ function formatScheduleDisplay(raw: string): string {
   }).format(d);
 }
 
+function PlatformBadgeIcon({
+  platform,
+  size = 'md',
+}: {
+  platform: SocialPlatform;
+  size?: 'sm' | 'md';
+}) {
+  const boxClass = size === 'sm' ? 'h-4 w-4 rounded' : 'h-8 w-8 rounded-lg';
+  const iconClass = size === 'sm' ? 'h-2.5 w-2.5' : 'h-4 w-4';
+
+  if (platform === 'line') {
+    return (
+      <span
+        className={`${boxClass} bg-[#06C755]/12 text-[#059640] flex items-center justify-center shrink-0`}
+      >
+        <MessageCircle strokeWidth={2} className={iconClass} />
+      </span>
+    );
+  }
+  if (platform === 'instagram') {
+    return (
+      <span
+        className={`${boxClass} bg-gradient-to-tr from-amber-50 via-pink-50 to-purple-50 text-pink-600 flex items-center justify-center shrink-0`}
+      >
+        <Camera strokeWidth={2} className={iconClass} />
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`${boxClass} bg-blue-50 text-blue-600 flex items-center justify-center shrink-0`}
+    >
+      <Share2 strokeWidth={2} className={iconClass} />
+    </span>
+  );
+}
+
 export function ComposerView({ onNavigate }: ComposerViewProps) {
-  const { workspace, socialAccounts, publishPost, showToast, checkAccess, recordAiQuotaUsage } =
-    useWorkspace();
+  const {
+    workspace,
+    posts,
+    socialAccounts,
+    publishPost,
+    showToast,
+    checkAccess,
+    recordAiQuotaUsage,
+  } = useWorkspace();
 
   const activeAccounts = useMemo(
     () => socialAccounts.filter((a) => a.isActive),
     [socialAccounts]
+  );
+
+  const draftPosts = useMemo(
+    () => posts.filter((p) => p.status === 'draft'),
+    [posts]
   );
 
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>(() =>
@@ -77,7 +169,12 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
       setSelectedAccountIds(activeAccounts.map((a) => a.id));
     }
   }, [activeAccounts]);
+
   const [activeTab, setActiveTab] = useState<SocialPlatform>('facebook');
+  const [mediaSourceTab, setMediaSourceTab] = useState<MediaSourceTab>('upload');
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [draftDrawerOpen, setDraftDrawerOpen] = useState(false);
+  const [publishMode, setPublishMode] = useState<PublishScheduleMode>('immediate');
 
   // AI Caption Adapter state
   const [productInfo, setProductInfo] = useState('');
@@ -109,7 +206,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
         }
       })
       .catch(() => {
-        // Silent on abort or transient network error; request button handles errors directly
+        // Silent on abort or transient network error
       });
     return () => controller.abort();
   }, []);
@@ -142,11 +239,57 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
   const includesLine = selectedAccounts.some((a) => a.platform === 'line');
   const includesInstagram = selectedAccounts.some((a) => a.platform === 'instagram');
   const lineAccount = selectedAccounts.find((a) => a.platform === 'line');
+  const allAccountsSelected =
+    activeAccounts.length > 0 && selectedAccounts.length === activeAccounts.length;
 
   function toggleAccount(id: string) {
     setSelectedAccountIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  }
+
+  function handleToggleSelectAllAccounts() {
+    if (allAccountsSelected) {
+      setSelectedAccountIds([]);
+    } else {
+      setSelectedAccountIds(activeAccounts.map((a) => a.id));
+    }
+  }
+
+  function handleLoadDraft(draft: PostRecord) {
+    const nextCaptions: Record<SocialPlatform, string> = {
+      facebook: draft.baseCaption || '',
+      instagram: draft.baseCaption || '',
+      line: draft.baseCaption || '',
+    };
+    for (const target of draft.targets) {
+      if (target.customCaption) {
+        nextCaptions[target.platform] = target.customCaption;
+      }
+    }
+    setCaptions(nextCaptions);
+    if (draft.mediaUrls?.length) {
+      setMedia(draft.mediaUrls);
+    }
+    if (draft.targets?.length) {
+      setSelectedAccountIds(draft.targets.map((t) => t.socialAccountId));
+    }
+    setDraftDrawerOpen(false);
+    showToast('info', 'โหลดข้อมูลจากฉบับร่างเข้าสู่หน้าสร้างโพสต์แล้ว');
+  }
+
+  function handleCopyCaptionToAllPlatforms() {
+    const sourceText = captions[activeTab].trim();
+    if (!sourceText) {
+      showToast('info', `กรุณาพิมพ์แคปชันในแท็บ ${PLATFORM_LABEL[activeTab]} ก่อนคัดลอก`);
+      return;
+    }
+    setCaptions({
+      facebook: sourceText,
+      instagram: sourceText,
+      line: sourceText,
+    });
+    showToast('success', `คัดลอกแคปชันไปยังครบทั้ง 3 แพลตฟอร์มแล้ว`);
   }
 
   async function handleGenerateAiCaptions() {
@@ -209,7 +352,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
       });
       setLineButtonLabel(data.line_oa.button_label);
       await recordAiQuotaUsage();
-      showToast('success', 'Gemini AI สร้างแคปชันแยกสไตล์ครบทั้ง 3 ช่องทางแล้ว');
+      showToast('success', 'Gemini AI สร้างแคปชันแยกสไตล์ครบทั้ง 3 แพลตฟอร์มแล้ว');
+      setAiPanelOpen(false);
     } catch (err) {
       const retryAction = () => {
         void handleGenerateAiCaptions();
@@ -289,7 +433,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
 
   function buildPayload(mode: 'now' | 'schedule' | 'draft') {
     const baseCaption =
-      captions.facebook.trim() || captions.instagram.trim() || captions.line.trim() || productInfo.trim();
+      captions.facebook.trim() ||
+      captions.instagram.trim() ||
+      captions.line.trim() ||
+      productInfo.trim();
 
     let scheduledIso: string | null = null;
     if (mode === 'schedule' && scheduleDateTime) {
@@ -354,26 +501,111 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
   const isOverLimit = activeCaption.length > maxChars;
 
   return (
-    <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-4 sm:space-y-6 pb-4">
-      <div className="min-w-0">
-        <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
+    <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-3.5 pb-40 lg:pb-10">
+      {/* =====================================================================
+          1. COMPACT SINGLE-ROW PAGE HEADER (NO PROMO CLUTTER)
+      ===================================================================== */}
+      <div className="flex items-center justify-between pt-1 pb-1">
+        <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
           สร้างโพสต์ใหม่
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-0.5 leading-relaxed">
-          เขียนครั้งเดียว ปรับสไตล์แยกแพลตฟอร์มด้วย AI และเผยแพร่ได้พร้อมกัน
-        </p>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (draftPosts.length > 0) {
+              setDraftDrawerOpen((prev) => !prev);
+            } else {
+              handleRequestSubmit('draft');
+            }
+          }}
+          className="h-8 px-3 rounded-full bg-white border border-slate-200/80 hover:border-violet-300 text-slate-700 hover:text-violet-700 text-xs font-medium inline-flex items-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+        >
+          <FileClock strokeWidth={1.8} className="h-3.5 w-3.5 text-violet-600" />
+          <span>ฉบับร่าง</span>
+          {draftPosts.length > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold tabular-nums">
+              {draftPosts.length}
+            </span>
+          )}
+        </button>
       </div>
 
-      {/* 1. Target Account Selector — Full-width uniform rows */}
-      <section className="w-full max-w-full min-w-0 bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-3.5 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <h2 className="text-sm font-semibold text-slate-900">1. ช่องทางเผยแพร่</h2>
-          <span className="text-xs text-slate-500 font-sans tabular-nums">
-            เลือกแล้ว {selectedAccounts.length} / {activeAccounts.length} ช่องทาง
-          </span>
+      {/* Optional Quick Drafts Tray (When user taps ฉบับร่าง and drafts exist) */}
+      <AnimatePresence>
+        {draftDrawerOpen && draftPosts.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-2xl bg-white border border-violet-200/80 p-3.5 shadow-sm space-y-2.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-slate-900">
+                  เลือกฉบับร่างที่บันทึกไว้ ({draftPosts.length} รายการ)
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDraftDrawerOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="divide-y divide-slate-100 max-h-44 overflow-y-auto">
+                {draftPosts.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => handleLoadDraft(d)}
+                    className="w-full py-2 text-left flex items-center justify-between gap-2 hover:bg-violet-50/50 px-2 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <span className="text-xs text-slate-700 truncate">
+                      {d.baseCaption || '(ฉบับร่างไม่มีข้อความ)'}
+                    </span>
+                    <span className="text-[11px] font-semibold text-violet-600 shrink-0">
+                      โหลด →
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* =====================================================================
+          STEP 1: ช่องทางเผยแพร่ (Compact 2-Column Account Grid)
+      ===================================================================== */}
+      <section
+        aria-label="ขั้นตอนที่ 1 ช่องทางเผยแพร่"
+        data-testid="step1-channels-card"
+        className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] space-y-2.5"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="h-5 w-5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+              1
+            </span>
+            <h2 className="text-sm font-semibold text-slate-900 truncate">ช่องทางเผยแพร่</h2>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/60 text-[11px] font-semibold tabular-nums">
+              {selectedAccounts.length}/{activeAccounts.length} ช่องทาง
+            </span>
+            <button
+              type="button"
+              onClick={handleToggleSelectAllAccounts}
+              className="text-xs font-medium text-violet-600 hover:text-violet-700 cursor-pointer"
+            >
+              {allAccountsSelected ? 'ล้าง' : 'เลือกทั้งหมด'}
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
           {activeAccounts.map((acc) => {
             const selected = selectedAccountIds.includes(acc.id);
             return (
@@ -382,26 +614,31 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => toggleAccount(acc.id)}
-                className={`w-full min-w-0 min-h-[48px] flex items-center justify-between gap-2.5 px-3 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                className={`min-h-[54px] rounded-xl p-2.5 border transition-all flex items-center gap-2.5 text-left active:scale-[0.98] cursor-pointer ${
                   selected
-                    ? 'border-indigo-300 bg-indigo-50/70 text-slate-900'
-                    : 'border-slate-200/80 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'bg-violet-50/70 border-violet-400/80 ring-1 ring-violet-400/30'
+                    : 'bg-white border-slate-200/80 opacity-75 hover:opacity-100'
                 }`}
               >
+                <PlatformBadgeIcon platform={acc.platform} size="md" />
+
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-900 leading-tight truncate">
+                  <p className="text-xs font-semibold text-slate-900 truncate">
+                    {acc.accountName}
+                  </p>
+                  <p className="text-[10px] text-slate-500 truncate mt-0.5">
                     {PLATFORM_LABEL[acc.platform]}
                   </p>
-                  <p className="text-xs text-slate-500 truncate mt-0.5">{acc.accountName}</p>
                 </div>
+
                 <span
-                  className={`h-5 w-5 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
+                  className={`h-[18px] w-[18px] rounded-full flex items-center justify-center shrink-0 transition-colors ${
                     selected
-                      ? 'bg-slate-900 border-slate-900 text-white'
-                      : 'border-slate-300 bg-white'
+                      ? 'bg-violet-600 text-white'
+                      : 'border border-slate-300 bg-white'
                   }`}
                 >
-                  {selected && <Check strokeWidth={2.25} className="h-3.5 w-3.5" />}
+                  {selected && <Check strokeWidth={2.5} className="h-3 w-3" />}
                 </span>
               </button>
             );
@@ -409,112 +646,196 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start min-w-0">
-        {/* Left Column: 2. Media -> 3. Gemini AI */}
-        <div className="lg:col-span-5 min-w-0 space-y-4 sm:space-y-6">
-          {/* 2. Media Uploader */}
-          <section className="w-full max-w-full min-w-0 bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-              <h2 className="text-sm font-semibold text-slate-900 font-sans tabular-nums">
-                2. สื่อและรูปภาพ ({media.length}/10)
-              </h2>
-              {includesInstagram && media.length === 0 && (
-                <span className="text-[11px] font-medium text-amber-700">
-                  IG ต้องแนบสื่อ 1 ไฟล์
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-start min-w-0">
+        {/* Left Column: STEP 2 (Media) + STEP 3 (Collapsible Gemini AI) */}
+        <div className="lg:col-span-5 min-w-0 space-y-3.5">
+          {/* =================================================================
+              STEP 2: สื่อและรูปภาพ (Unified 3-Mode Media Picker)
+          ================================================================= */}
+          <section
+            aria-label="ขั้นตอนที่ 2 สื่อและรูปภาพ"
+            data-testid="step2-media-card"
+            className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] space-y-3"
+          >
+            {/* Header Row */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="h-5 w-5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+                  2
+                </span>
+                <h2 className="text-sm font-semibold text-slate-900">สื่อและรูปภาพ</h2>
+                <span className="text-xs text-slate-400 font-medium tabular-nums">
+                  ({media.length}/10)
+                </span>
+              </div>
+
+              {includesInstagram && (
+                <span
+                  className={`text-[11px] px-2 py-0.5 rounded-full font-medium shrink-0 ${
+                    media.length === 0
+                      ? 'bg-amber-50 text-amber-700 border border-amber-200/70'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                  }`}
+                >
+                  {media.length === 0 ? 'IG ต้องแนบสื่อ 1 ไฟล์' : '✓ พร้อมสำหรับ IG'}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2 min-w-0">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*,video/mp4"
-                multiple
-                onChange={handleFileUpload}
-                className="hidden"
-              />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,video/mp4"
+              multiple
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+
+            {/* 3-Way Compact Source Switcher */}
+            <div
+              role="tablist"
+              aria-label="เลือกแหล่งที่มาของสื่อ"
+              className="bg-slate-100/90 p-1 rounded-xl grid grid-cols-3 gap-1"
+            >
+              {(
+                [
+                  { id: 'upload' as const, label: 'อัปโหลด', icon: ImagePlus },
+                  { id: 'library' as const, label: 'คลังร้าน', icon: Store },
+                  { id: 'url' as const, label: 'ลิงก์รูป', icon: Link2 },
+                ] as const
+              ).map((tab) => {
+                const Icon = tab.icon;
+                const isSelected = mediaSourceTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setMediaSourceTab(tab.id)}
+                    className={`h-8 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-white text-violet-700 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Mode 1: อัปโหลด (Default) */}
+            {mediaSourceTab === 'upload' && (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200/90 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0 whitespace-nowrap"
+                className="w-full h-14 rounded-xl border border-dashed border-violet-300/80 bg-violet-50/40 text-violet-700 text-xs font-medium flex items-center justify-center gap-2 hover:bg-violet-50 active:scale-[0.99] transition-all cursor-pointer"
               >
-                <ImagePlus strokeWidth={1.75} className="h-4 w-4 text-slate-600 shrink-0" />
-                อัปโหลดไฟล์
+                <ImagePlus strokeWidth={1.8} className="h-4 w-4 text-violet-600 shrink-0" />
+                <span>แตะเพื่อเลือกรูปภาพหรือวิดีโอ (สูงสุด 10 ไฟล์)</span>
               </button>
+            )}
 
-              <div className="w-full sm:flex-1 flex gap-1.5 min-w-0">
+            {/* Mode 2: คลังร้าน (Horizontal Scrollable Rail) */}
+            {mediaSourceTab === 'library' && (
+              <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                {SAMPLE_MEDIA_GALLERY.map((sample) => {
+                  const alreadyAdded = media.some((m) => m.url === sample.url);
+                  return (
+                    <button
+                      key={sample.url}
+                      type="button"
+                      onClick={() => {
+                        setMedia((prev) =>
+                          prev.some((m) => m.url === sample.url)
+                            ? prev.filter((m) => m.url !== sample.url)
+                            : [...prev.slice(0, 9), { url: sample.url, type: sample.type }]
+                        );
+                        setFormError(null);
+                      }}
+                      className={`group relative w-24 shrink-0 rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
+                        alreadyAdded
+                          ? 'border-violet-500 ring-2 ring-violet-500/25'
+                          : 'border-slate-200/80 hover:border-violet-300'
+                      }`}
+                    >
+                      <div className="relative h-16 w-24">
+                        <img
+                          src={sample.url}
+                          alt={sample.label}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                        {alreadyAdded && (
+                          <span className="absolute inset-0 bg-violet-900/35 flex items-center justify-center">
+                            <span className="h-6 w-6 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-xs">
+                              <Check strokeWidth={2.5} className="h-3.5 w-3.5" />
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="block px-1.5 py-1 text-[10px] font-medium text-slate-700 truncate bg-white">
+                        {sample.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Mode 3: ลิงก์รูป (Hidden unless user taps ลิงก์รูป tab) */}
+            {mediaSourceTab === 'url' && (
+              <div className="flex items-center gap-2">
                 <input
                   type="url"
                   aria-label="เพิ่มลิงก์รูปภาพหรือวิดีโอ"
                   value={mediaUrlInput}
                   onChange={(e) => setMediaUrlInput(e.target.value)}
-                  placeholder="หรือวางลิงก์รูปภาพ (https://...)"
-                  className="flex-1 w-full min-w-0 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddMediaUrl();
+                    }
+                  }}
+                  placeholder="วางลิงก์รูปภาพ https://..."
+                  className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
                 />
                 <button
                   type="button"
                   onClick={handleAddMediaUrl}
-                  aria-label="เพิ่มลิงก์สื่อ"
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200/90 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-center cursor-pointer shrink-0"
+                  className="h-10 px-3.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
-                  <Link2 strokeWidth={1.75} className="h-4 w-4" />
+                  เพิ่ม
                 </button>
               </div>
-            </div>
+            )}
 
-            {/* Quick-pick Studio Product Photos */}
-            <div className="space-y-1.5 min-w-0">
-              <p className="text-xs text-slate-500">เลือกจากคลังภาพสินค้าของร้าน</p>
-              <div className="grid grid-cols-3 gap-2">
-                {SAMPLE_MEDIA_GALLERY.map((sample) => (
-                  <button
-                    key={sample.url}
-                    type="button"
-                    onClick={() => {
-                      setMedia((prev) =>
-                        prev.some((m) => m.url === sample.url)
-                          ? prev
-                          : [...prev.slice(0, 9), { url: sample.url, type: sample.type }]
-                      );
-                      setFormError(null);
-                    }}
-                    className="group relative min-w-0 rounded-xl overflow-hidden border border-slate-200/80 hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer text-left"
-                  >
-                    <img
-                      src={sample.url}
-                      alt={sample.label}
-                      referrerPolicy="no-referrer"
-                      className="h-14 sm:h-16 w-full object-cover"
-                    />
-                    <span className="block px-1.5 py-1 text-[10px] text-slate-700 truncate bg-white">
-                      {sample.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
+            {/* Attached Media Strip (Visible when media.length > 0) */}
             {media.length > 0 && (
-              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100">
+              <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pt-2.5 border-t border-slate-100">
                 {media.map((item, index) => (
                   <div
                     key={`${item.url}-${index}`}
-                    className="relative min-w-0 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-100"
+                    className="relative h-16 w-16 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-100 shrink-0"
                   >
                     <img
                       src={item.url}
                       alt={`สื่อที่แนบ ${index + 1}`}
                       referrerPolicy="no-referrer"
-                      className="h-16 sm:h-20 w-full object-cover"
+                      className="h-full w-full object-cover"
                     />
+                    <span className="absolute bottom-1 left-1 h-4 min-w-[16px] px-1 rounded-md bg-slate-900/75 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                      {index + 1}
+                    </span>
                     <button
                       type="button"
                       aria-label={`ลบสื่อที่ ${index + 1}`}
                       onClick={() => setMedia((prev) => prev.filter((_, i) => i !== index))}
-                      className="absolute top-1 right-1 h-7 w-7 rounded-lg bg-slate-900/75 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
+                      className="absolute top-1 right-1 h-5 w-5 rounded-full bg-slate-900/80 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
                     >
-                      <Trash2 strokeWidth={1.75} className="h-3.5 w-3.5" />
+                      <X strokeWidth={2.2} className="h-3 w-3" />
                     </button>
                   </div>
                 ))}
@@ -522,265 +843,431 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             )}
           </section>
 
-          {/* 3. Gemini AI Caption Adapter Card (2% Signature AI Accent reserved here) */}
-          <section className="w-full max-w-full min-w-0 rounded-2xl border border-indigo-200/70 bg-gradient-to-b from-indigo-50/40 to-white shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
-            <div className="space-y-0.5 min-w-0">
-              <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
-                <span className="truncate">3. ช่วยเขียนด้วย Gemini AI</span>
-              </h2>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                ระบุรายละเอียดสินค้าจริง ระบบจะปรับสไตล์แยกให้ทั้ง 3 ช่องทางโดยไม่แต่งราคาเพิ่ม
-              </p>
-            </div>
+          {/* =================================================================
+              STEP 3: ผู้ช่วย Gemini AI (Collapsible Luxury Card)
+          ================================================================= */}
+          <section
+            aria-label="ขั้นตอนที่ 3 ให้ Gemini AI ช่วยเขียนแคปชัน"
+            data-testid="step3-ai-card"
+            className="rounded-2xl bg-gradient-to-br from-violet-50/90 via-indigo-50/50 to-white border border-violet-200/70 overflow-hidden shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)]"
+          >
+            {/* Collapsed / Toggle Header */}
+            <button
+              type="button"
+              onClick={() => setAiPanelOpen((prev) => !prev)}
+              aria-expanded={aiPanelOpen}
+              className="w-full p-3.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-sm flex items-center justify-center shrink-0">
+                  <Sparkles strokeWidth={1.85} className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-5 w-5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+                      3
+                    </span>
+                    <h2 className="text-[13px] sm:text-sm font-semibold text-slate-900 whitespace-nowrap">
+                      ให้ Gemini AI ช่วยเขียนแคปชัน
+                    </h2>
+                  </div>
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                    ปรับสไตล์แยกให้ทุกแพลตฟอร์มอัตโนมัติ ไม่แต่งราคาเพิ่ม
+                  </p>
+                </div>
+              </div>
 
-            <div className="space-y-3 min-w-0">
-              <div className="space-y-1.5 min-w-0">
-                <label htmlFor="ai-product-info" className="block text-xs font-medium text-slate-700">
-                  รายละเอียดสินค้า / จุดเด่น / ราคาจริง
-                </label>
-                <textarea
-                  id="ai-product-info"
-                  rows={3}
-                  value={productInfo}
-                  onChange={(e) => setProductInfo(e.target.value)}
-                  placeholder="เช่น เซรั่มยูคาลิปตัสและโสม 30ml ราคา 690 บาท ซึมไว เหมาะกับผิวแพ้ง่าย ส่งฟรีทั่วไทย..."
-                  className="w-full max-w-full min-w-0 rounded-xl border border-slate-200/90 bg-white px-3 sm:px-3.5 py-2 sm:py-2.5 text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              <span className="px-2 py-0.5 rounded-full bg-white/90 border border-violet-200/70 text-violet-700 text-[10.5px] font-semibold inline-flex items-center gap-0.5 shrink-0">
+                <span>{aiPanelOpen ? 'พับเก็บ' : 'เปิดใช้'}</span>
+                <ChevronDown
+                  className={`h-3 w-3 transition-transform duration-200 ${
+                    aiPanelOpen ? 'rotate-180' : ''
+                  }`}
                 />
-              </div>
+              </span>
+            </button>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
-                <div className="space-y-1.5 min-w-0">
-                  <label htmlFor="ai-tone" className="block text-xs font-medium text-slate-700">
-                    โทนภาษา
-                  </label>
-                  <select
-                    id="ai-tone"
-                    value={tone}
-                    onChange={(e) =>
-                      setTone(
-                        e.target.value as
-                          | 'friendly'
-                          | 'professional'
-                          | 'urgent_promo'
-                          | 'storytelling'
-                      )
-                    }
-                    className="w-full max-w-full min-w-0 min-h-[44px] rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    {TONE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1.5 min-w-0">
-                  <label htmlFor="ai-audience" className="block text-xs font-medium text-slate-700">
-                    กลุ่มเป้าหมาย (ไม่บังคับ)
-                  </label>
-                  <input
-                    id="ai-audience"
-                    type="text"
-                    value={targetAudience}
-                    onChange={(e) => setTargetAudience(e.target.value)}
-                    placeholder="เช่น วัยทำงาน 25-38 ปี"
-                    className="w-full max-w-full min-w-0 min-h-[44px] rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-              </div>
-
-              {aiConfigWarning && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-amber-200/90 bg-amber-50/80 px-3 py-2.5 text-xs text-amber-800 break-words"
+            {/* Expandable Body */}
+            <AnimatePresence initial={false}>
+              {aiPanelOpen && (
+                <motion.div
+                  key="gemini-ai-panel-body"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.22 }}
+                  className="overflow-hidden"
                 >
-                  <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span className="min-w-0 flex-1">{aiConfigWarning}</span>
-                </div>
-              )}
+                  <div className="px-3.5 pb-3.5 pt-1 border-t border-violet-100/80 space-y-3">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="ai-product-info"
+                        className="block text-xs font-medium text-slate-700"
+                      >
+                        รายละเอียดสินค้า / จุดเด่น / ราคาจริง
+                      </label>
+                      <textarea
+                        id="ai-product-info"
+                        rows={3}
+                        value={productInfo}
+                        onChange={(e) => setProductInfo(e.target.value)}
+                        placeholder="เช่น เซรั่มยูคาลิปตัสและโสม 30ml ราคา 690 บาท ซึมไว เหมาะกับผิวแพ้ง่าย ส่งฟรีทั่วไทย..."
+                        className="w-full text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 min-h-[84px] rounded-xl bg-white border border-slate-200 px-3 py-2 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
+                      />
+                    </div>
 
-              {aiError && aiError !== aiConfigWarning && (
-                <p role="alert" className="text-xs text-rose-600 break-words">
-                  {aiError}
-                </p>
-              )}
+                    {/* Horizontal Scrollable Tone Chips */}
+                    <div className="space-y-1.5">
+                      <span className="block text-xs font-medium text-slate-700">โทนภาษา</span>
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        {TONE_OPTIONS.map((opt) => {
+                          const isSelected = tone === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setTone(opt.value)}
+                              className={`h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'bg-violet-600 text-white shadow-2xs'
+                                  : 'bg-white border border-slate-200/80 text-slate-600 hover:border-violet-300'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-              <button
-                type="button"
-                onClick={() => void handleGenerateAiCaptions()}
-                disabled={aiLoading || Boolean(aiConfigWarning)}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#1D4ED8] via-[#4F46E5] to-[#7C3AED] hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
-              >
-                {aiLoading ? (
-                  <>
-                    <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin shrink-0" />
-                    <span className="truncate">กำลังให้ Gemini AI ปรับแคปชัน...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles strokeWidth={1.75} className="h-4 w-4 shrink-0" />
-                    <span className="truncate">สร้างแคปชันด้วย Gemini AI</span>
-                  </>
-                )}
-              </button>
-            </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="ai-audience"
+                        className="block text-xs font-medium text-slate-700"
+                      >
+                        กลุ่มเป้าหมาย (ไม่บังคับ)
+                      </label>
+                      <input
+                        id="ai-audience"
+                        type="text"
+                        value={targetAudience}
+                        onChange={(e) => setTargetAudience(e.target.value)}
+                        placeholder="เช่น วัยทำงาน 25-38 ปี"
+                        className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
+                      />
+                    </div>
+
+                    {aiConfigWarning && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-xl border border-amber-200/90 bg-amber-50/80 px-3 py-2 text-xs text-amber-800 break-words"
+                      >
+                        <AlertTriangle
+                          strokeWidth={1.75}
+                          className="h-4 w-4 text-amber-600 shrink-0 mt-0.5"
+                        />
+                        <span className="min-w-0 flex-1">{aiConfigWarning}</span>
+                      </div>
+                    )}
+
+                    {aiError && aiError !== aiConfigWarning && (
+                      <p role="alert" className="text-xs text-rose-600 break-words">
+                        {aiError}
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => void handleGenerateAiCaptions()}
+                      disabled={aiLoading || Boolean(aiConfigWarning)}
+                      className="w-full h-10 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-500/20 inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {aiLoading ? (
+                        <>
+                          <Loader2 strokeWidth={1.8} className="h-4 w-4 animate-spin shrink-0" />
+                          <span>กำลังสร้างแคปชันให้ทุกแพลตฟอร์ม...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles strokeWidth={1.8} className="h-4 w-4 shrink-0" />
+                          <span>✨ สร้างแคปชันให้ทุกแพลตฟอร์ม</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </section>
         </div>
 
-        {/* Right Column: 4. Per-Platform Caption Editor & Schedule/Action Bar */}
-        <div className="lg:col-span-7 min-w-0 space-y-4 sm:space-y-5">
-          <section className="w-full max-w-full min-w-0 bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.08)] overflow-hidden">
-            <div className="px-3.5 sm:px-5 pt-3.5 sm:pt-4 pb-3 sm:pb-3.5 border-b border-slate-100 space-y-2.5 sm:space-y-3 min-w-0">
-              <h2 className="text-sm font-semibold text-slate-900">
-                4. แคปชันรายแพลตฟอร์ม
-              </h2>
-
-              {/* Full-width 3-column segmented control */}
-              <div
-                role="tablist"
-                aria-label="แท็บแคปชันแต่ละแพลตฟอร์ม"
-                className="grid grid-cols-3 bg-slate-100/80 p-1 rounded-xl gap-1 min-w-0"
-              >
-                {(['facebook', 'instagram', 'line'] as const).map((plat) => {
-                  const active = activeTab === plat;
-                  return (
-                    <button
-                      key={plat}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setActiveTab(plat)}
-                      className={`min-h-[40px] sm:min-h-[36px] min-w-0 px-1.5 sm:px-2 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap truncate cursor-pointer ${
-                        active
-                          ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {PLATFORM_LABEL[plat]}
-                    </button>
-                  );
-                })}
+        {/* Right Column: STEP 4 (Platform Caption Editor) + STEP 5 (Schedule & Sticky Action Bar) */}
+        <div className="lg:col-span-7 min-w-0 space-y-3.5">
+          {/* =================================================================
+              STEP 4: แคปชันและเนื้อหา (Structured Editor with Status Dots)
+          ================================================================= */}
+          <section
+            aria-label="ขั้นตอนที่ 4 แคปชันและเนื้อหา"
+            data-testid="step4-captions-card"
+            className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] space-y-3"
+          >
+            {/* Header Row */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="h-5 w-5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+                  4
+                </span>
+                <h2 className="text-sm font-semibold text-slate-900 truncate">
+                  แคปชันและเนื้อหา
+                </h2>
               </div>
+
+              <button
+                type="button"
+                onClick={handleCopyCaptionToAllPlatforms}
+                className="text-xs text-violet-600 hover:text-violet-700 font-medium inline-flex items-center gap-1 shrink-0 active:scale-95 transition-transform cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>คัดลอกไปทุกแพลตฟอร์ม</span>
+              </button>
             </div>
 
-            <div className="p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 min-w-0">
-              <div className="space-y-2 min-w-0">
-                <label
-                  htmlFor="platform-caption-textarea"
-                  className="flex flex-wrap items-center justify-between gap-1 text-xs text-slate-500 min-w-0"
-                >
-                  <span className="truncate">ข้อความสำหรับ {PLATFORM_LABEL[activeTab]}</span>
-                  <span
-                    data-testid="caption-char-counter"
-                    className={`font-sans tabular-nums tracking-tight shrink-0 ${
-                      isOverLimit ? 'text-rose-600 font-semibold' : 'text-slate-600'
+            {/* Platform Tabs with Colored Icons + Emerald Status Dot */}
+            <div
+              role="tablist"
+              aria-label="แท็บแคปชันแต่ละแพลตฟอร์ม"
+              className="bg-slate-100/90 p-1 rounded-xl grid grid-cols-3 gap-1"
+            >
+              {(['facebook', 'instagram', 'line'] as const).map((plat) => {
+                const active = activeTab === plat;
+                const hasContent = captions[plat].trim().length > 0;
+                return (
+                  <button
+                    key={plat}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(plat)}
+                    className={`h-9 px-1.5 sm:px-2 rounded-lg text-[11.5px] sm:text-xs font-medium flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                      active
+                        ? 'bg-white text-slate-900 shadow-2xs font-semibold'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {activeCaption.length.toLocaleString()} / {maxChars.toLocaleString()} ตัวอักษร
-                  </span>
-                </label>
+                    <PlatformBadgeIcon platform={plat} size="sm" />
+                    <span className="whitespace-nowrap">{PLATFORM_LABEL[plat]}</span>
+                    {hasContent && (
+                      <span
+                        aria-label="มีข้อความแล้ว"
+                        className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-                <textarea
-                  id="platform-caption-textarea"
-                  rows={7}
-                  value={activeCaption}
-                  onChange={(e) =>
-                    setCaptions((prev) => ({ ...prev, [activeTab]: e.target.value }))
-                  }
-                  placeholder={`พิมพ์หรือกดให้ Gemini AI ช่วยสร้างแคปชันสำหรับ ${PLATFORM_LABEL[activeTab]}...`}
-                  className="w-full max-w-full min-w-0 rounded-xl border border-slate-200/90 px-3 sm:px-4 py-2.5 sm:py-3 text-base sm:text-sm text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
+            {/* Refined Caption Textarea */}
+            <div className="space-y-2">
+              <textarea
+                id="platform-caption-textarea"
+                aria-label={`ข้อความสำหรับ ${PLATFORM_LABEL[activeTab]}`}
+                rows={6}
+                value={activeCaption}
+                onChange={(e) =>
+                  setCaptions((prev) => ({ ...prev, [activeTab]: e.target.value }))
+                }
+                placeholder={`เขียนแคปชันสำหรับ ${PLATFORM_LABEL[activeTab]} หรือเปิด Gemini AI ด้านบนเพื่อช่วยร่างให้ครบทั้ง 3 แพลตฟอร์ม...`}
+                className="w-full text-[14px] leading-relaxed text-slate-800 placeholder:text-[13.5px] placeholder:text-slate-400 min-h-[132px] rounded-xl border border-slate-200/90 p-3 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/15"
+              />
 
-                {activeTab === 'line' && lineButtonLabel && (
-                  <p className="text-xs text-[#7C3AED] break-words">
-                    ปุ่มแนะนำสำหรับ LINE OA: <span className="font-semibold">{lineButtonLabel}</span>
-                  </p>
-                )}
-              </div>
-
-              {/* Custom-styled Schedule Date/Time Container (never renders empty box on mobile) */}
-              <div className="pt-3 border-t border-slate-100 space-y-1.5 min-w-0">
-                <label
-                  htmlFor="schedule-datetime"
-                  className="block text-xs font-medium text-slate-700"
-                >
-                  ตั้งเวลาโพสต์ล่วงหน้า
-                </label>
-                <div className="relative flex items-center min-h-[44px] min-w-0 px-3 sm:px-3.5 rounded-xl border border-slate-200/90 bg-white focus-within:ring-2 focus-within:ring-indigo-500">
-                  <CalendarClock
-                    strokeWidth={1.75}
-                    className="h-4 w-4 text-slate-500 shrink-0 mr-2 sm:mr-2.5 pointer-events-none"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`text-xs sm:text-sm font-sans tabular-nums truncate flex-1 min-w-0 pointer-events-none ${
-                      scheduleDateTime ? 'text-slate-900 font-medium' : 'text-slate-400'
-                    }`}
-                  >
-                    {formatScheduleDisplay(scheduleDateTime)}
-                  </span>
-                  <input
-                    id="schedule-datetime"
-                    type="datetime-local"
-                    value={scheduleDateTime}
-                    onChange={(e) => setScheduleDateTime(e.target.value)}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              {formError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-rose-200 bg-rose-50 px-3 sm:px-4 py-2.5 sm:py-3 text-xs text-rose-700 flex items-start gap-2 break-words"
-                >
-                  <AlertTriangle strokeWidth={1.75} className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span className="min-w-0 flex-1">{formError}</span>
-                </div>
+              {activeTab === 'line' && lineButtonLabel && (
+                <p className="text-xs text-violet-700 bg-violet-50/70 px-2.5 py-1.5 rounded-lg">
+                  ปุ่มแนะนำสำหรับ LINE OA: <span className="font-semibold">{lineButtonLabel}</span>
+                </p>
               )}
 
-              {/* Balanced Footer Actions: Row 1 (2-col Draft + Schedule), Row 2 (Full-width Obsidian Primary) */}
-              <div className="pt-1 space-y-2 sm:space-y-2.5 min-w-0">
-                <div className="grid grid-cols-2 gap-2 sm:gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => handleRequestSubmit('draft')}
-                    className="min-h-[44px] min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200/90 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
-                  >
-                    <Save strokeWidth={1.75} className="h-4 w-4 text-slate-500 shrink-0" />
-                    <span className="truncate">บันทึกฉบับร่าง</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => handleRequestSubmit('schedule')}
-                    className="min-h-[44px] min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50/80 border border-indigo-200/70 hover:bg-indigo-100/70 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
-                  >
-                    <CalendarClock strokeWidth={1.75} className="h-4 w-4 shrink-0" />
-                    <span className="truncate">ตั้งเวลาโพสต์</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => handleRequestSubmit('now')}
-                  className="w-full h-12 min-w-0 inline-flex items-center justify-center gap-2 px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-60 font-sans tabular-nums whitespace-nowrap"
+              {/* Footer Row: Platform Tip on Left + Tabular Character Counter on Right */}
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-slate-500 truncate">{PLATFORM_TIP[activeTab]}</span>
+                <span
+                  data-testid="caption-char-counter"
+                  className={`font-sans tabular-nums shrink-0 ${
+                    isOverLimit ? 'text-rose-600 font-semibold' : 'text-slate-500 font-medium'
+                  }`}
                 >
-                  {submitting ? (
-                    <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin shrink-0" />
-                  ) : (
-                    <Send strokeWidth={1.75} className="h-4 w-4 shrink-0" />
-                  )}
-                  <span className="truncate">โพสต์ทันที ({selectedAccounts.length} ช่องทาง)</span>
-                </button>
+                  {activeCaption.length.toLocaleString()} / {maxChars.toLocaleString()}
+                </span>
               </div>
             </div>
           </section>
+
+          {/* =================================================================
+              STEP 5: การเผยแพร่ (Inline Schedule Mode Card)
+          ================================================================= */}
+          <section
+            aria-label="โหมดการเผยแพร่โพสต์"
+            data-testid="step5-schedule-card"
+            className="rounded-2xl bg-white border border-slate-200/75 p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] space-y-3"
+          >
+            {/* 2-Way Segmented Switch: โพสต์ทันที vs ตั้งเวลาล่วงหน้า */}
+            <div
+              role="tablist"
+              aria-label="เลือกโหมดเวลาเผยแพร่"
+              className="bg-slate-100 p-1 rounded-xl grid grid-cols-2 gap-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={publishMode === 'immediate'}
+                onClick={() => setPublishMode('immediate')}
+                className={`h-9 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  publishMode === 'immediate'
+                    ? 'bg-white text-violet-700 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Send className="h-3.5 w-3.5 shrink-0" />
+                <span>โพสต์ทันที</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={publishMode === 'schedule'}
+                onClick={() => {
+                  setPublishMode('schedule');
+                  if (!scheduleDateTime) {
+                    setScheduleDateTime(computePresetBangkokValue('plus_1h'));
+                  }
+                }}
+                className={`h-9 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  publishMode === 'schedule'
+                    ? 'bg-white text-violet-700 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+                <span>ตั้งเวลาล่วงหน้า</span>
+              </button>
+            </div>
+
+            {/* Smoothly Reveal Date/Time Picker + Quick Presets Only When schedule mode is active */}
+            <AnimatePresence initial={false}>
+              {publishMode === 'schedule' && (
+                <motion.div
+                  key="schedule-datetime-drawer"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="overflow-hidden"
+                >
+                  <div className="pt-1 space-y-2.5">
+                    <div className="relative flex items-center min-h-[42px] px-3 rounded-xl border border-violet-200/90 bg-violet-50/30 focus-within:ring-2 focus-within:ring-violet-500/20">
+                      <CalendarClock
+                        strokeWidth={1.8}
+                        className="h-4 w-4 text-violet-600 shrink-0 mr-2 pointer-events-none"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`text-xs sm:text-sm font-sans tabular-nums truncate flex-1 min-w-0 pointer-events-none ${
+                          scheduleDateTime ? 'text-slate-900 font-semibold' : 'text-slate-400'
+                        }`}
+                      >
+                        {formatScheduleDisplay(scheduleDateTime)}
+                      </span>
+                      <input
+                        id="schedule-datetime"
+                        aria-label="วันและเวลาที่ต้องการตั้งเวลาโพสต์"
+                        type="datetime-local"
+                        value={scheduleDateTime}
+                        onChange={(e) => setScheduleDateTime(e.target.value)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                    </div>
+
+                    {/* Quick Preset Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-slate-400 mr-1">เวลาไทย UTC+7:</span>
+                      {(
+                        [
+                          { id: 'plus_1h' as const, label: '+1 ชม.' },
+                          { id: 'tomorrow_09' as const, label: 'พรุ่งนี้ 09:00' },
+                          { id: 'tomorrow_18' as const, label: 'พรุ่งนี้ 18:00' },
+                        ] as const
+                      ).map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() =>
+                            setScheduleDateTime(computePresetBangkokValue(preset.id))
+                          }
+                          className="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-violet-50 text-slate-700 hover:text-violet-700 text-[11px] font-medium transition-colors cursor-pointer"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {formError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700 flex items-start gap-2 break-words"
+              >
+                <AlertTriangle strokeWidth={1.75} className="h-4 w-4 shrink-0 mt-0.5" />
+                <span className="min-w-0 flex-1">{formError}</span>
+              </div>
+            )}
+          </section>
+
+          {/* =================================================================
+              STICKY BOTTOM ACTION BAR (Floating cleanly above Mobile Bottom Nav)
+          ================================================================= */}
+          <div
+            data-testid="composer-sticky-action-bar"
+            className="fixed bottom-16 inset-x-0 z-30 bg-white/92 backdrop-blur-xl border-t border-slate-200/80 px-3.5 py-2.5 lg:static lg:bg-transparent lg:border-0 lg:p-0"
+          >
+            <div className="flex items-center gap-2.5 max-w-5xl mx-auto">
+              {/* Secondary Draft Button */}
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => handleRequestSubmit('draft')}
+                className="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+              >
+                <Save strokeWidth={1.8} className="h-4 w-4 text-slate-600 shrink-0" />
+                <span>ฉบับร่าง</span>
+              </button>
+
+              {/* Single Adaptive Primary CTA */}
+              <button
+                type="button"
+                disabled={submitting || selectedAccounts.length === 0}
+                onClick={() =>
+                  handleRequestSubmit(publishMode === 'schedule' ? 'schedule' : 'now')
+                }
+                className="flex-1 h-11 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-sm font-semibold shadow-md shadow-indigo-500/25 flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? (
+                  <Loader2 strokeWidth={1.8} className="h-4 w-4 animate-spin shrink-0" />
+                ) : publishMode === 'schedule' ? (
+                  <CalendarClock strokeWidth={1.8} className="h-4 w-4 shrink-0" />
+                ) : (
+                  <Send strokeWidth={1.8} className="h-4 w-4 shrink-0" />
+                )}
+                <span className="truncate tabular-nums">
+                  {publishMode === 'schedule'
+                    ? `ยืนยันตั้งเวลา (${selectedAccounts.length} ช่องทาง)`
+                    : `โพสต์ทันที (${selectedAccounts.length} ช่องทาง)`}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -799,7 +1286,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                   <AlertTriangle strokeWidth={1.75} className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 id="line-confirm-title" className="text-sm sm:text-base font-semibold text-slate-900">
+                  <h3
+                    id="line-confirm-title"
+                    className="text-sm sm:text-base font-semibold text-slate-900"
+                  >
                     ยืนยันการส่งข้อความ LINE OA Broadcast
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed break-words">
@@ -843,9 +1333,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 type="button"
                 disabled={submitting}
                 onClick={() => void executeSubmit(pendingLineConfirmMode)}
-                className="min-h-[44px] inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 cursor-pointer disabled:opacity-60 whitespace-nowrap"
               >
-                {submitting && <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin shrink-0" />}
+                {submitting && (
+                  <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin shrink-0" />
+                )}
                 <span className="truncate">
                   ยืนยัน{pendingLineConfirmMode === 'schedule' ? 'ตั้งเวลาโพสต์' : 'โพสต์และส่ง LINE'}
                 </span>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Activity,
   AlertCircle,
@@ -284,6 +285,18 @@ export function OwnerAdminConsoleView({
         }),
       });
       await parseApiJsonResponse(res, 'เคลมสิทธิ์ Owner Admin ไม่สำเร็จ');
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              adminInfo: {
+                ...prev.adminInfo,
+                hasOwnerAdmin: true,
+                isAdmin: true,
+              },
+            }
+          : prev
+      );
       pushToast('success', 'เคลมสิทธิ์ Owner Admin สำเร็จแล้ว');
       await loadBootstrap(true);
     } catch (err: any) {
@@ -531,24 +544,36 @@ export function OwnerAdminConsoleView({
     }
   };
 
-  // 7. AI Prompts CRUD & Auto-Save Toggle
+  // 7. AI Prompts CRUD & Auto-Save Toggle (Optimistic)
   const handleTogglePromptActive = async (prompt: AdminAiPromptRecord) => {
+    const nextActive = !prompt.is_active;
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            aiPrompts: prev.aiPrompts.map((p) =>
+              p.id === prompt.id ? { ...p, is_active: nextActive } : p
+            ),
+          }
+        : prev
+    );
     setBusyKey(`prompt-toggle-${prompt.id}`);
     try {
       const headers = await getAuthHeaders();
       const res = await apiFetch(`/api/admin/ai-prompts/${encodeURIComponent(prompt.id)}`, {
         method: 'PATCH',
         headers,
-        body: JSON.stringify({ is_active: !prompt.is_active }),
+        body: JSON.stringify({ is_active: nextActive }),
       });
       await parseApiJsonResponse(res, 'เปลี่ยนสถานะ AI Prompt ไม่สำเร็จ');
       pushToast(
         'success',
-        `${!prompt.is_active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'} "${prompt.name}" แล้ว`
+        `${nextActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'} "${prompt.name}" แล้ว`
       );
       await loadBootstrap(true);
     } catch (err: any) {
       pushToast('error', err?.message || 'เปลี่ยนสถานะ AI Prompt ไม่สำเร็จ');
+      await loadBootstrap(true);
     } finally {
       setBusyKey(null);
     }
@@ -579,8 +604,32 @@ export function OwnerAdminConsoleView({
     }
   };
 
-  // 8. System Settings Auto-Save
-  const handleUpdateSystemSetting = async (key: string, nextValue: Record<string, any>, label: string) => {
+  // 8. System Settings Auto-Save (Instant Optimistic Feedback)
+  const handleUpdateSystemSetting = async (
+    key: string,
+    nextValue: Record<string, any>,
+    label: string
+  ) => {
+    setData((prev) => {
+      if (!prev) return prev;
+      const exists = prev.systemSettings.some((s) => s.key === key);
+      const nextSettings = exists
+        ? prev.systemSettings.map((s) =>
+            s.key === key ? { ...s, value: nextValue, updated_at: new Date().toISOString() } : s
+          )
+        : [
+            ...prev.systemSettings,
+            {
+              key,
+              value: nextValue,
+              description: label,
+              updated_at: new Date().toISOString(),
+              updated_by: user?.uid || null,
+            },
+          ];
+      return { ...prev, systemSettings: nextSettings };
+    });
+
     setBusyKey(`setting-${key}`);
     try {
       const headers = await getAuthHeaders();
@@ -594,6 +643,7 @@ export function OwnerAdminConsoleView({
       await loadBootstrap(true);
     } catch (err: any) {
       pushToast('error', err?.message || 'บันทึกการตั้งค่าระบบไม่สำเร็จ');
+      await loadBootstrap(true);
     } finally {
       setBusyKey(null);
     }
@@ -844,223 +894,280 @@ export function OwnerAdminConsoleView({
     support_line: '@postdiao',
   });
 
-  return (
-    <div className="space-y-5 pb-12">
-      {/* Top Sticky Glass Admin Header + 4-Tab Bar */}
-      <div className="sticky top-14 lg:top-0 z-20 -mx-4 sm:mx-0 px-4 sm:px-5 py-3.5 sm:rounded-2xl admin-glass border-b sm:border border-slate-200/80 admin-card-shadow space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <ShieldCheck strokeWidth={1.85} className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-                  ศูนย์ควบคุมระบบ PostDiao
-                </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
-                  Owner Admin
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 truncate">
-                ผู้ดูแล: <span className="font-medium text-slate-700">{data?.adminInfo.email || 'b.b.thodsawat@gmail.com'}</span>
-              </p>
-            </div>
-          </div>
+  const adminEmail = data?.adminInfo.email || user?.email || 'b.b.thodsawat@gmail.com';
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void loadBootstrap(true)}
-              disabled={refreshing}
-              className="h-9 px-3 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-indigo-600' : ''}`} />
-              <span>รีเฟรช</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('overview')}
-              className="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>หน้าร้านค้า</span>
-            </button>
+  const adminNavItems = [
+    {
+      key: 'home' as const,
+      mobileLabel: 'หน้าหลัก',
+      headerTitle: 'หน้าหลัก',
+      desktopLabel: 'หน้าหลัก',
+      icon: LayoutDashboard,
+      badge: pendingSlips.length + failedJobs.length,
+    },
+    {
+      key: 'users' as const,
+      mobileLabel: 'ลูกค้า',
+      headerTitle: 'ลูกค้า & แพ็กเกจ',
+      desktopLabel: 'ลูกค้า & แพ็กเกจ',
+      icon: Users,
+      badge: 0,
+    },
+    {
+      key: 'studio' as const,
+      mobileLabel: 'คิว & AI',
+      headerTitle: 'คิว & AI',
+      desktopLabel: 'คิว & AI',
+      icon: Sparkles,
+      badge: failedJobs.length,
+    },
+    {
+      key: 'settings' as const,
+      mobileLabel: 'ตั้งค่า',
+      headerTitle: 'ตั้งค่าระบบ',
+      desktopLabel: 'ตั้งค่าระบบ',
+      icon: Settings,
+      badge: 0,
+    },
+  ] as const;
+
+  const currentTabMeta =
+    adminNavItems.find((item) => item.key === activeTab) ?? adminNavItems[0];
+
+  return (
+    <div className="min-h-screen bg-[#F6F7FB] text-slate-900 flex flex-col lg:flex-row">
+      {/* =====================================================================
+          DESKTOP LEFT SIDEBAR (w-64 on lg:)
+      ===================================================================== */}
+      <aside
+        aria-label="เมนูผู้ดูแลระบบ"
+        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/75 z-30"
+      >
+        <div className="h-14 px-4 border-b border-slate-100 flex items-center gap-2.5">
+          <span className="h-8 w-8 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <ShieldCheck strokeWidth={1.85} className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-900 leading-tight">PostDiao Admin</p>
+            <p className="text-[10.5px] text-slate-500 leading-tight">ศูนย์ควบคุมระบบสูงสุด</p>
           </div>
         </div>
 
-        {/* 4-Tab Owner Admin Navigation Bar */}
-        <div
-          role="tablist"
-          aria-label="แท็บศูนย์ควบคุมเจ้าของระบบ"
-          className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-100/90 border border-slate-200/60"
-        >
-          {(
-            [
-              {
-                key: 'home' as const,
-                label: 'หน้าหลัก',
-                icon: LayoutDashboard,
-                badge: pendingSlips.length + failedJobs.length,
-              },
-              {
-                key: 'users' as const,
-                label: 'คน & แพ็กเกจ',
-                icon: Users,
-                badge: 0,
-              },
-              {
-                key: 'studio' as const,
-                label: 'คิวโพสต์ & AI',
-                icon: Sparkles,
-                badge: failedJobs.length,
-              },
-              {
-                key: 'settings' as const,
-                label: 'ตั้งค่าระบบ',
-                icon: Settings,
-                badge: 0,
-              },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            const isSelected = activeTab === t.key;
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {adminNavItems.map((item) => {
+            const Icon = item.icon;
+            const isSelected = activeTab === item.key;
             return (
               <button
-                key={t.key}
+                key={item.key}
                 type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => handleSelectTab(t.key)}
-                className={`relative min-h-[42px] px-2 sm:px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                onClick={() => handleSelectTab(item.key)}
+                aria-current={isSelected ? 'page' : undefined}
+                className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-sm transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-violet-50 text-violet-700 font-semibold'
+                    : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${isSelected ? 'text-indigo-600' : 'text-slate-400'}`} />
-                <span className="truncate">{t.label}</span>
-                {t.badge > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-amber-500 text-white'
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon
+                    strokeWidth={1.8}
+                    className={`h-[18px] w-[18px] shrink-0 ${
+                      isSelected ? 'text-violet-600' : 'text-slate-400'
                     }`}
-                  >
-                    {t.badge}
+                  />
+                  <span className="truncate">{item.desktopLabel}</span>
+                </div>
+                {item.badge > 0 && (
+                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    {item.badge}
                   </span>
                 )}
               </button>
             );
           })}
-        </div>
-      </div>
+        </nav>
 
-      {/* First-Owner Bootstrap Banner (shown only if no active owner_admin exists) */}
-      {data && !data.adminInfo.hasOwnerAdmin && (
-        <div className="rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-          <div className="space-y-1">
-            <p className="text-sm font-bold flex items-center gap-2">
-              <Crown className="h-4 w-4" />
-              ตั้งค่าเจ้าของระบบครั้งแรก (Secure First-Owner Bootstrap)
-            </p>
-            <p className="text-xs text-indigo-100">
-              ยังไม่มีบัญชี Owner Admin ในฐานข้อมูล กดปุ่มด้านขวาเพื่อผูกสิทธิ์เข้ากับบัญชีของคุณด้วย 1 คลิก
-            </p>
+        <div className="p-4 border-t border-slate-100 bg-slate-50/50 space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-violet-700">Owner Admin</span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              ออนไลน์
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleClaimInitialOwner()}
-            disabled={busyKey === 'claim-owner'}
-            className="h-11 px-4 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
-          >
-            {busyKey === 'claim-owner' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crown className="h-4 w-4" />}
-            เคลมสิทธิ์ Owner Admin ทันที
-          </button>
+          <p className="text-xs font-medium text-slate-700 truncate" title={adminEmail}>
+            {adminEmail}
+          </p>
         </div>
-      )}
+      </aside>
 
       {/* =====================================================================
-          TAB 1: หน้าหลัก (/admin) — 3 KPI Cards + Action Needed Inbox
+          MAIN ADMIN COLUMN (Slim 56px Top Bar + Content + Mobile Bottom Nav)
       ===================================================================== */}
-      {activeTab === 'home' && (
-        <div className="space-y-5">
-          {/* Top 3 KPI Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {/* KPI 1: ยอดขายวันนี้ */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 admin-card-shadow space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">ยอดขายอนุมัติแล้ววันนี้</span>
-                <span className="h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <CreditCard className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="text-2xl font-bold text-slate-900 tabular-nums">
-                ฿{stats.salesTodayThb.toLocaleString()}
-              </p>
-              <p className="text-xs text-slate-500">
-                รอตรวจสลิป{' '}
-                <span className="font-semibold text-amber-600 tabular-nums">
-                  {pendingSlips.length} รายการ
-                </span>
-              </p>
-            </div>
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {/* SLIM SINGLE-ROW ADMIN TOP BAR (h-14 / 56px MAX) */}
+        <header
+          data-testid="admin-slim-topbar"
+          className="sticky top-0 z-30 h-14 px-3 sm:px-6 bg-white/90 backdrop-blur-md border-b border-slate-200/75 flex items-center justify-between gap-2"
+        >
+          {/* Left: Compact back-to-store pill button */}
+          <button
+            type="button"
+            onClick={() => onNavigate('overview')}
+            className="h-9 px-2.5 rounded-xl bg-violet-50 text-violet-700 hover:bg-violet-100 text-xs font-medium inline-flex items-center gap-1.5 active:scale-95 transition-all shrink-0 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>หน้าร้าน</span>
+          </button>
 
-            {/* KPI 2: Founder Pass Seats Progress */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 admin-card-shadow space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">Founder Pass ตลอดชีพ</span>
-                <span className="h-8 w-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                  <Crown className="h-4 w-4" />
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between">
-                <p className="text-2xl font-bold text-slate-900 tabular-nums">
-                  {stats.founderSeatsClaimed} / {stats.founderMaxSeats}
-                </p>
-                <span className="text-xs font-semibold text-indigo-600 tabular-nums">
-                  เหลือ {Math.max(0, stats.founderMaxSeats - stats.founderSeatsClaimed)} ที่นั่ง
-                </span>
-              </div>
-              <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 transition-all"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.round((stats.founderSeatsClaimed / Math.max(1, stats.founderMaxSeats)) * 100)
-                    )}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* KPI 3: คิวโพสต์มีปัญหา */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 admin-card-shadow space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">คิวโพสต์มีปัญหา (Failed)</span>
-                <span
-                  className={`h-8 w-8 rounded-xl flex items-center justify-center ${
-                    failedJobs.length > 0
-                      ? 'bg-rose-50 text-rose-600'
-                      : 'bg-emerald-50 text-emerald-600'
-                  }`}
-                >
-                  <AlertTriangle className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="text-2xl font-bold text-slate-900 tabular-nums">
-                {failedJobs.length} รายการ
-              </p>
-              <p className="text-xs text-slate-500">
-                คิวทั้งหมดในระบบ{' '}
-                <span className="font-semibold text-slate-800 tabular-nums">
-                  {(data?.postJobs ?? []).length} โพสต์
-                </span>
-              </p>
-            </div>
+          {/* Center: Current Tab Title + Tiny Admin Pill */}
+          <div className="flex items-center justify-center gap-1.5 min-w-0">
+            <h1 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">
+              {currentTabMeta.headerTitle}
+            </h1>
+            <span
+              title={`ผู้ดูแลระบบ: ${adminEmail}`}
+              className="text-[10px] px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-700 font-semibold shrink-0"
+            >
+              Admin
+            </span>
           </div>
+
+          {/* Right: Single Icon-Only Refresh Button */}
+          <button
+            type="button"
+            onClick={() => void loadBootstrap(true)}
+            disabled={refreshing}
+            aria-label="รีเฟรชข้อมูล"
+            title="รีเฟรชข้อมูล"
+            className="h-9 w-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center active:scale-95 transition-all shrink-0 cursor-pointer"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${refreshing ? 'animate-spin text-violet-600' : ''}`}
+            />
+          </button>
+        </header>
+
+        {/* CRISP MOBILE WORKSPACE MAIN CONTAINER */}
+        <main className="px-3.5 pt-3.5 pb-24 lg:pb-10 space-y-3.5 bg-[#F6F7FB] min-h-[calc(100dvh-3.5rem)] max-w-6xl mx-auto w-full">
+          {/* COMPACT SINGLE-ROW FIRST-OWNER BOOTSTRAP BANNER */}
+          {data && !data.adminInfo.hasOwnerAdmin && (
+            <div
+              data-testid="compact-bootstrap-banner"
+              className="rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white px-3.5 py-2.5 shadow-md shadow-violet-500/20 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Crown className="h-5 w-5 shrink-0 text-amber-300" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold leading-tight truncate">
+                    ยังไม่ได้ผูกสิทธิ์ Owner Admin
+                  </p>
+                  <p className="text-[11px] text-violet-100 leading-tight truncate mt-0.5">
+                    กดปุ่มเพื่อตั้งบัญชีนี้เป็นเจ้าของระบบ
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleClaimInitialOwner()}
+                disabled={busyKey === 'claim-owner'}
+                className="shrink-0 h-9 px-3.5 rounded-xl bg-white text-violet-700 hover:bg-violet-50 text-xs font-semibold shadow-xs active:scale-95 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {busyKey === 'claim-owner' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>เคลมสิทธิ์</span>
+              </button>
+            </div>
+          )}
+
+          {/* =====================================================================
+              TAB 1: หน้าหลัก (/admin) — Compact 3-Column KPI Strip + Action Needed Inbox
+          ===================================================================== */}
+          {activeTab === 'home' && (
+            <div className="space-y-3.5">
+              {/* Top 3 KPI Summary Cards (3 columns even on mobile so 70%+ viewport shows action controls) */}
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+                {/* KPI 1: ยอดขายวันนี้ */}
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 admin-card-shadow flex flex-col justify-between gap-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] sm:text-xs font-medium text-slate-500 whitespace-nowrap">
+                      ยอดขาย
+                    </span>
+                    <span className="h-6 w-6 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                      <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    </span>
+                  </div>
+                  <p className="text-lg sm:text-2xl font-bold text-slate-900 tabular-nums tracking-tight truncate">
+                    ฿{stats.salesTodayThb.toLocaleString()}
+                  </p>
+                  <p className="text-[10.5px] sm:text-xs text-slate-500 whitespace-nowrap">
+                    รอตรวจ{' '}
+                    <span className="font-semibold text-amber-600 tabular-nums">
+                      {pendingSlips.length} สลิป
+                    </span>
+                  </p>
+                </div>
+
+                {/* KPI 2: Founder Pass Seats Progress */}
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 admin-card-shadow flex flex-col justify-between gap-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] sm:text-xs font-medium text-slate-500 whitespace-nowrap">
+                      Founder
+                    </span>
+                    <span className="h-6 w-6 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                      <Crown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    </span>
+                  </div>
+                  <p className="text-lg sm:text-2xl font-bold text-slate-900 tabular-nums tracking-tight truncate">
+                    {stats.founderSeatsClaimed}/{stats.founderMaxSeats}
+                  </p>
+                  <div className="space-y-1">
+                    <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 transition-all"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round(
+                              (stats.founderSeatsClaimed / Math.max(1, stats.founderMaxSeats)) * 100
+                            )
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="text-[10.5px] sm:text-xs font-medium text-violet-600 tabular-nums whitespace-nowrap">
+                      เหลือ {Math.max(0, stats.founderMaxSeats - stats.founderSeatsClaimed)} ที่นั่ง
+                    </p>
+                  </div>
+                </div>
+
+                {/* KPI 3: คิวโพสต์มีปัญหา */}
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-3 sm:p-4 admin-card-shadow flex flex-col justify-between gap-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] sm:text-xs font-medium text-slate-500 whitespace-nowrap">
+                      คิวปัญหา
+                    </span>
+                    <span
+                      className={`h-6 w-6 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 ${
+                        failedJobs.length > 0
+                          ? 'bg-rose-50 text-rose-600'
+                          : 'bg-emerald-50 text-emerald-600'
+                      }`}
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    </span>
+                  </div>
+                  <p className="text-lg sm:text-2xl font-bold text-slate-900 tabular-nums tracking-tight truncate">
+                    {failedJobs.length} รายการ
+                  </p>
+                  <p className="text-[10.5px] sm:text-xs text-slate-500 whitespace-nowrap">
+                    รวม{' '}
+                    <span className="font-semibold text-slate-800 tabular-nums">
+                      {(data?.postJobs ?? []).length} โพสต์
+                    </span>
+                  </p>
+                </div>
+              </div>
 
           {/* Action Needed Inbox 1: สลิปโอนเงินรอตรวจสอบ (Pending PromptPay Slips) */}
           <section className="bg-white rounded-2xl border border-slate-200/80 admin-card-shadow overflow-hidden">
@@ -2006,35 +2113,80 @@ export function OwnerAdminConsoleView({
           TAB 4: ตั้งค่าระบบ (/admin/settings) — Feature Flags, Secrets Vault & Audit Logs
       ===================================================================== */}
       {activeTab === 'settings' && (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          {/* Admin Account Info Bar (Moved out of the 56px Top Header) */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 px-4 py-3 admin-card-shadow flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="h-9 w-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                <ShieldCheck strokeWidth={1.8} className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 truncate">{adminEmail}</p>
+                <p className="text-[11px] text-slate-500 truncate">
+                  บัญชีผู้ดูแลระบบสูงสุด (Owner Admin)
+                </p>
+              </div>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
+              สิทธิ์เต็มระบบ
+            </span>
+          </div>
+
           {/* Section A & B: Auto-Save Feature Flags & Platform Toggles */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {/* Section A: Feature Flags */}
-            <section className="bg-white rounded-2xl border border-slate-200/80 p-5 admin-card-shadow space-y-3.5">
+            <section className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 admin-card-shadow space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Zap className="h-4 w-4 text-indigo-600" />
-                  ฟีเจอร์หลักของระบบ (Auto-Save)
+                  <Zap className="h-4 w-4 text-violet-600" />
+                  ฟีเจอร์หลักของระบบ
                 </h2>
-                <span className="text-[11px] text-slate-400">มีผลทันที</span>
+                <span className="text-[11px] font-medium text-violet-600 bg-violet-50 px-2 py-0.5 rounded-md">
+                  บันทึกอัตโนมัติ
+                </span>
               </div>
               <div className="divide-y divide-slate-100">
                 {(
                   [
-                    { key: 'enable_signup', label: 'เปิดรับสมัครสมาชิกใหม่ (Enable Signup)' },
-                    { key: 'enable_founder_pass', label: 'เปิดขายแพ็กเกจ Founder Pass ตลอดชีพ' },
-                    { key: 'enable_ai_caption', label: 'เปิดระบบช่วยเขียนแคปชันด้วย AI' },
-                    { key: 'enable_auto_schedule', label: 'เปิดระบบตั้งเวลาโพสต์ล่วงหน้าอัตโนมัติ' },
+                    {
+                      key: 'enable_signup',
+                      label: 'เปิดรับสมัครสมาชิกใหม่',
+                      description: 'อนุญาตให้ร้านค้าใหม่ลงทะเบียนและเริ่มทดลองใช้งานระบบ',
+                    },
+                    {
+                      key: 'enable_founder_pass',
+                      label: 'เปิดขาย Founder Pass ตลอดชีพ',
+                      description: 'เปิดรับจองสิทธิ์ตลอดชีพ 50 ร้านแรกในหน้าแพ็กเกจ',
+                    },
+                    {
+                      key: 'enable_ai_caption',
+                      label: 'เปิดระบบช่วยเขียนแคปชันด้วย AI',
+                      description: 'ใช้งาน Gemini AI ช่วยเขียนแคปชันแยกตามแพลตฟอร์ม',
+                    },
+                    {
+                      key: 'enable_auto_schedule',
+                      label: 'เปิดระบบตั้งเวลาโพสต์ล่วงหน้า',
+                      description: 'ส่งโพสต์เข้าคิวอัตโนมัติตามวันและเวลาที่ร้านค้ากำหนด',
+                    },
                   ] as const
                 ).map((item) => {
                   const checked = Boolean(featureFlags[item.key]);
                   return (
-                    <div key={item.key} className="py-2.5 flex items-center justify-between gap-3">
-                      <span className="text-xs font-medium text-slate-800">{item.label}</span>
+                    <div
+                      key={item.key}
+                      className="py-3 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-slate-800">{item.label}</p>
+                        <p className="text-xs text-slate-500 mt-0.5 leading-snug">
+                          {item.description}
+                        </p>
+                      </div>
                       <button
                         type="button"
                         role="switch"
                         aria-checked={checked}
+                        aria-label={item.label}
                         onClick={() =>
                           void handleUpdateSystemSetting(
                             'feature_flags',
@@ -2042,8 +2194,8 @@ export function OwnerAdminConsoleView({
                             item.label
                           )
                         }
-                        className={`h-6 w-11 rounded-full transition-colors p-0.5 cursor-pointer ${
-                          checked ? 'bg-indigo-600' : 'bg-slate-300'
+                        className={`h-6 w-11 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer active:scale-95 ${
+                          checked ? 'bg-violet-600' : 'bg-slate-300'
                         }`}
                       >
                         <span
@@ -2059,31 +2211,58 @@ export function OwnerAdminConsoleView({
             </section>
 
             {/* Section B: Platform Toggles */}
-            <section className="bg-white rounded-2xl border border-slate-200/80 p-5 admin-card-shadow space-y-3.5">
+            <section className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 admin-card-shadow space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Activity className="h-4 w-4 text-emerald-600" />
-                  เปิด/ปิดช่องทางโซเชียล (Platform Toggles)
+                  เปิด/ปิดช่องทางโซเชียล
                 </h2>
-                <span className="text-[11px] text-slate-400">Auto-Save</span>
+                <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                  บันทึกอัตโนมัติ
+                </span>
               </div>
               <div className="divide-y divide-slate-100">
                 {(
                   [
-                    { key: 'facebook', label: 'Facebook Page Publishing & Ads' },
-                    { key: 'instagram', label: 'Instagram Business Publishing' },
-                    { key: 'line_oa', label: 'LINE Official Account Broadcast' },
-                    { key: 'tiktok', label: 'TikTok Social Commerce Integration' },
+                    {
+                      key: 'facebook',
+                      label: 'เชื่อมต่อและโพสต์ Facebook Page',
+                      description: 'รองรับการเผยแพร่โพสต์และยิงแอดโฆษณาผ่าน Meta Graph API',
+                    },
+                    {
+                      key: 'instagram',
+                      label: 'เชื่อมต่อและโพสต์ Instagram Business',
+                      description: 'เผยแพร่รูปภาพและวิดีโอไปยังบัญชี Instagram ของร้านค้า',
+                    },
+                    {
+                      key: 'line_oa',
+                      label: 'บรอดแคสต์ LINE Official Account',
+                      description: 'ส่งข้อความและรูปภาพหาผู้ติดตามผ่าน LINE Messaging API',
+                    },
+                    {
+                      key: 'tiktok',
+                      label: 'เชื่อมต่อ TikTok Social Commerce',
+                      description: 'ซิงก์คอนเทนต์และวิดีโอสั้นเข้ากับช่องทาง TikTok',
+                    },
                   ] as const
                 ).map((item) => {
                   const checked = Boolean(platformToggles[item.key]);
                   return (
-                    <div key={item.key} className="py-2.5 flex items-center justify-between gap-3">
-                      <span className="text-xs font-medium text-slate-800">{item.label}</span>
+                    <div
+                      key={item.key}
+                      className="py-3 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-slate-800">{item.label}</p>
+                        <p className="text-xs text-slate-500 mt-0.5 leading-snug">
+                          {item.description}
+                        </p>
+                      </div>
                       <button
                         type="button"
                         role="switch"
                         aria-checked={checked}
+                        aria-label={item.label}
                         onClick={() =>
                           void handleUpdateSystemSetting(
                             'platform_toggles',
@@ -2091,7 +2270,7 @@ export function OwnerAdminConsoleView({
                             item.label
                           )
                         }
-                        className={`h-6 w-11 rounded-full transition-colors p-0.5 cursor-pointer ${
+                        className={`h-6 w-11 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer active:scale-95 ${
                           checked ? 'bg-emerald-600' : 'bg-slate-300'
                         }`}
                       >
@@ -3674,6 +3853,61 @@ export function OwnerAdminConsoleView({
           </div>
         </div>
       )}
+        </main>
+
+        {/* =====================================================================
+            DEDICATED 4-TAB ADMIN BOTTOM NAV (ZERO TEXT TRUNCATION)
+        ===================================================================== */}
+        <nav
+          aria-label="แท็บศูนย์ควบคุมเจ้าของระบบ"
+          data-testid="admin-bottom-nav"
+          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200/80 pb-[env(safe-area-inset-bottom)] lg:hidden"
+        >
+          <div role="tablist" className="grid grid-cols-4 h-16 px-1.5">
+            {adminNavItems.map((item) => {
+              const Icon = item.icon;
+              const isSelected = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelectTab(item.key)}
+                  className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] active:scale-[0.96] transition-all cursor-pointer ${
+                    isSelected
+                      ? 'text-violet-700 font-semibold'
+                      : 'text-slate-500 hover:text-slate-800 font-medium'
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="adminBottomNavIndicator"
+                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                      className="absolute top-0 inset-x-6 h-[2.5px] rounded-full bg-violet-600"
+                    />
+                  )}
+                  <span
+                    className={`relative h-7 w-11 rounded-xl flex items-center justify-center transition-colors ${
+                      isSelected ? 'bg-violet-50 text-violet-600' : 'text-slate-500'
+                    }`}
+                  >
+                    <Icon strokeWidth={isSelected ? 2 : 1.75} className="h-[19px] w-[19px]" />
+                    {item.badge > 0 && (
+                      <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
+                        {item.badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[11px] leading-none whitespace-nowrap">
+                    {item.mobileLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
     </div>
   );
 }
