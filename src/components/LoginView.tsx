@@ -1,16 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { ConfirmationResult, PhoneMultiFactorInfo } from 'firebase/auth';
+import type { PhoneMultiFactorInfo } from 'firebase/auth';
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   KeyRound,
   Loader2,
-  Mail,
-  Phone,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -23,10 +19,7 @@ import { Input } from './ui/input';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { mapFirebaseAuthErrorToThai } from '../lib/firebase';
 
-type AuthTab = 'email' | 'phone';
 type EmailMode = 'signin' | 'signup';
-
-const RECAPTCHA_CONTAINER_ID = 'postdiao-phone-recaptcha';
 
 export function LoginView() {
   const {
@@ -45,13 +38,8 @@ export function LoginView() {
     signInWithEmail,
     signUpWithEmail,
     sendPasswordReset,
-    startPhoneSignIn,
-    confirmPhoneSignIn,
-    clearPhoneRecaptcha,
-    enterDemoMode,
   } = useWorkspace();
 
-  const [activeTab, setActiveTab] = useState<AuthTab>('email');
   const [emailMode, setEmailMode] = useState<EmailMode>('signin');
 
   // Email/Password state
@@ -59,17 +47,13 @@ export function LoginView() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // Phone Auth state
-  const [phoneInput, setPhoneInput] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [mfaFactorUid, setMfaFactorUid] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [mfaVerificationId, setMfaVerificationId] = useState<string | null>(null);
 
   // Shared UI state
   const [busyAction, setBusyAction] = useState<
-    'google' | 'google-redirect' | 'email' | 'reset' | 'phone-send' | 'phone-verify' | 'mfa-send' | 'mfa-verify' | null
+    'google' | 'google-redirect' | 'email' | 'reset' | 'mfa-send' | 'mfa-verify' | null
   >(null);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -78,19 +62,6 @@ export function LoginView() {
 
   const isBusy = busyAction !== null;
   const activeError = error || authError;
-
-  useEffect(() => {
-    return () => {
-      clearPhoneRecaptcha();
-    };
-  }, [clearPhoneRecaptcha]);
-
-  function handleSwitchTab(nextTab: AuthTab) {
-    setActiveTab(nextTab);
-    setError(null);
-    clearAuthError();
-    setInfoMessage(null);
-  }
 
   async function handleGoogleLogin() {
     setError(null);
@@ -216,61 +187,6 @@ export function LoginView() {
     }
   }
 
-  async function handleSendOtp(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setInfoMessage(null);
-
-    if (!phoneInput.trim()) {
-      setError('กรุณากรอกเบอร์โทรศัพท์ (เช่น 0812345678 หรือ +66812345678)');
-      return;
-    }
-
-    setBusyAction('phone-send');
-    try {
-      const result = await startPhoneSignIn(phoneInput, RECAPTCHA_CONTAINER_ID);
-      setConfirmationResult(result);
-      setOtpCode('');
-      setInfoMessage('ส่งรหัส OTP ไปยังเบอร์โทรศัพท์ของคุณแล้ว กรุณากรอกรหัส 6 หลัก');
-    } catch (err) {
-      setError(mapFirebaseAuthErrorToThai(err));
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
-  async function handleVerifyOtp(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setInfoMessage(null);
-
-    if (!confirmationResult) {
-      setError('กรุณากดส่งรหัส OTP ก่อนยืนยัน');
-      return;
-    }
-    if (otpCode.trim().length < 6) {
-      setError('กรุณากรอกรหัส OTP 6 หลักให้ครบถ้วน');
-      return;
-    }
-
-    setBusyAction('phone-verify');
-    try {
-      await confirmPhoneSignIn(confirmationResult, otpCode.trim());
-    } catch (err) {
-      setError(mapFirebaseAuthErrorToThai(err));
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
-  function handleResetPhoneFlow() {
-    clearPhoneRecaptcha();
-    setConfirmationResult(null);
-    setOtpCode('');
-    setError(null);
-    setInfoMessage(null);
-  }
-
   return (
     <div className="min-h-dvh bg-[#F5F5F7] stripe-auth-aura flex flex-col items-center justify-center px-4 py-10 overflow-x-hidden">
       <Card className="w-full max-w-md p-6 sm:p-8 space-y-6">
@@ -285,44 +201,6 @@ export function LoginView() {
               จัดการ Facebook, Instagram, LINE OA และโฆษณาในหน้าจอเดียวแบบเรียลไทม์
             </p>
           </div>
-        </div>
-
-        {/* Auth Method Segmented Tabs */}
-        <div
-          role="tablist"
-          aria-label="เลือกวิธีเข้าสู่ระบบ"
-          className="grid grid-cols-2 gap-1 rounded-lg bg-[#EFF1F4] p-1 border border-[#E3E8EE]/70"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'email'}
-            onClick={() => handleSwitchTab('email')}
-            disabled={isBusy}
-            className={`min-h-[40px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 ${
-              activeTab === 'email'
-                ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                : 'text-[#697386] hover:text-[#0A2540]'
-            }`}
-          >
-            <Mail strokeWidth={1.75} className="h-3.5 w-3.5" />
-            อีเมล / รหัสผ่าน
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'phone'}
-            onClick={() => handleSwitchTab('phone')}
-            disabled={isBusy}
-            className={`min-h-[40px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 ${
-              activeTab === 'phone'
-                ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                : 'text-[#697386] hover:text-[#0A2540]'
-            }`}
-          >
-            <Phone strokeWidth={1.75} className="h-3.5 w-3.5" />
-            เบอร์โทรศัพท์ (OTP)
-          </button>
         </div>
 
         {mfaHints.length > 0 && (
@@ -460,7 +338,6 @@ export function LoginView() {
         )}
 
         {/* Email / Password Panel */}
-        {activeTab === 'email' ? (
           <form onSubmit={handleEmailSubmit} className="space-y-3.5">
             {emailMode === 'signup' && (
               <div className="space-y-1.5">
@@ -569,89 +446,8 @@ export function LoginView() {
               )}
             </div>
           </form>
-        ) : (
-          /* Phone Authentication Panel */
-          <div className="space-y-3.5">
-            {!confirmationResult ? (
-              <form onSubmit={handleSendOtp} className="space-y-3.5">
-                <div className="space-y-1.5">
-                  <label htmlFor="auth-phone" className="block text-xs font-medium text-[#425466]">
-                    เบอร์โทรศัพท์มือถือ
-                  </label>
-                  <Input
-                    id="auth-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    required
-                    value={phoneInput}
-                    onChange={(e) => setPhoneInput(e.target.value)}
-                    placeholder="081-234-5678 หรือ +66812345678"
-                    disabled={isBusy}
-                    className="tabular-nums"
-                  />
-                  <p className="text-[11px] text-[#697386]">
-                    ระบบจะแปลงเบอร์มือถือไทย (ขึ้นต้นด้วย 0) เป็น +66 ให้อัตโนมัติ
-                  </p>
-                </div>
 
-                <Button type="submit" disabled={isBusy} className="w-full min-h-[46px] font-semibold">
-                  {busyAction === 'phone-send' ? (
-                    <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Phone strokeWidth={1.75} className="h-4 w-4" />
-                  )}
-                  ส่งรหัส OTP ทาง SMS
-                </Button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtp} className="space-y-3.5">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="auth-otp" className="block text-xs font-medium text-[#425466]">
-                      รหัส OTP 6 หลัก
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleResetPhoneFlow}
-                      disabled={isBusy}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#635BFF] hover:text-[#5248E5] cursor-pointer"
-                    >
-                      <ArrowLeft strokeWidth={1.75} className="h-3.5 w-3.5" />
-                      เปลี่ยนเบอร์โทร
-                    </button>
-                  </div>
-                  <Input
-                    id="auth-otp"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="123456"
-                    disabled={isBusy}
-                    className="text-center text-base tracking-[0.35em] font-semibold tabular-nums"
-                  />
-                </div>
-
-                <Button type="submit" disabled={isBusy} className="w-full min-h-[46px] font-semibold">
-                  {busyAction === 'phone-verify' ? (
-                    <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <ShieldCheck strokeWidth={1.75} className="h-4 w-4" />
-                  )}
-                  ยืนยันรหัส OTP และเข้าสู่ระบบ
-                </Button>
-              </form>
-            )}
-          </div>
-        )}
-
-        {/* Invisible reCAPTCHA mount point for Firebase Phone Authentication */}
-        <div id={RECAPTCHA_CONTAINER_ID} />
-
-        {/* Google Sign-In & Demo Mode */}
+        {/* Google Sign-In */}
         <div className="space-y-3">
           <div className="relative py-1">
             <div className="absolute inset-0 flex items-center" aria-hidden="true">
@@ -694,23 +490,6 @@ export function LoginView() {
             เข้าสู่ระบบด้วยบัญชี Google
           </Button>
 
-          <button
-            type="button"
-            onClick={enterDemoMode}
-            disabled={isBusy}
-            className="w-full min-h-[52px] flex items-center justify-between px-4 py-3 rounded-lg border border-[#E3E8EE] bg-[#EFF1F4]/70 hover:bg-[#EFF1F4] hover:border-[#CBD5E1] active:scale-[0.985] transition-all cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
-          >
-            <span className="w-4 shrink-0" aria-hidden="true" />
-            <span className="flex flex-col items-center leading-snug text-center">
-              <span className="text-sm font-medium text-[#0A2540]">
-                เข้าสู่พื้นที่ทำงานสาธิต
-              </span>
-              <span className="text-[11px] font-normal text-[#697386] mt-0.5">
-                (Demo Workspace)
-              </span>
-            </span>
-            <ArrowRight strokeWidth={1.75} className="w-4 h-4 text-[#697386] shrink-0" />
-          </button>
         </div>
 
         {/* Calm Value Strip */}
