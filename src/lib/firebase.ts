@@ -138,10 +138,27 @@ export function mapFirebaseAuthErrorToThai(err: unknown): string {
   if (code === 'auth/operation-not-allowed') {
     return 'วิธีเข้าสู่ระบบนี้ยังไม่ได้เปิดใช้งานใน Firebase Authentication ของโปรเจกต์ postdiao';
   }
+  if (
+    code === 'auth/firebase-app-check-token-is-invalid' ||
+    code === 'auth/app-check-token-is-invalid' ||
+    code === 'auth/missing-app-check-token' ||
+    rawMessage.includes('app-check-token')
+  ) {
+    return `การยืนยัน Firebase App Check ไม่ผ่าน (${code || 'app-check'}) กรุณาตรวจสอบว่าโดเมนนี้ได้รับอนุญาตใน reCAPTCHA และเลือกประเภท v3/Enterprise ให้ตรงกับ Firebase Console`;
+  }
+  if (
+    code.startsWith('auth/requests-from-referer-') ||
+    code === 'auth/api-key-not-valid' ||
+    rawMessage.includes('requests-from-referer')
+  ) {
+    return `API Key ถูกจำกัดสิทธิ์โดเมน (HTTP Referrer) ใน Google Cloud Console (${code || 'api-key'})`;
+  }
   if (code === 'auth/internal-error' || rawMessage.includes('auth/internal-error')) {
     return 'ระบบ Firebase Authentication ปฏิเสธการเข้าสู่ระบบ (กรุณาตรวจสอบ App Check หรือ Authorized Domains ใน Firebase Console แล้วลองใหม่)';
   }
-  return 'ไม่สามารถเข้าสู่ระบบได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง';
+  return code
+    ? `ไม่สามารถเข้าสู่ระบบได้ในขณะนี้ (${code}) กรุณาลองใหม่อีกครั้ง`
+    : 'ไม่สามารถเข้าสู่ระบบได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง';
 }
 
 export enum OperationType {
