@@ -24,7 +24,10 @@ if (typeof window !== 'undefined' && recaptchaSiteKey) {
     ).FIREBASE_APPCHECK_DEBUG_TOKEN =
       import.meta.env.VITE_APPCHECK_DEBUG_TOKEN || true;
   }
-  const useEnterprise = import.meta.env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE === 'true';
+  const useEnterprise =
+    import.meta.env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE !== undefined
+      ? import.meta.env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE === 'true'
+      : Boolean(firebaseConfig.recaptchaEnterprise);
   try {
     initializeAppCheck(app, {
       provider: useEnterprise

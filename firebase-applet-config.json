@@ -7,5 +7,6 @@
   "storageBucket": "postdiao.firebasestorage.app",
   "messagingSenderId": "87949494202",
   "measurementId": "G-VW2F9D2DLL",
-  "recaptchaSiteKey": "6LelYzkuAAAAAIdOK52qcj78AbOekUYvEQKZ89IC"
+  "recaptchaSiteKey": "6LelYzkuAAAAAIdOK52qcj78AbOekUYvEQKZ89IC",
+  "recaptchaEnterprise": true
 }
