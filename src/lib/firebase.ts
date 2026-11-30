@@ -19,6 +19,7 @@ import {
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { AuthDiagnosticTracker, sanitizeErrorCode } from './auth/diagnostics';
+import { initializeAuthWithFallback } from './auth/auth-initialization';
 
 export { mapFirebaseAuthErrorToThai, normalizePhoneNumberToE164 } from './auth/errors';
 
@@ -120,30 +121,24 @@ export const authDiagnostics = new AuthDiagnosticTracker({
 });
 
 function initSingleAuth(): Auth {
-  try {
-    const instance = initializeAuth(app, {
-      persistence: [
-        indexedDBLocalPersistence,
-        browserLocalPersistence,
-        browserSessionPersistence,
-      ],
-      popupRedirectResolver: browserPopupRedirectResolver,
-    });
-    authDiagnostics.record('AUTH_PERSISTENCE_SET', {
-      authenticated: false,
-      emailVerified: null,
-    });
-    return instance;
-  } catch (err) {
-    const errorCode =
-      typeof err === 'object' && err !== null && 'code' in err
-        ? (err as { code?: unknown }).code
-        : null;
-    if (errorCode === 'auth/already-initialized') {
-      return getAuth(app);
-    }
-    throw err;
-  }
+  return initializeAuthWithFallback(
+    () => {
+      const instance = initializeAuth(app, {
+        persistence: [
+          indexedDBLocalPersistence,
+          browserLocalPersistence,
+          browserSessionPersistence,
+        ],
+        popupRedirectResolver: browserPopupRedirectResolver,
+      });
+      authDiagnostics.record('AUTH_PERSISTENCE_SET', {
+        authenticated: false,
+        emailVerified: null,
+      });
+      return instance;
+    },
+    () => getAuth(app)
+  );
 }
 
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);

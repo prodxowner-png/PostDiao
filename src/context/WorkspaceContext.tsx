@@ -61,6 +61,7 @@ import {
   type AuthFailureSnapshot,
   type PrivacySafeDiagnosticReport,
 } from '../lib/auth/diagnostics';
+import { observeRedirectResult } from '../lib/auth/redirect-lifecycle';
 import { createSeedBundle } from '../lib/seed';
 import { parseApiJsonResponse } from '../lib/http';
 import type {
@@ -417,28 +418,24 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       initialIdTokenSeen = true;
     });
 
-    // A timeout releases the UI, but does not settle/cancel Firebase's underlying promise.
-    // Ignore any late result after timeout so it cannot race with a subsequent login attempt.
-    const REDIRECT_TIMEOUT_MS = 12000;
-    let redirectTimedOut = false;
-    const redirectTimer = setTimeout(() => {
-      if (cancelled || redirectSettled) return;
-      redirectTimedOut = true;
-      redirectSettled = true;
-      if (redirectStatus.pending) {
-        authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
-          authenticated: Boolean(listenerUser ?? auth.currentUser),
-          emailVerified: (listenerUser ?? auth.currentUser)?.emailVerified ?? null,
-          errorCode: 'auth/redirect-timeout',
-        });
-        setAuthError(mapFirebaseAuthErrorToThai({ code: 'auth/redirect-timeout' }));
-      }
-      finalizeIfReady();
-    }, REDIRECT_TIMEOUT_MS);
-
-    getRedirectResult(auth)
-      .then((credential) => {
-        if (cancelled || redirectTimedOut) return;
+    // Firebase's redirect promise cannot be cancelled. The lifecycle observer owns the
+    // timeout and ignores any late settlement after timeout or effect cleanup.
+    const stopObservingRedirect = observeRedirectResult(getRedirectResult(auth), {
+      timeoutMs: 12000,
+      isCancelled: () => cancelled,
+      onTimeout: () => {
+        redirectSettled = true;
+        if (redirectStatus.pending) {
+          authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
+            authenticated: Boolean(listenerUser ?? auth.currentUser),
+            emailVerified: (listenerUser ?? auth.currentUser)?.emailVerified ?? null,
+            errorCode: 'auth/redirect-timeout',
+          });
+          setAuthError(mapFirebaseAuthErrorToThai({ code: 'auth/redirect-timeout' }));
+        }
+        finalizeIfReady();
+      },
+      onResult: (credential) => {
         if (credential?.user) {
           redirectUser = credential.user;
           authDiagnostics.clearRedirectPending();
@@ -462,9 +459,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             setAuthError(mapFirebaseAuthErrorToThai({ code: emptyCode }));
           }
         }
-      })
-      .catch((err: unknown) => {
-        if (cancelled || redirectTimedOut) return;
+      },
+      onError: (err) => {
         const safeCode = sanitizeErrorCode(err) ?? 'unknown';
         // Only surface timeout as an error if a redirect was actually pending; on a normal cold visit
         // with blocked reCAPTCHA, allow LoginView to render cleanly instead of hanging.
@@ -494,17 +490,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             }
           });
         }
-      })
-      .finally(() => {
-        clearTimeout(redirectTimer);
-        if (cancelled || redirectTimedOut) return;
+      },
+      onSettled: () => {
         redirectSettled = true;
         finalizeIfReady();
-      });
+      },
+    });
 
     return () => {
       cancelled = true;
-      clearTimeout(redirectTimer);
+      stopObservingRedirect();
       unsubAuth();
       unsubToken();
     };

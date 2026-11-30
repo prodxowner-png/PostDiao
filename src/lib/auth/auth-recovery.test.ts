@@ -286,22 +286,3 @@ test('7. Firebase config and Hosting headers enforce same-origin authDomain and 
     'Hashed Vite /assets/** must keep immutable caching'
   );
 });
-
-
-test('8. Redirect timeout is independent from Firebase promise settlement and ignores late results', () => {
-  const source = fs.readFileSync(
-    path.join(process.cwd(), 'src/context/WorkspaceContext.tsx'),
-    'utf8'
-  );
-  assert.match(source, /let redirectTimedOut = false/);
-  assert.match(source, /if \(cancelled \|\| redirectTimedOut\) return;/);
-  assert.match(source, /redirectTimedOut = true;[\s\S]*?redirectSettled = true;[\s\S]*?finalizeIfReady\(\);/);
-  assert.doesNotMatch(source, /Promise\.race\(\[\s*getRedirectResult\(auth\)/);
-  assert.match(source, /\.finally\(\(\) => \{[\s\S]*?clearTimeout\(redirectTimer\)/);
-});
-
-test('9. Firebase Auth initialization only falls back for an already-initialized instance', () => {
-  const source = fs.readFileSync(path.join(process.cwd(), 'src/lib/firebase.ts'), 'utf8');
-  assert.match(source, /errorCode === 'auth\/already-initialized'/);
-  assert.match(source, /if \(errorCode === 'auth\/already-initialized'\) \{\s*return getAuth\(app\);\s*\}\s*throw err;/);
-});
