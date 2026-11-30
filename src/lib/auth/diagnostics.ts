@@ -2,11 +2,20 @@ export type AuthLifecycleStage =
   | 'AUTH_BUTTON_CLICKED'
   | 'AUTH_PERSISTENCE_SET'
   | 'AUTH_REDIRECT_STARTED'
+  | 'AUTH_REDIRECT_FAILED'
   | 'AUTH_POPUP_STARTED'
+  | 'AUTH_POPUP_FAILED'
   | 'GOOGLE_CALLBACK_RETURNED'
   | 'GET_REDIRECT_RESULT_COMPLETED'
   | 'GET_REDIRECT_RESULT_EMPTY'
   | 'GET_REDIRECT_RESULT_FAILED'
+  | 'MFA_CHALLENGE_RECEIVED'
+  | 'MFA_RESOLVER_CREATED'
+  | 'MFA_RESOLVER_FAILED'
+  | 'MFA_UNSUPPORTED_FACTOR'
+  | 'MFA_VERIFY_SUCCEEDED'
+  | 'MFA_VERIFY_FAILED'
+  | 'APP_CHECK_PREFLIGHT'
   | 'AUTH_STATE_CHANGED'
   | 'AUTH_USER_CONFIRMED'
   | 'AUTH_USER_LOST'
@@ -18,6 +27,56 @@ export type AuthLifecycleStage =
   | 'WORKSPACE_BOOTSTRAP_FAILED'
   | 'WORKSPACE_BOOTSTRAP_COMPLETED'
   | 'APPLICATION_READY';
+
+export type AuthOperationName =
+  | 'initAuth'
+  | 'signInWithPopup'
+  | 'signInWithRedirect'
+  | 'getRedirectResult'
+  | 'signInWithEmailAndPassword'
+  | 'getMultiFactorResolver'
+  | 'verifyPhoneMfa'
+  | 'resolveMfaSignIn'
+  | 'onAuthStateChanged'
+  | 'onIdTokenChanged'
+  | 'signOut'
+  | 'preflightAppCheck';
+
+export type AuthPersistenceMode =
+  | 'indexeddb-local-session-chain'
+  | 'getAuth-fallback'
+  | 'unknown';
+
+export type SafeMfaFactorId = 'totp' | 'phone' | 'unknown';
+
+export interface MfaDiagnosticSnapshot {
+  resolverAvailable: boolean;
+  hintCount: number;
+  factorIds: SafeMfaFactorId[];
+}
+
+export interface AuthCurrentUserSnapshot {
+  hasCurrentUser: boolean;
+  emailVerified: boolean | null;
+  isAnonymous: boolean | null;
+  providerIds: string[];
+}
+
+export interface RedirectPendingSnapshot {
+  pending: boolean;
+  sessionStorageLost: boolean;
+}
+
+export interface AppCheckPreflightSnapshot {
+  ok: boolean;
+  errorCode: string | null;
+}
+
+export interface AuthInstanceConsistencySnapshot {
+  authInstanceId: string;
+  initCount: number;
+  duplicateDetected: boolean;
+}
 
 export type PlatformClassification =
   | 'android-chrome'
@@ -41,20 +100,32 @@ export interface AuthDiagnosticEvent {
   projectId: string;
   authenticated: boolean;
   emailVerified: boolean | null;
+  operation?: AuthOperationName;
+  persistenceMode?: AuthPersistenceMode;
+  authInstanceId?: string;
+  currentUserState?: AuthCurrentUserSnapshot;
+  mfa?: MfaDiagnosticSnapshot;
+  redirectPending?: RedirectPendingSnapshot;
+  appCheckPreflight?: AppCheckPreflightSnapshot;
 }
 
 export interface AuthFailureSnapshot {
   stage: AuthLifecycleStage;
   errorCode: string;
   timestamp: string;
+  operation?: AuthOperationName;
 }
 
 export interface PrivacySafeDiagnosticReport {
-  schemaVersion: '1.0';
+  schemaVersion: '1.1';
   projectId: string;
   authDomain: string;
   platform: PlatformClassification;
   appCheckConfigured: boolean;
+  authInstanceId: string;
+  authInstanceConsistency: AuthInstanceConsistencySnapshot;
+  persistenceMode: AuthPersistenceMode;
+  redirectPending: RedirectPendingSnapshot;
   lastFailure: AuthFailureSnapshot | null;
   events: AuthDiagnosticEvent[];
 }
@@ -69,9 +140,26 @@ const MAX_EVENTS = 40;
 
 const SAFE_ERROR_CODE_PATTERN = /^[a-zA-Z0-9_./:-]{1,80}$/;
 
+const SAFE_PROVIDER_IDS = new Set([
+  'google.com',
+  'password',
+  'phone',
+  'apple.com',
+  'facebook.com',
+  'twitter.com',
+  'github.com',
+  'microsoft.com',
+  'firebase',
+]);
+
 const FAILURE_STAGES = new Set<AuthLifecycleStage>([
+  'AUTH_POPUP_FAILED',
+  'AUTH_REDIRECT_FAILED',
   'GET_REDIRECT_RESULT_FAILED',
   'GET_REDIRECT_RESULT_EMPTY',
+  'MFA_RESOLVER_FAILED',
+  'MFA_UNSUPPORTED_FACTOR',
+  'MFA_VERIFY_FAILED',
   'AUTH_USER_LOST',
   'WORKSPACE_BOOTSTRAP_FAILED',
 ]);
@@ -170,6 +258,72 @@ export function sanitizeErrorCode(err: unknown): string | null {
   return normalized;
 }
 
+/**
+ * Allowlist-only sanitizer for Firebase provider IDs. Never emits email, phone, or UID.
+ */
+export function sanitizeProviderIds(
+  providerData?: ReadonlyArray<{ providerId?: unknown }> | null
+): string[] {
+  if (!Array.isArray(providerData)) return [];
+  const seen = new Set<string>();
+  for (const item of providerData) {
+    const raw = typeof item?.providerId === 'string' ? item.providerId.trim().toLowerCase() : '';
+    if (!raw) continue;
+    seen.add(SAFE_PROVIDER_IDS.has(raw) ? raw : 'unknown');
+  }
+  return Array.from(seen);
+}
+
+/**
+ * Allowlist-only sanitizer for Firebase MultiFactorInfo hints.
+ * Never returns phoneNumber, uid, displayName, enrollmentTime, or MFA secrets.
+ */
+export function sanitizeMfaFactorIds(
+  hints?: ReadonlyArray<{ factorId?: unknown }> | null
+): SafeMfaFactorId[] {
+  if (!Array.isArray(hints)) return [];
+  return hints.map((hint) => {
+    const raw = typeof hint?.factorId === 'string' ? hint.factorId.trim().toLowerCase() : '';
+    if (raw === 'totp') return 'totp';
+    if (raw === 'phone') return 'phone';
+    return 'unknown';
+  });
+}
+
+/**
+ * Builds a strictly privacy-safe snapshot of Firebase Auth currentUser state.
+ */
+export function buildSafeCurrentUserSnapshot(
+  user?: {
+    emailVerified?: boolean;
+    isAnonymous?: boolean;
+    providerData?: ReadonlyArray<{ providerId?: unknown }>;
+  } | null
+): AuthCurrentUserSnapshot {
+  if (!user) {
+    return {
+      hasCurrentUser: false,
+      emailVerified: null,
+      isAnonymous: null,
+      providerIds: [],
+    };
+  }
+  return {
+    hasCurrentUser: true,
+    emailVerified: typeof user.emailVerified === 'boolean' ? user.emailVerified : null,
+    isAnonymous: typeof user.isAnonymous === 'boolean' ? user.isAnonymous : null,
+    providerIds: sanitizeProviderIds(user.providerData),
+  };
+}
+
+function generateNonSecretInstanceId(): string {
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+      : Math.random().toString(36).slice(2, 14);
+  return `auth_${rand}`;
+}
+
 function safeReadStorage(storage: Storage | null, key: string): string | null {
   if (!storage) return null;
   try {
@@ -229,20 +383,49 @@ export class AuthDiagnosticTracker {
   private readonly appCheckConfigured: boolean;
   private readonly platformOverride?: PlatformClassification;
   private readonly storageOverride?: DiagnosticStorageAdapter;
+  private authInstanceId: string;
+  private authInitCount: number;
+  private persistenceMode: AuthPersistenceMode;
 
   constructor(options: {
     projectId: string;
     authDomain: string;
     appCheckConfigured: boolean;
+    authInstanceId?: string;
+    authInitCount?: number;
+    persistenceMode?: AuthPersistenceMode;
     platform?: PlatformClassification;
     storage?: DiagnosticStorageAdapter;
   }) {
     this.projectId = options.projectId;
     this.authDomain = options.authDomain;
     this.appCheckConfigured = options.appCheckConfigured;
+    this.authInstanceId = options.authInstanceId ?? generateNonSecretInstanceId();
+    this.authInitCount = options.authInitCount ?? 1;
+    this.persistenceMode = options.persistenceMode ?? 'unknown';
     this.platformOverride = options.platform;
     this.storageOverride = options.storage;
     this.hydrate();
+  }
+
+  setAuthRuntimeInfo(info: {
+    authInstanceId?: string;
+    initCount?: number;
+    persistenceMode?: AuthPersistenceMode;
+  }): void {
+    if (info.authInstanceId) this.authInstanceId = info.authInstanceId;
+    if (typeof info.initCount === 'number' && info.initCount > 0) {
+      this.authInitCount = info.initCount;
+    }
+    if (info.persistenceMode) this.persistenceMode = info.persistenceMode;
+  }
+
+  getAuthInstanceConsistency(): AuthInstanceConsistencySnapshot {
+    return {
+      authInstanceId: this.authInstanceId,
+      initCount: this.authInitCount,
+      duplicateDetected: this.authInitCount > 1,
+    };
   }
 
   private getSession(): Storage | null {
@@ -291,6 +474,7 @@ export class AuthDiagnosticTracker {
             stage: parsed.stage,
             errorCode: sanitizeErrorCode(parsed.errorCode) ?? 'unknown',
             timestamp: parsed.timestamp,
+            ...(parsed.operation ? { operation: parsed.operation } : {}),
           };
         }
       } catch {
@@ -337,6 +521,12 @@ export class AuthDiagnosticTracker {
       errorCode?: string | null;
       authenticated?: boolean;
       emailVerified?: boolean | null;
+      operation?: AuthOperationName;
+      persistenceMode?: AuthPersistenceMode;
+      currentUserState?: AuthCurrentUserSnapshot;
+      mfa?: MfaDiagnosticSnapshot;
+      redirectPending?: RedirectPendingSnapshot;
+      appCheckPreflight?: AppCheckPreflightSnapshot;
     }
   ): AuthDiagnosticEvent {
     const safeCode =
@@ -356,20 +546,69 @@ export class AuthDiagnosticTracker {
       emailVerified: details?.emailVerified ?? null,
     };
 
+    if (details?.operation) {
+      event.operation = details.operation;
+    }
+    if (details?.persistenceMode) {
+      event.persistenceMode = details.persistenceMode;
+    }
+    if (this.authInstanceId) {
+      event.authInstanceId = this.authInstanceId;
+    }
+    if (details?.currentUserState) {
+      event.currentUserState = {
+        hasCurrentUser: Boolean(details.currentUserState.hasCurrentUser),
+        emailVerified: details.currentUserState.emailVerified ?? null,
+        isAnonymous: details.currentUserState.isAnonymous ?? null,
+        providerIds: details.currentUserState.providerIds.map((p) =>
+          SAFE_PROVIDER_IDS.has(p) ? p : 'unknown'
+        ),
+      };
+    }
+    if (details?.mfa) {
+      event.mfa = {
+        resolverAvailable: Boolean(details.mfa.resolverAvailable),
+        hintCount: Math.max(0, Math.floor(details.mfa.hintCount)),
+        factorIds: details.mfa.factorIds.map((f) =>
+          f === 'totp' || f === 'phone' ? f : 'unknown'
+        ),
+      };
+    }
+    if (details?.redirectPending) {
+      event.redirectPending = {
+        pending: Boolean(details.redirectPending.pending),
+        sessionStorageLost: Boolean(details.redirectPending.sessionStorageLost),
+      };
+    }
+    if (details?.appCheckPreflight) {
+      event.appCheckPreflight = {
+        ok: Boolean(details.appCheckPreflight.ok),
+        errorCode: sanitizeErrorCode(details.appCheckPreflight.errorCode),
+      };
+    }
+
     this.events = [...this.events.slice(-(MAX_EVENTS - 1)), event];
 
-    // Preserve causal failure state; never let neutral states overwrite an error
+    // Preserve causal failure state; never let neutral states overwrite an error.
+    // Normal MFA challenge prompt stages (MFA_CHALLENGE_RECEIVED / MFA_RESOLVER_CREATED)
+    // are expected multi-step sign-in transitions and must not be flagged as failures.
     if (
       stage === 'AUTH_USER_CONFIRMED' ||
       stage === 'WORKSPACE_BOOTSTRAP_COMPLETED' ||
-      stage === 'APPLICATION_READY'
+      stage === 'APPLICATION_READY' ||
+      stage === 'MFA_VERIFY_SUCCEEDED'
     ) {
       this.lastFailure = null;
-    } else if (safeCode || FAILURE_STAGES.has(stage)) {
+    } else if (
+      stage !== 'MFA_CHALLENGE_RECEIVED' &&
+      stage !== 'MFA_RESOLVER_CREATED' &&
+      (safeCode || FAILURE_STAGES.has(stage))
+    ) {
       this.lastFailure = {
         stage,
         errorCode: safeCode ?? stage.toLowerCase(),
         timestamp: event.timestamp,
+        ...(event.operation ? { operation: event.operation } : {}),
       };
     }
 
@@ -379,13 +618,23 @@ export class AuthDiagnosticTracker {
     if (typeof console !== 'undefined') {
       const logPayload = {
         stage: event.stage,
+        operation: event.operation ?? null,
         errorCode: event.errorCode,
         platform: event.platform,
         projectId: event.projectId,
         authenticated: event.authenticated,
         emailVerified: event.emailVerified,
+        ...(event.persistenceMode ? { persistenceMode: event.persistenceMode } : {}),
+        ...(event.mfa ? { mfa: event.mfa } : {}),
+        ...(event.redirectPending ? { redirectPending: event.redirectPending } : {}),
+        ...(event.appCheckPreflight ? { appCheckPreflight: event.appCheckPreflight } : {}),
       };
-      if (event.errorCode || FAILURE_STAGES.has(stage)) {
+      if (
+        (event.errorCode &&
+          stage !== 'MFA_CHALLENGE_RECEIVED' &&
+          stage !== 'MFA_RESOLVER_CREATED') ||
+        FAILURE_STAGES.has(stage)
+      ) {
         console.warn('[PostDiao Auth]', logPayload);
       } else {
         console.info('[PostDiao Auth]', logPayload);
@@ -411,10 +660,7 @@ export class AuthDiagnosticTracker {
    * Distinguishes between normal sessionStorage presence and sessionStorage loss
    * (detected via a short-lived localStorage timestamp marker).
    */
-  inspectRedirectPending(nowMs = Date.now()): {
-    pending: boolean;
-    sessionStorageLost: boolean;
-  } {
+  inspectRedirectPending(nowMs = Date.now()): RedirectPendingSnapshot {
     const inSession = safeReadStorage(this.getSession(), REDIRECT_SESSION_KEY) === '1';
     const localTsRaw = safeReadStorage(this.getLocal(), REDIRECT_LOCAL_TS_KEY);
     const localTs = localTsRaw ? Number(localTsRaw) : 0;
@@ -445,11 +691,15 @@ export class AuthDiagnosticTracker {
 
   buildReport(): PrivacySafeDiagnosticReport {
     return {
-      schemaVersion: '1.0',
+      schemaVersion: '1.1',
       projectId: this.projectId,
       authDomain: this.authDomain,
       platform: this.getPlatform(),
       appCheckConfigured: this.appCheckConfigured,
+      authInstanceId: this.authInstanceId,
+      authInstanceConsistency: this.getAuthInstanceConsistency(),
+      persistenceMode: this.persistenceMode,
+      redirectPending: this.inspectRedirectPending(),
       lastFailure: this.getLastFailure(),
       events: this.getEvents(),
     };

@@ -9,22 +9,30 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  browserLocalPersistence,
   createUserWithEmailAndPassword,
+  FactorId,
+  getMultiFactorResolver,
   getRedirectResult,
   onAuthStateChanged,
   onIdTokenChanged,
+  PhoneAuthProvider,
+  PhoneMultiFactorGenerator,
   RecaptchaVerifier,
   sendEmailVerification,
   sendPasswordResetEmail,
-  setPersistence,
   signInWithEmailAndPassword,
   signInWithPhoneNumber,
   signInWithPopup,
   signInWithRedirect,
   signOut,
+  TotpMultiFactorGenerator,
   updateProfile,
   type ConfirmationResult,
+  type MultiFactorError,
+  type MultiFactorInfo,
+  type MultiFactorResolver,
+  type PhoneMultiFactorInfo,
+  type TotpMultiFactorInfo,
   type User,
 } from 'firebase/auth';
 import {
@@ -54,11 +62,14 @@ import {
   preflightAppCheckToken,
 } from '../lib/firebase';
 import {
+  buildSafeCurrentUserSnapshot,
   classifyPlatform,
   isEmbeddedWebView,
   sanitizeErrorCode,
+  sanitizeMfaFactorIds,
   type AuthDiagnosticEvent,
   type AuthFailureSnapshot,
+  type AuthOperationName,
   type PrivacySafeDiagnosticReport,
 } from '../lib/auth/diagnostics';
 import { createSeedBundle } from '../lib/seed';
@@ -141,6 +152,16 @@ interface WorkspaceContextValue {
   lastAuthFailure: AuthFailureSnapshot | null;
   getDiagnosticReport: () => PrivacySafeDiagnosticReport;
   clearAuthError: () => void;
+  pendingMfaResolver: MultiFactorResolver | null;
+  pendingMfaHints: MultiFactorInfo[];
+  pendingMfaSource: 'popup' | 'redirect' | 'email' | null;
+  clearPendingMfa: () => void;
+  sendMfaPhoneVerification: (
+    hint: PhoneMultiFactorInfo,
+    recaptchaContainerId: string
+  ) => Promise<string>;
+  completeMfaPhoneSignIn: (verificationId: string, verificationCode: string) => Promise<void>;
+  completeMfaTotpSignIn: (hint: TotpMultiFactorInfo, verificationCode: string) => Promise<void>;
   user: User | null;
   isDemoMode: boolean;
   loadingData: boolean;
@@ -218,6 +239,10 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [pendingMfaResolver, setPendingMfaResolver] = useState<MultiFactorResolver | null>(null);
+  const [pendingMfaSource, setPendingMfaSource] = useState<'popup' | 'redirect' | 'email' | null>(
+    null
+  );
   const [authDiagnosticEvents, setAuthDiagnosticEvents] = useState<AuthDiagnosticEvent[]>(() =>
     authDiagnostics.getEvents()
   );
@@ -256,6 +281,114 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     type: 'success' | 'error' | 'info';
     text: string;
   } | null>(null);
+
+  const pendingMfaHints = useMemo<MultiFactorInfo[]>(
+    () => pendingMfaResolver?.hints ?? [],
+    [pendingMfaResolver]
+  );
+
+  const resetTenantState = useCallback(() => {
+    appReadyRecordedForUidRef.current = null;
+    setFirestoreError(null);
+    setWorkspace(null);
+    setSocialAccounts([]);
+    setAdAccounts([]);
+    setPosts([]);
+    setCampaigns([]);
+    setRules([]);
+    setAuditLogs([]);
+    setSubscription(null);
+    setPaymentSlips([]);
+    setIsOwnerAdmin(false);
+  }, []);
+
+  const clearPendingMfa = useCallback(() => {
+    setPendingMfaResolver(null);
+    setPendingMfaSource(null);
+  }, []);
+
+  const captureMfaFromError = useCallback(
+    (
+      err: unknown,
+      source: 'popup' | 'redirect' | 'email',
+      operation: AuthOperationName
+    ): boolean => {
+      const safeCode = sanitizeErrorCode(err);
+      if (safeCode !== 'auth/multi-factor-auth-required') {
+        return false;
+      }
+
+      authDiagnostics.record('MFA_CHALLENGE_RECEIVED', {
+        operation,
+        errorCode: safeCode,
+        authenticated: Boolean(auth.currentUser),
+        emailVerified: auth.currentUser?.emailVerified ?? null,
+        currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
+      });
+
+      try {
+        const resolver = getMultiFactorResolver(auth, err as MultiFactorError);
+        const factorIds = sanitizeMfaFactorIds(resolver.hints);
+        const hasSupportedFactor = resolver.hints.some(
+          (hint) => hint.factorId === FactorId.PHONE || hint.factorId === FactorId.TOTP
+        );
+
+        if (!hasSupportedFactor) {
+          setPendingMfaResolver(null);
+          setPendingMfaSource(null);
+          authDiagnostics.record('MFA_UNSUPPORTED_FACTOR', {
+            operation: 'getMultiFactorResolver',
+            errorCode: 'auth/mfa-unsupported-factor',
+            authenticated: false,
+            emailVerified: null,
+            mfa: {
+              resolverAvailable: true,
+              hintCount: resolver.hints.length,
+              factorIds,
+            },
+          });
+          setAuthError(mapFirebaseAuthErrorToThai({ code: 'auth/mfa-unsupported-factor' }));
+          return true;
+        }
+
+        setPendingMfaResolver(resolver);
+        setPendingMfaSource(source);
+        setAuthError(null);
+        authDiagnostics.clearFailure();
+        authDiagnostics.record('MFA_RESOLVER_CREATED', {
+          operation: 'getMultiFactorResolver',
+          authenticated: false,
+          emailVerified: null,
+          mfa: {
+            resolverAvailable: true,
+            hintCount: resolver.hints.length,
+            factorIds,
+          },
+        });
+        return true;
+      } catch (resolverErr) {
+        setPendingMfaResolver(null);
+        setPendingMfaSource(null);
+        const resolverCode = sanitizeErrorCode(resolverErr) ?? 'auth/internal-error';
+        authDiagnostics.record('MFA_RESOLVER_FAILED', {
+          operation: 'getMultiFactorResolver',
+          errorCode: resolverCode,
+          authenticated: false,
+          emailVerified: null,
+          mfa: {
+            resolverAvailable: false,
+            hintCount: 0,
+            factorIds: [],
+          },
+        });
+        setAuthError(
+          `ไม่สามารถเริ่มการยืนยัน MFA ได้ (${resolverCode}) กรุณารีเฟรชหน้าแล้วลองใหม่`
+        );
+        return true;
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     return authDiagnostics.subscribe(() => {
@@ -338,8 +471,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const redirectStatus = authDiagnostics.inspectRedirectPending();
     if (redirectStatus.pending) {
       authDiagnostics.record('GOOGLE_CALLBACK_RETURNED', {
+        operation: 'getRedirectResult',
         authenticated: Boolean(auth.currentUser),
         emailVerified: auth.currentUser?.emailVerified ?? null,
+        currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
+        redirectPending: redirectStatus,
         errorCode: redirectStatus.sessionStorageLost ? 'storage/session-storage-lost' : null,
       });
     }
@@ -351,6 +487,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       if (resolvedUser) {
         hadAuthenticatedUser = true;
         intentionalLogoutRef.current = false;
+        setPendingMfaResolver(null);
+        setPendingMfaSource(null);
         setIsDemoMode(false);
         setAuthError(null);
       }
@@ -363,24 +501,34 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         listenerUser = firebaseUser;
         authDiagnostics.record('AUTH_STATE_CHANGED', {
+          operation: 'onAuthStateChanged',
           authenticated: Boolean(firebaseUser),
           emailVerified: firebaseUser?.emailVerified ?? null,
+          currentUserState: buildSafeCurrentUserSnapshot(firebaseUser),
         });
 
         if (firebaseUser) {
           hadAuthenticatedUser = true;
           intentionalLogoutRef.current = false;
+          setPendingMfaResolver(null);
+          setPendingMfaSource(null);
           authDiagnostics.record('AUTH_USER_CONFIRMED', {
+            operation: 'onAuthStateChanged',
             authenticated: true,
             emailVerified: firebaseUser.emailVerified,
+            currentUserState: buildSafeCurrentUserSnapshot(firebaseUser),
           });
           setAuthError(null);
         } else if (hadAuthenticatedUser && !intentionalLogoutRef.current) {
           authDiagnostics.record('AUTH_USER_LOST', {
+            operation: 'onAuthStateChanged',
             authenticated: false,
             emailVerified: null,
+            currentUserState: buildSafeCurrentUserSnapshot(null),
             errorCode: 'auth/session-lost',
           });
+          // Wipe tenant/admin state immediately on involuntary session drop to protect multi-tenant isolation
+          resetTenantState();
         }
 
         authStateFired = true;
@@ -396,8 +544,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         const safeCode = sanitizeErrorCode(err) ?? 'auth/listener-error';
         authDiagnostics.record('AUTH_STATE_CHANGED', {
+          operation: 'onAuthStateChanged',
           authenticated: false,
           emailVerified: null,
+          currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
           errorCode: safeCode,
         });
         setAuthError(mapFirebaseAuthErrorToThai(err));
@@ -410,15 +560,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       if (cancelled || !firebaseUser) return;
       if (initialIdTokenSeen) {
         authDiagnostics.record('FIREBASE_ID_TOKEN_REFRESHED', {
+          operation: 'onIdTokenChanged',
           authenticated: true,
           emailVerified: firebaseUser.emailVerified,
+          currentUserState: buildSafeCurrentUserSnapshot(firebaseUser),
         });
       }
       initialIdTokenSeen = true;
     });
 
     // Bounded timeout prevents a stalled/blocked reCAPTCHA script from locking the app on loading forever
-    const REDIRECT_TIMEOUT_MS = 12000;
+    // while giving slow mobile networks enough margin relative to Firebase SDK's 30s API timeout.
+    const REDIRECT_TIMEOUT_MS = 25000;
     let redirectTimer: ReturnType<typeof setTimeout> | null = null;
     const redirectPromise = Promise.race([
       getRedirectResult(auth),
@@ -438,9 +591,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           redirectUser = credential.user;
           authDiagnostics.clearRedirectPending();
           authDiagnostics.record('GET_REDIRECT_RESULT_COMPLETED', {
+            operation: 'getRedirectResult',
             authenticated: true,
             emailVerified: credential.user.emailVerified,
+            currentUserState: buildSafeCurrentUserSnapshot(credential.user),
+            redirectPending: { pending: false, sessionStorageLost: false },
           });
+          setPendingMfaResolver(null);
+          setPendingMfaSource(null);
           setAuthError(null);
         } else if (redirectStatus.pending) {
           authDiagnostics.clearRedirectPending();
@@ -450,8 +608,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
               ? 'storage/session-storage-lost'
               : 'auth/redirect-returned-no-user';
             authDiagnostics.record('GET_REDIRECT_RESULT_EMPTY', {
+              operation: 'getRedirectResult',
               authenticated: false,
               emailVerified: null,
+              currentUserState: buildSafeCurrentUserSnapshot(null),
+              redirectPending: redirectStatus,
               errorCode: emptyCode,
             });
             setAuthError(mapFirebaseAuthErrorToThai({ code: emptyCode }));
@@ -467,9 +628,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           return;
         }
         authDiagnostics.clearRedirectPending();
+
+        // Capture Firebase MFA resolver immediately from one-shot getRedirectResult() rejection
+        if (captureMfaFromError(err, 'redirect', 'getRedirectResult')) {
+          return;
+        }
+
         authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
+          operation: 'getRedirectResult',
           authenticated: false,
           emailVerified: null,
+          currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
+          redirectPending: redirectStatus,
           errorCode: safeCode,
         });
         setAuthError(mapFirebaseAuthErrorToThai(err));
@@ -480,11 +650,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           safeCode === 'auth/redirect-timeout'
         ) {
           void preflightAppCheckToken(4000).then((check) => {
-            if (!cancelled && !check.ok && check.errorCode) {
-              authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
-                authenticated: false,
-                emailVerified: null,
-                errorCode: check.errorCode,
+            if (!cancelled) {
+              authDiagnostics.record('APP_CHECK_PREFLIGHT', {
+                operation: 'preflightAppCheck',
+                authenticated: Boolean(auth.currentUser),
+                emailVerified: auth.currentUser?.emailVerified ?? null,
+                errorCode: check.ok ? null : check.errorCode,
+                appCheckPreflight: check,
               });
             }
           });
@@ -503,7 +675,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       unsubAuth();
       unsubToken();
     };
-  }, []);
+  }, [captureMfaFromError, resetTenantState]);
 
   // Resolve Owner Admin capability whenever auth or demo mode changes
   useEffect(() => {
@@ -1103,11 +1275,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const startGoogleRedirectFlow = useCallback(async (alreadyClicked = false) => {
     setAuthError(null);
+    clearPendingMfa();
     authDiagnostics.clearFailure();
     if (!alreadyClicked) {
       authDiagnostics.record('AUTH_BUTTON_CLICKED', {
+        operation: 'signInWithRedirect',
         authenticated: Boolean(auth.currentUser),
         emailVerified: auth.currentUser?.emailVerified ?? null,
+        currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
       });
     }
 
@@ -1115,7 +1290,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (isEmbeddedWebView(platform)) {
       const webViewErr = new Error('Embedded WebView OAuth blocked') as Error & { code?: string };
       webViewErr.code = 'auth/embedded-webview-unsupported';
-      authDiagnostics.record('AUTH_REDIRECT_STARTED', {
+      authDiagnostics.record('AUTH_REDIRECT_FAILED', {
+        operation: 'signInWithRedirect',
         authenticated: false,
         emailVerified: null,
         errorCode: webViewErr.code,
@@ -1124,40 +1300,44 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       throw webViewErr;
     }
 
+    // Persistence is configured once at Auth initialization via initializeAuth()
+    // ([indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]).
+    // Do NOT call setPersistence(auth, browserLocalPersistence) here, as mutating persistence
+    // deletes the existing IndexedDB key and can sign out concurrent tabs.
     try {
-      await setPersistence(auth, browserLocalPersistence);
-      authDiagnostics.record('AUTH_PERSISTENCE_SET', {
-        authenticated: Boolean(auth.currentUser),
-        emailVerified: auth.currentUser?.emailVerified ?? null,
-      });
       authDiagnostics.markRedirectPending();
       authDiagnostics.record('AUTH_REDIRECT_STARTED', {
+        operation: 'signInWithRedirect',
         authenticated: Boolean(auth.currentUser),
         emailVerified: auth.currentUser?.emailVerified ?? null,
+        currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
+        redirectPending: { pending: true, sessionStorageLost: false },
       });
       await signInWithRedirect(auth, googleProvider);
     } catch (err) {
       authDiagnostics.clearRedirectPending();
       const safeCode = sanitizeErrorCode(err) ?? 'unknown';
-      authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
+      authDiagnostics.record('AUTH_REDIRECT_FAILED', {
+        operation: 'signInWithRedirect',
         authenticated: false,
         emailVerified: null,
+        currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
         errorCode: safeCode,
       });
       if (safeCode.includes('app-check') || safeCode === 'auth/internal-error') {
         const check = await preflightAppCheckToken(4000);
-        if (!check.ok && check.errorCode) {
-          authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
-            authenticated: false,
-            emailVerified: null,
-            errorCode: check.errorCode,
-          });
-        }
+        authDiagnostics.record('APP_CHECK_PREFLIGHT', {
+          operation: 'preflightAppCheck',
+          authenticated: Boolean(auth.currentUser),
+          emailVerified: auth.currentUser?.emailVerified ?? null,
+          errorCode: check.ok ? null : check.errorCode,
+          appCheckPreflight: check,
+        });
       }
       setAuthError(mapFirebaseAuthErrorToThai(err));
       throw err;
     }
-  }, []);
+  }, [clearPendingMfa]);
 
   const signInWithGoogleRedirect = useCallback(async () => {
     await startGoogleRedirectFlow(false);
@@ -1165,17 +1345,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
+    clearPendingMfa();
     authDiagnostics.clearFailure();
     authDiagnostics.record('AUTH_BUTTON_CLICKED', {
+      operation: 'signInWithPopup',
       authenticated: Boolean(auth.currentUser),
       emailVerified: auth.currentUser?.emailVerified ?? null,
+      currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
     });
 
     const platform = classifyPlatform();
     if (isEmbeddedWebView(platform)) {
       const webViewErr = new Error('Embedded WebView OAuth blocked') as Error & { code?: string };
       webViewErr.code = 'auth/embedded-webview-unsupported';
-      authDiagnostics.record('AUTH_POPUP_STARTED', {
+      authDiagnostics.record('AUTH_POPUP_FAILED', {
+        operation: 'signInWithPopup',
         authenticated: false,
         emailVerified: null,
         errorCode: webViewErr.code,
@@ -1188,20 +1372,27 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     // so Android Chrome and Desktop Chrome preserve user-gesture activation and do not block the popup.
     // Persistence is already configured at Auth initialization via initializeAuth().
     authDiagnostics.record('AUTH_POPUP_STARTED', {
+      operation: 'signInWithPopup',
       authenticated: Boolean(auth.currentUser),
       emailVerified: auth.currentUser?.emailVerified ?? null,
+      currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
     });
 
     try {
       await signInWithPopup(auth, googleProvider);
       setAuthError(null);
     } catch (err) {
+      if (captureMfaFromError(err, 'popup', 'signInWithPopup')) {
+        return;
+      }
+
       const safeCode = sanitizeErrorCode(err) ?? 'unknown';
       if (
         safeCode === 'auth/popup-blocked' ||
         safeCode === 'auth/operation-not-supported-in-this-environment'
       ) {
-        authDiagnostics.record('AUTH_POPUP_STARTED', {
+        authDiagnostics.record('AUTH_POPUP_FAILED', {
+          operation: 'signInWithPopup',
           authenticated: false,
           emailVerified: null,
           errorCode: safeCode,
@@ -1210,30 +1401,162 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      authDiagnostics.record('AUTH_POPUP_STARTED', {
+      authDiagnostics.record('AUTH_POPUP_FAILED', {
+        operation: 'signInWithPopup',
         authenticated: false,
         emailVerified: null,
+        currentUserState: buildSafeCurrentUserSnapshot(auth.currentUser),
         errorCode: safeCode,
       });
       if (safeCode.includes('app-check') || safeCode === 'auth/internal-error') {
         const check = await preflightAppCheckToken(4000);
-        if (!check.ok && check.errorCode) {
-          authDiagnostics.record('AUTH_POPUP_STARTED', {
-            authenticated: false,
-            emailVerified: null,
-            errorCode: check.errorCode,
-          });
-        }
+        authDiagnostics.record('APP_CHECK_PREFLIGHT', {
+          operation: 'preflightAppCheck',
+          authenticated: Boolean(auth.currentUser),
+          emailVerified: auth.currentUser?.emailVerified ?? null,
+          errorCode: check.ok ? null : check.errorCode,
+          appCheckPreflight: check,
+        });
       }
       setAuthError(mapFirebaseAuthErrorToThai(err));
       throw err;
     }
-  }, [startGoogleRedirectFlow]);
+  }, [captureMfaFromError, clearPendingMfa, startGoogleRedirectFlow]);
 
-  const signInWithEmail = useCallback(async (email: string, password: string) => {
-    setAuthError(null);
-    await signInWithEmailAndPassword(auth, email.trim(), password);
-  }, []);
+  const signInWithEmail = useCallback(
+    async (email: string, password: string) => {
+      setAuthError(null);
+      clearPendingMfa();
+      try {
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+      } catch (err) {
+        if (captureMfaFromError(err, 'email', 'signInWithEmailAndPassword')) {
+          return;
+        }
+        throw err;
+      }
+    },
+    [captureMfaFromError, clearPendingMfa]
+  );
+
+  const sendMfaPhoneVerification = useCallback(
+    async (hint: PhoneMultiFactorInfo, recaptchaContainerId: string): Promise<string> => {
+      if (!pendingMfaResolver) {
+        const err = new Error('Missing MFA session') as Error & { code?: string };
+        err.code = 'auth/missing-multi-factor-session';
+        throw err;
+      }
+      clearPhoneRecaptcha();
+      const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
+        size: 'invisible',
+      });
+      recaptchaVerifierRef.current = verifier;
+      try {
+        const phoneAuthProvider = new PhoneAuthProvider(auth);
+        return await phoneAuthProvider.verifyPhoneNumber(
+          {
+            multiFactorHint: hint,
+            session: pendingMfaResolver.session,
+          },
+          verifier
+        );
+      } catch (err) {
+        clearPhoneRecaptcha();
+        const safeCode = sanitizeErrorCode(err) ?? 'unknown';
+        authDiagnostics.record('MFA_VERIFY_FAILED', {
+          operation: 'verifyPhoneMfa',
+          authenticated: false,
+          emailVerified: null,
+          errorCode: safeCode,
+          mfa: {
+            resolverAvailable: true,
+            hintCount: pendingMfaResolver.hints.length,
+            factorIds: sanitizeMfaFactorIds(pendingMfaResolver.hints),
+          },
+        });
+        throw err;
+      }
+    },
+    [clearPhoneRecaptcha, pendingMfaResolver]
+  );
+
+  const finalizeMfaAssertion = useCallback(
+    async (
+      assertion:
+        | ReturnType<typeof PhoneMultiFactorGenerator.assertion>
+        | ReturnType<typeof TotpMultiFactorGenerator.assertionForSignIn>
+    ) => {
+      if (!pendingMfaResolver) {
+        const err = new Error('Missing MFA session') as Error & { code?: string };
+        err.code = 'auth/missing-multi-factor-session';
+        throw err;
+      }
+      try {
+        const credential = await pendingMfaResolver.resolveSignIn(assertion);
+        const verifiedUser = credential?.user ?? auth.currentUser;
+        if (verifiedUser) {
+          // Verify ID token state immediately after MFA resolution without ever logging the token
+          try {
+            await verifiedUser.getIdToken();
+          } catch {
+            // Non-fatal: onAuthStateChanged / Firestore will surface token issues if any
+          }
+        }
+        clearPhoneRecaptcha();
+        setPendingMfaResolver(null);
+        setPendingMfaSource(null);
+        setAuthError(null);
+        authDiagnostics.record('MFA_VERIFY_SUCCEEDED', {
+          operation: 'resolveMfaSignIn',
+          authenticated: Boolean(verifiedUser),
+          emailVerified: verifiedUser?.emailVerified ?? null,
+          currentUserState: buildSafeCurrentUserSnapshot(verifiedUser),
+        });
+      } catch (err) {
+        const safeCode = sanitizeErrorCode(err) ?? 'unknown';
+        authDiagnostics.record('MFA_VERIFY_FAILED', {
+          operation: 'resolveMfaSignIn',
+          authenticated: Boolean(auth.currentUser),
+          emailVerified: auth.currentUser?.emailVerified ?? null,
+          errorCode: safeCode,
+          mfa: {
+            resolverAvailable: Boolean(pendingMfaResolver),
+            hintCount: pendingMfaResolver.hints.length,
+            factorIds: sanitizeMfaFactorIds(pendingMfaResolver.hints),
+          },
+        });
+        if (
+          safeCode === 'auth/invalid-multi-factor-session' ||
+          safeCode === 'auth/missing-multi-factor-session'
+        ) {
+          setPendingMfaResolver(null);
+          setPendingMfaSource(null);
+        }
+        throw err;
+      }
+    },
+    [clearPhoneRecaptcha, pendingMfaResolver]
+  );
+
+  const completeMfaPhoneSignIn = useCallback(
+    async (verificationId: string, verificationCode: string) => {
+      const cred = PhoneAuthProvider.credential(verificationId, verificationCode.trim());
+      const assertion = PhoneMultiFactorGenerator.assertion(cred);
+      await finalizeMfaAssertion(assertion);
+    },
+    [finalizeMfaAssertion]
+  );
+
+  const completeMfaTotpSignIn = useCallback(
+    async (hint: TotpMultiFactorInfo, verificationCode: string) => {
+      const assertion = TotpMultiFactorGenerator.assertionForSignIn(
+        hint.uid,
+        verificationCode.trim()
+      );
+      await finalizeMfaAssertion(assertion);
+    },
+    [finalizeMfaAssertion]
+  );
 
   const signUpWithEmail = useCallback(
     async (email: string, password: string, displayName?: string) => {
@@ -1295,24 +1618,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     intentionalLogoutRef.current = true;
-    appReadyRecordedForUidRef.current = null;
+    clearPendingMfa();
     if (user) {
       await signOut(auth);
     }
     setIsDemoMode(false);
-    setFirestoreError(null);
     setAuthError(null);
-    setWorkspace(null);
-    setSocialAccounts([]);
-    setAdAccounts([]);
-    setPosts([]);
-    setCampaigns([]);
-    setRules([]);
-    setAuditLogs([]);
-    setSubscription(null);
-    setPaymentSlips([]);
-    setIsOwnerAdmin(false);
-  }, [user]);
+    resetTenantState();
+  }, [clearPendingMfa, resetTenantState, user]);
 
   const switchToDemoWorkspace = useCallback(async () => {
     intentionalLogoutRef.current = true;
@@ -2766,6 +3079,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       lastAuthFailure,
       getDiagnosticReport,
       clearAuthError,
+      pendingMfaResolver,
+      pendingMfaHints,
+      pendingMfaSource,
+      clearPendingMfa,
+      sendMfaPhoneVerification,
+      completeMfaPhoneSignIn,
+      completeMfaTotpSignIn,
       user,
       isDemoMode,
       loadingData,
@@ -2823,6 +3143,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       lastAuthFailure,
       getDiagnosticReport,
       clearAuthError,
+      pendingMfaResolver,
+      pendingMfaHints,
+      pendingMfaSource,
+      clearPendingMfa,
+      sendMfaPhoneVerification,
+      completeMfaPhoneSignIn,
+      completeMfaTotpSignIn,
       user,
       isDemoMode,
       loadingData,

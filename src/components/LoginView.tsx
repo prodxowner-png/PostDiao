@@ -1,9 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  getMultiFactorResolver,
-  TotpMultiFactorGenerator,
+  FactorId,
   type ConfirmationResult,
-  type MultiFactorResolver,
+  type PhoneMultiFactorInfo,
   type TotpMultiFactorInfo,
 } from 'firebase/auth';
 import {
@@ -27,7 +26,7 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Input } from './ui/input';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { auth, mapFirebaseAuthErrorToThai } from '../lib/firebase';
+import { mapFirebaseAuthErrorToThai } from '../lib/firebase';
 
 type AuthTab = 'email' | 'phone';
 type EmailMode = 'signin' | 'signup';
@@ -41,6 +40,12 @@ export function LoginView() {
     lastAuthFailure,
     getDiagnosticReport,
     clearAuthError,
+    pendingMfaResolver,
+    pendingMfaHints,
+    clearPendingMfa,
+    sendMfaPhoneVerification,
+    completeMfaPhoneSignIn,
+    completeMfaTotpSignIn,
     signInWithGoogle,
     signInWithGoogleRedirect,
     signInWithEmail,
@@ -64,13 +69,23 @@ export function LoginView() {
   const [phoneInput, setPhoneInput] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
-  const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
-  const [totpHint, setTotpHint] = useState<TotpMultiFactorInfo | null>(null);
-  const [totpCode, setTotpCode] = useState('');
+
+  // Firebase MFA Challenge state (driven by WorkspaceContext.pendingMfaResolver for Popup, Redirect & Email)
+  const [selectedMfaHintUid, setSelectedMfaHintUid] = useState<string | null>(null);
+  const [mfaPhoneVerificationId, setMfaPhoneVerificationId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
 
   // Shared UI state
   const [busyAction, setBusyAction] = useState<
-    'google' | 'google-redirect' | 'email' | 'reset' | 'phone-send' | 'phone-verify' | 'mfa-verify' | null
+    | 'google'
+    | 'google-redirect'
+    | 'email'
+    | 'reset'
+    | 'phone-send'
+    | 'phone-verify'
+    | 'mfa-send'
+    | 'mfa-verify'
+    | null
   >(null);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -80,6 +95,49 @@ export function LoginView() {
   const isBusy = busyAction !== null;
   const isPhoneOtpAvailable = import.meta.env.DEV;
   const activeError = error || authError;
+
+  const supportedMfaHints = useMemo(
+    () =>
+      pendingMfaHints.filter(
+        (hint): hint is PhoneMultiFactorInfo | TotpMultiFactorInfo =>
+          hint.factorId === FactorId.PHONE ||
+          hint.factorId === FactorId.TOTP
+      ),
+    [pendingMfaHints]
+  );
+
+  const activeMfaHint = useMemo(() => {
+    if (supportedMfaHints.length === 0) return null;
+    if (selectedMfaHintUid) {
+      const matched = supportedMfaHints.find((h) => h.uid === selectedMfaHintUid);
+      if (matched) return matched;
+    }
+    return supportedMfaHints[0];
+  }, [selectedMfaHintUid, supportedMfaHints]);
+
+  useEffect(() => {
+    if (!pendingMfaResolver) {
+      setSelectedMfaHintUid(null);
+      setMfaPhoneVerificationId(null);
+      setMfaCode('');
+      return;
+    }
+    setError(null);
+    clearAuthError();
+    setMfaPhoneVerificationId(null);
+    setMfaCode('');
+    if (supportedMfaHints.length > 0) {
+      const first = supportedMfaHints[0];
+      setSelectedMfaHintUid(first.uid);
+      if (first.factorId === FactorId.PHONE) {
+        setInfoMessage('บัญชีนี้เปิด Firebase SMS MFA กรุณากดส่งรหัส OTP เพื่อยืนยันตัวตน');
+      } else {
+        setInfoMessage(
+          `กรุณากรอกรหัส 6 หลักจากแอป Authenticator ของ PostDiao${first.displayName ? ` (${first.displayName})` : ''}`
+        );
+      }
+    }
+  }, [clearAuthError, pendingMfaResolver, supportedMfaHints]);
 
   useEffect(() => {
     return () => {
@@ -94,48 +152,81 @@ export function LoginView() {
     setInfoMessage(null);
   }
 
-  function captureMfaChallenge(err: unknown): boolean {
-    const code = typeof err === 'object' && err !== null && 'code' in err
-      ? String((err as { code?: unknown }).code ?? '')
-      : '';
-    if (code !== 'auth/multi-factor-auth-required') return false;
-    try {
-      const resolver = getMultiFactorResolver(auth, err as import('firebase/auth').MultiFactorError);
-      const enrolledTotp = resolver.hints.find(
-        (hint): hint is TotpMultiFactorInfo => hint.factorId === TotpMultiFactorGenerator.FACTOR_ID
-      );
-      if (!enrolledTotp) {
-        setError('บัญชีนี้ต้องยืนยัน MFA แต่ไม่พบ TOTP factor ที่รองรับ กรุณาติดต่อผู้ดูแลระบบ');
-        return true;
-      }
-      setMfaResolver(resolver);
-      setTotpHint(enrolledTotp);
-      setTotpCode('');
-      setError(null);
-      setInfoMessage(`กรุณากรอกรหัส 6 หลักจากแอป Authenticator${enrolledTotp.displayName ? ` (${enrolledTotp.displayName})` : ''}`);
-      return true;
-    } catch {
-      setError('ไม่สามารถเริ่มการยืนยัน MFA ได้ กรุณารีเฟรชหน้าแล้วลองใหม่');
-      return true;
+  function handleSelectMfaHint(uid: string) {
+    setSelectedMfaHintUid(uid);
+    setMfaPhoneVerificationId(null);
+    setMfaCode('');
+    setError(null);
+    clearAuthError();
+    const nextHint = supportedMfaHints.find((h) => h.uid === uid);
+    if (nextHint?.factorId === FactorId.PHONE) {
+      setInfoMessage('กรุณากดส่งรหัส OTP ทาง SMS เพื่อยืนยันตัวตน');
+    } else if (nextHint?.factorId === FactorId.TOTP) {
+      setInfoMessage('กรุณากรอกรหัส 6 หลักจากแอป Authenticator ของ PostDiao');
     }
   }
 
-  async function handleVerifyTotp(e: FormEvent) {
-    e.preventDefault();
-    if (!mfaResolver || !totpHint || !/^\d{6}$/.test(totpCode)) {
-      setError('กรุณากรอกรหัส 6 หลักจากแอป Authenticator');
+  function handleCancelMfa() {
+    clearPhoneRecaptcha();
+    clearPendingMfa();
+    setSelectedMfaHintUid(null);
+    setMfaPhoneVerificationId(null);
+    setMfaCode('');
+    setError(null);
+    clearAuthError();
+    setInfoMessage(null);
+  }
+
+  async function handleSendMfaPhoneOtp() {
+    if (!activeMfaHint || activeMfaHint.factorId !== FactorId.PHONE) {
       return;
     }
     setError(null);
+    clearAuthError();
+    setInfoMessage(null);
+    setBusyAction('mfa-send');
+    try {
+      const verificationId = await sendMfaPhoneVerification(
+        activeMfaHint as PhoneMultiFactorInfo,
+        RECAPTCHA_CONTAINER_ID
+      );
+      setMfaPhoneVerificationId(verificationId);
+      setMfaCode('');
+      setInfoMessage('ส่งรหัส SMS OTP สำหรับยืนยัน MFA แล้ว กรุณากรอกรหัส 6 หลัก');
+    } catch (err) {
+      setError(mapFirebaseAuthErrorToThai(err));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleVerifyMfa(e: FormEvent) {
+    e.preventDefault();
+    if (!pendingMfaResolver || !activeMfaHint) return;
+    if (!/^\d{6}$/.test(mfaCode)) {
+      setError(
+        activeMfaHint.factorId === FactorId.PHONE
+          ? 'กรุณากรอกรหัส SMS OTP 6 หลักให้ครบถ้วน'
+          : 'กรุณากรอกรหัส 6 หลักจากแอป Authenticator'
+      );
+      return;
+    }
+    setError(null);
+    clearAuthError();
     setInfoMessage(null);
     setBusyAction('mfa-verify');
     try {
-      await mfaResolver.resolveSignIn(
-        TotpMultiFactorGenerator.assertionForSignIn(totpHint.uid, totpCode)
-      );
-      setMfaResolver(null);
-      setTotpHint(null);
-      setTotpCode('');
+      if (activeMfaHint.factorId === FactorId.PHONE) {
+        if (!mfaPhoneVerificationId) {
+          setError('กรุณากดส่งรหัส SMS OTP ก่อนยืนยัน');
+          return;
+        }
+        await completeMfaPhoneSignIn(mfaPhoneVerificationId, mfaCode);
+      } else {
+        await completeMfaTotpSignIn(activeMfaHint as TotpMultiFactorInfo, mfaCode);
+      }
+      setMfaPhoneVerificationId(null);
+      setMfaCode('');
       setInfoMessage('ยืนยันตัวตนสำเร็จ กำลังเปิด Workspace...');
     } catch (err) {
       setError(mapFirebaseAuthErrorToThai(err));
@@ -152,7 +243,7 @@ export function LoginView() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      if (!captureMfaChallenge(err)) setError(mapFirebaseAuthErrorToThai(err));
+      setError(mapFirebaseAuthErrorToThai(err));
     } finally {
       setBusyAction(null);
     }
@@ -202,7 +293,7 @@ export function LoginView() {
         await signInWithEmail(trimmedEmail, password);
       }
     } catch (err) {
-      if (!captureMfaChallenge(err)) setError(mapFirebaseAuthErrorToThai(err));
+      setError(mapFirebaseAuthErrorToThai(err));
     } finally {
       setBusyAction(null);
     }
@@ -431,32 +522,153 @@ export function LoginView() {
           </div>
         )}
 
-        {mfaResolver && totpHint && (
-          <form onSubmit={handleVerifyTotp} className="space-y-3.5 rounded-xl border border-[#C7D2FE] bg-[#F5F3FF] p-4" data-testid="mfa-totp-challenge">
+        {pendingMfaResolver && activeMfaHint && (
+          <form
+            onSubmit={handleVerifyMfa}
+            className="space-y-3.5 rounded-xl border border-[#C7D2FE] bg-[#F5F3FF] p-4"
+            data-testid={
+              activeMfaHint.factorId === FactorId.PHONE
+                ? 'mfa-phone-challenge'
+                : 'mfa-totp-challenge'
+            }
+          >
             <div className="flex items-center gap-2 text-[#4338CA]">
               <ShieldCheck className="h-5 w-5" />
-              <h2 className="font-semibold">ยืนยันตัวตน 2 ขั้นตอน</h2>
+              <h2 className="font-semibold">ยืนยันตัวตน 2 ขั้นตอน (Firebase MFA)</h2>
             </div>
-            <p className="text-sm leading-relaxed text-[#425466]">เปิดแอป Google Authenticator หรือแอป Authenticator ที่ลงทะเบียนไว้ แล้วกรอกรหัส 6 หลักสำหรับ PostDiao</p>
-            <Input
-              id="auth-totp-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              required
-              value={totpCode}
-              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="000000"
+
+            {supportedMfaHints.length > 1 && (
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="เลือกวิธียืนยัน MFA">
+                {supportedMfaHints.map((hint) => {
+                  const isSelected = hint.uid === activeMfaHint.uid;
+                  const label =
+                    hint.factorId === FactorId.PHONE
+                      ? `SMS (${(hint as PhoneMultiFactorInfo).phoneNumber || hint.displayName || 'เบอร์ที่ผูกไว้'})`
+                      : `Authenticator${hint.displayName ? ` (${hint.displayName})` : ''}`;
+                  return (
+                    <button
+                      key={hint.uid}
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleSelectMfaHint(hint.uid)}
+                      className={`rounded-md px-2.5 py-1.5 text-xs font-medium border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#635BFF] bg-white text-[#4338CA]'
+                          : 'border-[#C7D2FE] bg-transparent text-[#425466] hover:bg-white/60'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {activeMfaHint.factorId === FactorId.PHONE ? (
+              <div className="space-y-3">
+                <p className="text-sm leading-relaxed text-[#425466]">
+                  ยืนยันรหัส SMS OTP ไปยังเบอร์ที่ลงทะเบียน Firebase MFA ไว้
+                  {(activeMfaHint as PhoneMultiFactorInfo).phoneNumber
+                    ? ` (${(activeMfaHint as PhoneMultiFactorInfo).phoneNumber})`
+                    : ''}
+                </p>
+
+                {!mfaPhoneVerificationId ? (
+                  <Button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleSendMfaPhoneOtp()}
+                    className="w-full min-h-[46px] font-semibold"
+                    data-testid="mfa-phone-send-btn"
+                  >
+                    {busyAction === 'mfa-send' ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Phone className="h-4 w-4" />
+                    )}
+                    ส่งรหัส SMS OTP เพื่อยืนยันตัวตน
+                  </Button>
+                ) : (
+                  <>
+                    <Input
+                      id="auth-mfa-phone-code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      required
+                      value={mfaCode}
+                      onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      disabled={isBusy}
+                      className="text-center text-xl tracking-[0.5em] font-semibold tabular-nums"
+                    />
+                    <Button
+                      type="submit"
+                      disabled={isBusy || mfaCode.length !== 6}
+                      className="w-full min-h-[46px] font-semibold"
+                    >
+                      {busyAction === 'mfa-verify' ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <ShieldCheck className="h-4 w-4" />
+                      )}
+                      ยืนยันรหัส SMS OTP และเข้าสู่ระบบ
+                    </Button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleSendMfaPhoneOtp()}
+                      className="w-full text-xs text-[#635BFF] underline disabled:opacity-50 cursor-pointer"
+                    >
+                      ส่งรหัส SMS OTP ใหม่อีกครั้ง
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm leading-relaxed text-[#425466]">
+                  เปิดแอป Authenticator ที่ลงทะเบียน Firebase MFA สำหรับ PostDiao แล้วกรอกรหัส 6 หลัก
+                </p>
+                <Input
+                  id="auth-totp-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="000000"
+                  disabled={isBusy}
+                  className="text-center text-xl tracking-[0.5em] font-semibold tabular-nums"
+                />
+                <Button
+                  type="submit"
+                  disabled={isBusy || mfaCode.length !== 6}
+                  className="w-full min-h-[46px] font-semibold"
+                >
+                  {busyAction === 'mfa-verify' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="h-4 w-4" />
+                  )}
+                  ยืนยันรหัสและเข้าสู่ระบบ
+                </Button>
+              </div>
+            )}
+
+            <button
+              type="button"
               disabled={isBusy}
-              className="text-center text-xl tracking-[0.5em] font-semibold tabular-nums"
-            />
-            <Button type="submit" disabled={isBusy || totpCode.length !== 6} className="w-full min-h-[46px] font-semibold">
-              {busyAction === 'mfa-verify' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              ยืนยันรหัสและเข้าสู่ระบบ
-            </Button>
-            <button type="button" disabled={isBusy} onClick={() => { setMfaResolver(null); setTotpHint(null); setTotpCode(''); setInfoMessage(null); }} className="w-full text-xs text-[#635BFF] underline disabled:opacity-50">ยกเลิกและกลับไปหน้าเข้าสู่ระบบ</button>
+              onClick={handleCancelMfa}
+              className="w-full text-xs text-[#635BFF] underline disabled:opacity-50 cursor-pointer"
+            >
+              ยกเลิกและกลับไปหน้าเข้าสู่ระบบ
+            </button>
           </form>
         )}
 

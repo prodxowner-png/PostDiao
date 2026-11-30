@@ -119,7 +119,40 @@ export const authDiagnostics = new AuthDiagnosticTracker({
   appCheckConfigured: isAppCheckConfigured,
 });
 
+const AUTH_INSTANCE_REGISTRY_KEY = Symbol.for('postdiao.firebase.auth.registry');
+
+interface AuthInstanceRegistry {
+  initCount: number;
+  instanceIds: string[];
+}
+
+function registerAuthInstance(instanceId: string): number {
+  const host = globalThis as Record<PropertyKey, unknown>;
+  const existing = host[AUTH_INSTANCE_REGISTRY_KEY] as AuthInstanceRegistry | undefined;
+  if (existing) {
+    existing.initCount += 1;
+    existing.instanceIds.push(instanceId);
+    return existing.initCount;
+  }
+  host[AUTH_INSTANCE_REGISTRY_KEY] = {
+    initCount: 1,
+    instanceIds: [instanceId],
+  } satisfies AuthInstanceRegistry;
+  return 1;
+}
+
+export function getAuthInstanceRegistryCount(): number {
+  const host = globalThis as Record<PropertyKey, unknown>;
+  const existing = host[AUTH_INSTANCE_REGISTRY_KEY] as AuthInstanceRegistry | undefined;
+  return existing?.initCount ?? 0;
+}
+
+let resolvedPersistenceMode: 'indexeddb-local-session-chain' | 'getAuth-fallback' =
+  'indexeddb-local-session-chain';
+const currentAuthInstanceId = authDiagnostics.getAuthInstanceConsistency().authInstanceId;
+
 function initSingleAuth(): Auth {
+  const initCount = registerAuthInstance(currentAuthInstanceId);
   try {
     const instance = initializeAuth(app, {
       persistence: [
@@ -129,18 +162,40 @@ function initSingleAuth(): Auth {
       ],
       popupRedirectResolver: browserPopupRedirectResolver,
     });
+    resolvedPersistenceMode = 'indexeddb-local-session-chain';
+    authDiagnostics.setAuthRuntimeInfo({
+      authInstanceId: currentAuthInstanceId,
+      initCount,
+      persistenceMode: resolvedPersistenceMode,
+    });
     authDiagnostics.record('AUTH_PERSISTENCE_SET', {
+      operation: 'initAuth',
+      persistenceMode: resolvedPersistenceMode,
       authenticated: false,
       emailVerified: null,
     });
     return instance;
   } catch {
+    resolvedPersistenceMode = 'getAuth-fallback';
+    authDiagnostics.setAuthRuntimeInfo({
+      authInstanceId: currentAuthInstanceId,
+      initCount,
+      persistenceMode: resolvedPersistenceMode,
+    });
+    authDiagnostics.record('AUTH_PERSISTENCE_SET', {
+      operation: 'initAuth',
+      persistenceMode: resolvedPersistenceMode,
+      authenticated: false,
+      emailVerified: null,
+    });
     return getAuth(app);
   }
 }
 
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = initSingleAuth();
+export const authPersistenceMode = resolvedPersistenceMode;
+export const authInstanceId = currentAuthInstanceId;
 auth.languageCode = 'th';
 
 export const googleProvider = new GoogleAuthProvider();

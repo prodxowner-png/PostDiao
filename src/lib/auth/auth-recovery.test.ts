@@ -4,10 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   AuthDiagnosticTracker,
+  buildSafeCurrentUserSnapshot,
   classifyPlatform,
   isEmbeddedWebView,
   isMobilePlatform,
   sanitizeErrorCode,
+  sanitizeMfaFactorIds,
+  sanitizeProviderIds,
   type AuthLifecycleStage,
 } from './diagnostics';
 import { mapFirebaseAuthErrorToThai, normalizePhoneNumberToE164 } from './errors';
@@ -54,7 +57,7 @@ test('1. sanitizeErrorCode normalizes trailing periods and blocks secrets/PII', 
   assert.equal(sanitizeErrorCode('https://postdiao.web.app/?token=secret'), 'unknown');
 });
 
-test('2. mapFirebaseAuthErrorToThai never hides App Check or redirect errors as generic message', () => {
+test('2. mapFirebaseAuthErrorToThai never hides App Check, redirect, MFA, or expired session errors', () => {
   const genericOldMsg = 'ไม่สามารถเข้าสู่ระบบด้วยบัญชี Google ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง';
 
   const appCheckDot = mapFirebaseAuthErrorToThai({
@@ -77,19 +80,34 @@ test('2. mapFirebaseAuthErrorToThai never hides App Check or redirect errors as 
   const webView = mapFirebaseAuthErrorToThai({ code: 'auth/embedded-webview-unsupported' });
   assert.ok(webView.includes('auth/embedded-webview-unsupported'));
 
+  const mfaRequired = mapFirebaseAuthErrorToThai({ code: 'auth/multi-factor-auth-required' });
+  assert.ok(mfaRequired.includes('Firebase MFA'));
+  assert.ok(mfaRequired.includes('auth/multi-factor-auth-required'));
+
+  const mfaUnsupported = mapFirebaseAuthErrorToThai({ code: 'auth/mfa-unsupported-factor' });
+  assert.ok(mfaUnsupported.includes('SMS หรือ TOTP'));
+  assert.ok(mfaUnsupported.includes('auth/mfa-unsupported-factor'));
+
+  const tokenExpired = mapFirebaseAuthErrorToThai({ code: 'auth/user-token-expired' });
+  assert.ok(tokenExpired.includes('auth/user-token-expired'));
+
+  const invalidMfaSession = mapFirebaseAuthErrorToThai({ code: 'auth/invalid-multi-factor-session' });
+  assert.ok(invalidMfaSession.includes('auth/invalid-multi-factor-session'));
+
   const unmappedCustom = mapFirebaseAuthErrorToThai({ code: 'auth/custom-future-code' });
   assert.ok(unmappedCustom.includes('auth/custom-future-code'));
 
   assert.equal(normalizePhoneNumberToE164('081-234-5678'), '+66812345678');
 });
 
-test('3. Diagnostic tracker records all 18 lifecycle stages with privacy-safe schema', () => {
+test('3. Diagnostic tracker v1.1 records lifecycle stages with privacy-safe schema', () => {
   const session = new MemoryStorage();
   const local = new MemoryStorage();
   const tracker = new AuthDiagnosticTracker({
     projectId: 'postdiao',
     authDomain: 'postdiao.web.app',
     appCheckConfigured: true,
+    persistenceMode: 'indexeddb-local-session-chain',
     platform: 'android-chrome',
     storage: { session, local },
   });
@@ -120,9 +138,12 @@ test('3. Diagnostic tracker records all 18 lifecycle stages with privacy-safe sc
   }
 
   const report = tracker.buildReport();
+  assert.equal(report.schemaVersion, '1.1');
   assert.equal(report.projectId, 'postdiao');
   assert.equal(report.authDomain, 'postdiao.web.app');
   assert.equal(report.platform, 'android-chrome');
+  assert.equal(report.persistenceMode, 'indexeddb-local-session-chain');
+  assert.equal(report.authInstanceConsistency.duplicateDetected, false);
   assert.equal(report.events.length, stages.length);
   for (const ev of report.events) {
     assert.ok(ev.timestamp);
@@ -130,7 +151,9 @@ test('3. Diagnostic tracker records all 18 lifecycle stages with privacy-safe sc
     assert.equal(ev.platform, 'android-chrome');
     assert.equal(typeof ev.authenticated, 'boolean');
     assert.equal(ev.emailVerified, true);
+    assert.ok(ev.authInstanceId?.startsWith('auth_'));
     assert.deepEqual(Object.keys(ev).sort(), [
+      'authInstanceId',
       'authenticated',
       'emailVerified',
       'errorCode',
@@ -284,5 +307,140 @@ test('7. Firebase config and Hosting headers enforce same-origin authDomain and 
   assert.ok(
     assets?.headers.some((h) => h.key === 'Cache-Control' && h.value.includes('immutable')),
     'Hashed Vite /assets/** must keep immutable caching'
+  );
+});
+
+test('8. Diagnostics v1.1 MFA & currentUser sanitizers strip PII/secrets and preserve MFA prompt vs failure semantics', () => {
+  assert.deepEqual(
+    sanitizeMfaFactorIds([
+      { factorId: 'phone' },
+      { factorId: 'totp' },
+      { factorId: 'email' },
+      { factorId: 'user@example.com' },
+    ]),
+    ['phone', 'totp', 'unknown', 'unknown']
+  );
+
+  assert.deepEqual(
+    sanitizeProviderIds([
+      { providerId: 'google.com' },
+      { providerId: 'password' },
+      { providerId: 'secret@example.com' },
+    ]),
+    ['google.com', 'password', 'unknown']
+  );
+
+  const userSnap = buildSafeCurrentUserSnapshot({
+    emailVerified: true,
+    isAnonymous: false,
+    providerData: [{ providerId: 'google.com' }],
+  });
+  assert.deepEqual(userSnap, {
+    hasCurrentUser: true,
+    emailVerified: true,
+    isAnonymous: false,
+    providerIds: ['google.com'],
+  });
+
+  const session = new MemoryStorage();
+  const local = new MemoryStorage();
+  const tracker = new AuthDiagnosticTracker({
+    projectId: 'postdiao',
+    authDomain: 'postdiao.web.app',
+    appCheckConfigured: true,
+    persistenceMode: 'indexeddb-local-session-chain',
+    platform: 'android-chrome',
+    storage: { session, local },
+  });
+
+  // Normal MFA challenge prompt should NOT be flagged as a failure
+  tracker.record('MFA_CHALLENGE_RECEIVED', {
+    operation: 'getRedirectResult',
+    errorCode: 'auth/multi-factor-auth-required',
+    authenticated: false,
+    emailVerified: null,
+  });
+  tracker.record('MFA_RESOLVER_CREATED', {
+    operation: 'getMultiFactorResolver',
+    authenticated: false,
+    emailVerified: null,
+    mfa: { resolverAvailable: true, hintCount: 1, factorIds: ['phone'] },
+  });
+  assert.equal(tracker.getLastFailure(), null);
+
+  // Unsupported factor or verify failure MUST record lastFailure with operation
+  tracker.record('MFA_UNSUPPORTED_FACTOR', {
+    operation: 'getMultiFactorResolver',
+    errorCode: 'auth/mfa-unsupported-factor',
+    authenticated: false,
+    emailVerified: null,
+    mfa: { resolverAvailable: true, hintCount: 0, factorIds: [] },
+  });
+  const failure = tracker.getLastFailure();
+  assert.equal(failure?.stage, 'MFA_UNSUPPORTED_FACTOR');
+  assert.equal(failure?.errorCode, 'auth/mfa-unsupported-factor');
+  assert.equal(failure?.operation, 'getMultiFactorResolver');
+
+  // Verify report JSON contains zero PII or secrets
+  const serialized = JSON.stringify(tracker.buildReport());
+  assert.ok(!serialized.includes('@example.com'));
+  assert.ok(!serialized.includes('eyJ'));
+});
+
+test('9. Multiple Auth instance detection flags duplicate initialization cleanly', () => {
+  const session = new MemoryStorage();
+  const local = new MemoryStorage();
+  const tracker = new AuthDiagnosticTracker({
+    projectId: 'postdiao',
+    authDomain: 'postdiao.web.app',
+    appCheckConfigured: true,
+    authInstanceId: 'auth_single_01',
+    authInitCount: 1,
+    persistenceMode: 'indexeddb-local-session-chain',
+    platform: 'android-chrome',
+    storage: { session, local },
+  });
+
+  assert.deepEqual(tracker.getAuthInstanceConsistency(), {
+    authInstanceId: 'auth_single_01',
+    initCount: 1,
+    duplicateDetected: false,
+  });
+
+  tracker.setAuthRuntimeInfo({ initCount: 2, persistenceMode: 'getAuth-fallback' });
+  const report = tracker.buildReport();
+  assert.equal(report.authInstanceConsistency.initCount, 2);
+  assert.equal(report.authInstanceConsistency.duplicateDetected, true);
+  assert.equal(report.persistenceMode, 'getAuth-fallback');
+});
+
+test('10. Source regression guard: no setPersistence mutation in WorkspaceContext and no PII leak in firebase.ts', () => {
+  const root = process.cwd();
+  const wcSource = fs.readFileSync(path.join(root, 'src/context/WorkspaceContext.tsx'), 'utf8');
+  const setPersistenceCalls = wcSource
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('//') && /\bsetPersistence\s*\(/.test(line));
+  assert.equal(
+    setPersistenceCalls.length,
+    0,
+    'WorkspaceContext must not mutate Auth persistence (breaks IndexedDB cross-tab consistency)'
+  );
+  assert.ok(
+    wcSource.includes("captureMfaFromError(err, 'redirect', 'getRedirectResult')"),
+    'WorkspaceContext must capture MFA resolver from getRedirectResult() errors'
+  );
+  assert.ok(
+    wcSource.includes('resetTenantState()'),
+    'WorkspaceContext must reset multi-tenant state on involuntary auth drop'
+  );
+
+  const fbSource = fs.readFileSync(path.join(root, 'src/lib/firebase.ts'), 'utf8');
+  assert.ok(
+    !/auth\.currentUser\?\.email\b/.test(fbSource),
+    'firebase.ts must never log plaintext user email'
+  );
+  assert.ok(
+    !/auth\.currentUser\?\.phoneNumber\b/.test(fbSource),
+    'firebase.ts must never log plaintext user phoneNumber'
   );
 });

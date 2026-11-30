@@ -103,15 +103,30 @@ export function mapFirebaseAuthErrorToThai(err: unknown): string {
     return `กรุณากรอกรหัสผ่าน (${code})`;
   }
 
-  // Phone Authentication errors
+  // Phone Authentication & Firebase MFA errors
   if (code === 'auth/invalid-phone-number' || code === 'auth/missing-phone-number') {
     return `รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง (ตัวอย่าง: 0812345678 หรือ +66812345678) (${code})`;
   }
   if (code === 'auth/invalid-verification-code') {
-    return `รหัส OTP ไม่ถูกต้อง กรุณาตรวจสอบรหัส 6 หลักอีกครั้ง (${code})`;
+    return `รหัสยืนยัน 6 หลักไม่ถูกต้อง กรุณาตรวจสอบรหัส OTP หรือรหัสจากแอป Authenticator อีกครั้ง (${code})`;
   }
   if (code === 'auth/code-expired') {
-    return `รหัส OTP หมดอายุแล้ว กรุณากดส่งรหัสใหม่อีกครั้ง (${code})`;
+    return `รหัสยืนยันหมดอายุแล้ว กรุณาขอรหัสใหม่หรือกรอกรหัสล่าสุดอีกครั้ง (${code})`;
+  }
+  if (code === 'auth/multi-factor-auth-required') {
+    return `บัญชีนี้เปิดการยืนยันตัวตน 2 ขั้นตอน (Firebase MFA) กรุณายืนยันรหัสเพื่อเข้าสู่ระบบ (${code})`;
+  }
+  if (code === 'auth/invalid-multi-factor-session' || code === 'auth/missing-multi-factor-session') {
+    return `เซสชันการยืนยัน MFA หมดอายุหรือไม่สมบูรณ์ กรุณากดเข้าสู่ระบบใหม่อีกครั้ง (${code})`;
+  }
+  if (code === 'auth/multi-factor-info-not-found') {
+    return `ไม่พบปัจจัยยืนยันตัวตน MFA ที่เลือกในบัญชีนี้ กรุณาลองเข้าสู่ระบบใหม่อีกครั้ง (${code})`;
+  }
+  if (code === 'auth/mfa-unsupported-factor') {
+    return `บัญชีนี้ต้องยืนยัน Firebase MFA แต่ไม่พบปัจจัยยืนยันตัวตน (SMS หรือ TOTP) ที่รองรับ กรุณาติดต่อผู้ดูแลระบบ (${code})`;
+  }
+  if (code === 'auth/user-token-expired') {
+    return `เซสชันการเข้าสู่ระบบหมดอายุหรือถูกเพิกถอนจากเซิร์ฟเวอร์ กรุณาเข้าสู่ระบบใหม่อีกครั้ง (${code})`;
   }
   if (code === 'auth/quota-exceeded') {
     return `โควตาการส่งคำขอชั่วคราวเต็มแล้ว กรุณาลองใหม่ภายหลัง (${code})`;
