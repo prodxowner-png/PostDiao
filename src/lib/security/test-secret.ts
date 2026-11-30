@@ -66,7 +66,7 @@ export async function testSystemSecretConnection(
       }
       const ai = new GoogleGenAI({ apiKey: plaintext });
       const res = await ai.models.generateContent({
-        model: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
+        model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash',
         contents: 'ตอบคำว่า OK สั้นๆ 1 คำ',
       });
       const reply = (res.text || 'OK').trim().slice(0, 32);
