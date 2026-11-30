@@ -83,3 +83,20 @@ test('redirect rejection is reported and settled before timeout', async () => {
   assert.deepEqual(events, ['error', 'settled']);
   stop();
 });
+
+test('redirect timeout is suppressed after auth effect cancellation', async () => {
+  let cancelled = false;
+  const events: string[] = [];
+  const stop = observeRedirectResult(new Promise<string>(() => undefined), {
+    timeoutMs: 5,
+    isCancelled: () => cancelled,
+    onTimeout: () => events.push('timeout'),
+    onResult: () => events.push('result'),
+    onError: () => events.push('error'),
+    onSettled: () => events.push('settled'),
+  });
+  cancelled = true;
+  await new Promise((resolve) => setTimeout(resolve, 15));
+  assert.deepEqual(events, []);
+  stop();
+});
