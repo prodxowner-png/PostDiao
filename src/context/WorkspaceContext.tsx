@@ -417,23 +417,28 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       initialIdTokenSeen = true;
     });
 
-    // Bounded timeout prevents a stalled/blocked reCAPTCHA script from locking the app on loading forever
+    // A timeout releases the UI, but does not settle/cancel Firebase's underlying promise.
+    // Ignore any late result after timeout so it cannot race with a subsequent login attempt.
     const REDIRECT_TIMEOUT_MS = 12000;
-    let redirectTimer: ReturnType<typeof setTimeout> | null = null;
-    const redirectPromise = Promise.race([
-      getRedirectResult(auth),
-      new Promise<never>((_, reject) => {
-        redirectTimer = setTimeout(() => {
-          const timeoutErr = new Error('Redirect result timed out') as Error & { code?: string };
-          timeoutErr.code = 'auth/redirect-timeout';
-          reject(timeoutErr);
-        }, REDIRECT_TIMEOUT_MS);
-      }),
-    ]);
+    let redirectTimedOut = false;
+    const redirectTimer = setTimeout(() => {
+      if (cancelled || redirectSettled) return;
+      redirectTimedOut = true;
+      redirectSettled = true;
+      if (redirectStatus.pending) {
+        authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
+          authenticated: Boolean(listenerUser ?? auth.currentUser),
+          emailVerified: (listenerUser ?? auth.currentUser)?.emailVerified ?? null,
+          errorCode: 'auth/redirect-timeout',
+        });
+        setAuthError(mapFirebaseAuthErrorToThai({ code: 'auth/redirect-timeout' }));
+      }
+      finalizeIfReady();
+    }, REDIRECT_TIMEOUT_MS);
 
-    redirectPromise
+    getRedirectResult(auth)
       .then((credential) => {
-        if (cancelled) return;
+        if (cancelled || redirectTimedOut) return;
         if (credential?.user) {
           redirectUser = credential.user;
           authDiagnostics.clearRedirectPending();
@@ -459,7 +464,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
+        if (cancelled || redirectTimedOut) return;
         const safeCode = sanitizeErrorCode(err) ?? 'unknown';
         // Only surface timeout as an error if a redirect was actually pending; on a normal cold visit
         // with blocked reCAPTCHA, allow LoginView to render cleanly instead of hanging.
@@ -491,15 +496,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
       })
       .finally(() => {
-        if (redirectTimer) clearTimeout(redirectTimer);
-        if (cancelled) return;
+        clearTimeout(redirectTimer);
+        if (cancelled || redirectTimedOut) return;
         redirectSettled = true;
         finalizeIfReady();
       });
 
     return () => {
       cancelled = true;
-      if (redirectTimer) clearTimeout(redirectTimer);
+      clearTimeout(redirectTimer);
       unsubAuth();
       unsubToken();
     };

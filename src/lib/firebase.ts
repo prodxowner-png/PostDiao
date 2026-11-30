@@ -134,8 +134,15 @@ function initSingleAuth(): Auth {
       emailVerified: null,
     });
     return instance;
-  } catch {
-    return getAuth(app);
+  } catch (err) {
+    const errorCode =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? (err as { code?: unknown }).code
+        : null;
+    if (errorCode === 'auth/already-initialized') {
+      return getAuth(app);
+    }
+    throw err;
   }
 }
 

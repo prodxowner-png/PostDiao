@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "db:admin-setup": "node scripts/run-admin-migration.mjs"
+    "db:admin-setup": "node scripts/run-admin-migration.mjs",
+    "test:auth": "tsx --test src/lib/auth/*.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
