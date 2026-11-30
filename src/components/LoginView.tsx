@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { ConfirmationResult } from 'firebase/auth';
+import {
+  getMultiFactorResolver,
+  TotpMultiFactorGenerator,
+  type ConfirmationResult,
+  type MultiFactorResolver,
+  type TotpMultiFactorInfo,
+} from 'firebase/auth';
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,7 +27,7 @@ import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Input } from './ui/input';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { mapFirebaseAuthErrorToThai } from '../lib/firebase';
+import { auth, mapFirebaseAuthErrorToThai } from '../lib/firebase';
 
 type AuthTab = 'email' | 'phone';
 type EmailMode = 'signin' | 'signup';
@@ -58,10 +64,13 @@ export function LoginView() {
   const [phoneInput, setPhoneInput] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
+  const [totpHint, setTotpHint] = useState<TotpMultiFactorInfo | null>(null);
+  const [totpCode, setTotpCode] = useState('');
 
   // Shared UI state
   const [busyAction, setBusyAction] = useState<
-    'google' | 'google-redirect' | 'email' | 'reset' | 'phone-send' | 'phone-verify' | null
+    'google' | 'google-redirect' | 'email' | 'reset' | 'phone-send' | 'phone-verify' | 'mfa-verify' | null
   >(null);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -85,6 +94,56 @@ export function LoginView() {
     setInfoMessage(null);
   }
 
+  function captureMfaChallenge(err: unknown): boolean {
+    const code = typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : '';
+    if (code !== 'auth/multi-factor-auth-required') return false;
+    try {
+      const resolver = getMultiFactorResolver(auth, err as import('firebase/auth').MultiFactorError);
+      const enrolledTotp = resolver.hints.find(
+        (hint): hint is TotpMultiFactorInfo => hint.factorId === TotpMultiFactorGenerator.FACTOR_ID
+      );
+      if (!enrolledTotp) {
+        setError('บัญชีนี้ต้องยืนยัน MFA แต่ไม่พบ TOTP factor ที่รองรับ กรุณาติดต่อผู้ดูแลระบบ');
+        return true;
+      }
+      setMfaResolver(resolver);
+      setTotpHint(enrolledTotp);
+      setTotpCode('');
+      setError(null);
+      setInfoMessage(`กรุณากรอกรหัส 6 หลักจากแอป Authenticator${enrolledTotp.displayName ? ` (${enrolledTotp.displayName})` : ''}`);
+      return true;
+    } catch {
+      setError('ไม่สามารถเริ่มการยืนยัน MFA ได้ กรุณารีเฟรชหน้าแล้วลองใหม่');
+      return true;
+    }
+  }
+
+  async function handleVerifyTotp(e: FormEvent) {
+    e.preventDefault();
+    if (!mfaResolver || !totpHint || !/^\d{6}$/.test(totpCode)) {
+      setError('กรุณากรอกรหัส 6 หลักจากแอป Authenticator');
+      return;
+    }
+    setError(null);
+    setInfoMessage(null);
+    setBusyAction('mfa-verify');
+    try {
+      await mfaResolver.resolveSignIn(
+        TotpMultiFactorGenerator.assertionForSignIn(totpHint.uid, totpCode)
+      );
+      setMfaResolver(null);
+      setTotpHint(null);
+      setTotpCode('');
+      setInfoMessage('ยืนยันตัวตนสำเร็จ กำลังเปิด Workspace...');
+    } catch (err) {
+      setError(mapFirebaseAuthErrorToThai(err));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleGoogleLogin() {
     setError(null);
     clearAuthError();
@@ -93,7 +152,7 @@ export function LoginView() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      setError(mapFirebaseAuthErrorToThai(err));
+      if (!captureMfaChallenge(err)) setError(mapFirebaseAuthErrorToThai(err));
     } finally {
       setBusyAction(null);
     }
@@ -143,7 +202,7 @@ export function LoginView() {
         await signInWithEmail(trimmedEmail, password);
       }
     } catch (err) {
-      setError(mapFirebaseAuthErrorToThai(err));
+      if (!captureMfaChallenge(err)) setError(mapFirebaseAuthErrorToThai(err));
     } finally {
       setBusyAction(null);
     }
@@ -370,6 +429,35 @@ export function LoginView() {
           >
             {infoMessage}
           </div>
+        )}
+
+        {mfaResolver && totpHint && (
+          <form onSubmit={handleVerifyTotp} className="space-y-3.5 rounded-xl border border-[#C7D2FE] bg-[#F5F3FF] p-4" data-testid="mfa-totp-challenge">
+            <div className="flex items-center gap-2 text-[#4338CA]">
+              <ShieldCheck className="h-5 w-5" />
+              <h2 className="font-semibold">ยืนยันตัวตน 2 ขั้นตอน</h2>
+            </div>
+            <p className="text-sm leading-relaxed text-[#425466]">เปิดแอป Google Authenticator หรือแอป Authenticator ที่ลงทะเบียนไว้ แล้วกรอกรหัส 6 หลักสำหรับ PostDiao</p>
+            <Input
+              id="auth-totp-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              required
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="000000"
+              disabled={isBusy}
+              className="text-center text-xl tracking-[0.5em] font-semibold tabular-nums"
+            />
+            <Button type="submit" disabled={isBusy || totpCode.length !== 6} className="w-full min-h-[46px] font-semibold">
+              {busyAction === 'mfa-verify' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              ยืนยันรหัสและเข้าสู่ระบบ
+            </Button>
+            <button type="button" disabled={isBusy} onClick={() => { setMfaResolver(null); setTotpHint(null); setTotpCode(''); setInfoMessage(null); }} className="w-full text-xs text-[#635BFF] underline disabled:opacity-50">ยกเลิกและกลับไปหน้าเข้าสู่ระบบ</button>
+          </form>
         )}
 
         {/* Email / Password Panel */}
