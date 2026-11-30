@@ -104,7 +104,7 @@ function classifyLogSource(log: AuditLogRecord): {
   if (isPublishLog) {
     return {
       label: 'ระบบเผยแพร่โพสต์',
-      circleClass: 'bg-[#635BFF]/[0.08] text-[#635BFF]',
+      circleClass: 'bg-[#7C3AED]/[0.08] text-[#7C3AED]',
       badgeVariant: 'primary',
       kind: 'publish',
     };
@@ -208,7 +208,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0A2540] truncate">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0F172A] truncate">
                 {workspace?.name ?? 'ร้านคุณแอน เสื้อผ้าแฟชั่น'}
               </h1>
               <button
@@ -225,13 +225,13 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('insights')}
-                className="bg-[#635BFF]/[0.08] text-[#635BFF] border border-[#635BFF]/20 rounded-md px-2.5 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[#635BFF]/[0.14] transition-colors cursor-pointer shrink-0"
+                className="bg-[#7C3AED]/[0.08] text-[#7C3AED] border border-[#7C3AED]/20 rounded-md px-2.5 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[#7C3AED]/[0.14] transition-colors cursor-pointer shrink-0"
               >
                 <TrendingUp strokeWidth={1.75} className="h-3 w-3 shrink-0" />
                 <span>วิเคราะห์การเติบโต →</span>
               </button>
             </div>
-            <p className="text-xs sm:text-sm text-[#697386] mt-1">
+            <p className="text-xs sm:text-sm text-[#64748B] mt-1">
               พร้อมดูแลโพสต์ทุกแพลตฟอร์มและจัดการโฆษณาอัตโนมัติ
             </p>
           </div>
@@ -253,7 +253,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               onClick={() => onNavigate('boost')}
               className="font-semibold"
             >
-              <Rocket strokeWidth={1.75} className="h-4 w-4 shrink-0 text-[#635BFF]" />
+              <Rocket strokeWidth={1.75} className="h-4 w-4 shrink-0 text-[#7C3AED]" />
               <span>ยิงแอดด่วน</span>
             </Button>
           </div>
@@ -273,10 +273,10 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
           {/* Top Row */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="h-8 w-8 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+              <span className="h-8 w-8 rounded-lg bg-[#7C3AED]/[0.08] text-[#7C3AED] flex items-center justify-center shrink-0">
                 <Sparkles strokeWidth={1.75} className="h-4 w-4" />
               </span>
-              <p className="text-xs sm:text-sm font-semibold text-[#0A2540] whitespace-nowrap tabular-nums">
+              <p className="text-xs sm:text-sm font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
                 ทดลองใช้ฟรีเหลือ {remainingTrialDays} วัน
               </p>
             </div>
@@ -289,7 +289,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                 type="button"
                 onClick={handleDismissPromo}
                 aria-label="ซ่อนแบนเนอร์โปรโมชั่น"
-                className="h-8 w-8 -mr-1 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] transition-colors cursor-pointer"
+                className="h-8 w-8 -mr-1 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#EFF1F4] transition-colors cursor-pointer"
               >
                 <X strokeWidth={1.75} className="h-3.5 w-3.5" />
               </button>
@@ -301,11 +301,11 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
             <div className="flex-1 min-w-0 space-y-1.5">
               <div className="h-1.5 rounded-full bg-[#EFF1F4] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[#635BFF] transition-all duration-500"
+                  className="h-full rounded-full bg-[#7C3AED] transition-all duration-500"
                   style={{ width: `${claimedPercentage}%` }}
                 />
               </div>
-              <p className="text-[11px] text-[#697386] whitespace-nowrap truncate tabular-nums">
+              <p className="text-[11px] text-[#64748B] whitespace-nowrap truncate tabular-nums">
                 สิทธิ์ตลอดชีพ 50 ร้านแรก · เหลือ {remainingSeats} สิทธิ์
               </p>
             </div>
@@ -331,24 +331,24 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
           <button
             type="button"
             onClick={() => onNavigate('calendar')}
-            className="text-left stripe-card-interactive p-4 flex flex-col justify-between gap-3 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
+            className="text-left stripe-card-interactive p-4 flex flex-col justify-between gap-3 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25"
           >
             <div className="w-full flex items-center justify-between gap-2">
-              <span className="h-9 w-9 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+              <span className="h-9 w-9 rounded-lg bg-[#7C3AED]/[0.08] text-[#7C3AED] flex items-center justify-center shrink-0">
                 <Send strokeWidth={1.75} className="h-4 w-4" />
               </span>
               <ChevronRight strokeWidth={1.75} className="h-4 w-4 text-[#CBD5E1] shrink-0" />
             </div>
 
             <div className="space-y-0.5 min-w-0">
-              <p className="text-xs font-medium text-[#697386] truncate">โพสต์ทั้งหมด</p>
+              <p className="text-xs font-medium text-[#64748B] truncate">โพสต์ทั้งหมด</p>
               <p
                 data-testid="kpi-value-posts"
-                className="text-2xl font-semibold tracking-[-0.025em] text-[#0A2540] tabular-nums"
+                className="text-2xl font-semibold tracking-[-0.025em] text-[#0F172A] tabular-nums"
               >
                 {posts.length.toLocaleString('th-TH')}
               </p>
-              <p className="text-[11px] text-[#697386] truncate">
+              <p className="text-[11px] text-[#64748B] truncate">
                 {failedPostsCount > 0
                   ? `รอตรวจสอบ ${failedPostsCount} รายการ`
                   : 'พร้อมเผยแพร่ทุกช่องทาง'}
@@ -360,7 +360,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
           <button
             type="button"
             onClick={() => onNavigate('ads')}
-            className="text-left stripe-card-interactive p-4 flex flex-col justify-between gap-3 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
+            className="text-left stripe-card-interactive p-4 flex flex-col justify-between gap-3 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25"
           >
             <div className="w-full flex items-center justify-between gap-2">
               <span className="h-9 w-9 rounded-lg bg-[#FFFBEB] border border-[#FDE68A]/70 text-[#B45309] flex items-center justify-center shrink-0">
@@ -372,14 +372,14 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
             </div>
 
             <div className="space-y-0.5 min-w-0">
-              <p className="text-xs font-medium text-[#697386] truncate">ยอดใช้จ่ายแอดสะสม</p>
+              <p className="text-xs font-medium text-[#64748B] truncate">ยอดใช้จ่ายแอดสะสม</p>
               <p
                 data-testid="kpi-value-spend"
-                className="text-2xl font-semibold tracking-[-0.025em] text-[#0A2540] tabular-nums"
+                className="text-2xl font-semibold tracking-[-0.025em] text-[#0F172A] tabular-nums"
               >
                 ฿{totalSpend.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </p>
-              <p className="text-[11px] text-[#697386] truncate tabular-nums">
+              <p className="text-[11px] text-[#64748B] truncate tabular-nums">
                 กำลังรัน {activeCampaignsCount} แคมเปญโฆษณา
               </p>
             </div>
@@ -389,7 +389,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
           <button
             type="button"
             onClick={() => onNavigate('ads')}
-            className="text-left stripe-card-interactive p-4 flex flex-col justify-between gap-3 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
+            className="text-left stripe-card-interactive p-4 flex flex-col justify-between gap-3 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25"
           >
             <div className="w-full flex items-center justify-between gap-2">
               <span className="h-9 w-9 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0]/70 text-[#047857] flex items-center justify-center shrink-0">
@@ -401,14 +401,14 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
             </div>
 
             <div className="space-y-0.5 min-w-0">
-              <p className="text-xs font-medium text-[#697386] truncate">ยอดทักแชทจากโฆษณา</p>
+              <p className="text-xs font-medium text-[#64748B] truncate">ยอดทักแชทจากโฆษณา</p>
               <p
                 data-testid="kpi-value-messages"
-                className="text-2xl font-semibold tracking-[-0.025em] text-[#0A2540] tabular-nums"
+                className="text-2xl font-semibold tracking-[-0.025em] text-[#0F172A] tabular-nums"
               >
                 {totalMessages.toLocaleString('th-TH')}
               </p>
-              <p className="text-[11px] text-[#697386] truncate tabular-nums">
+              <p className="text-[11px] text-[#64748B] truncate tabular-nums">
                 ต้นทุนต่อแชท {totalMessages > 0 ? `฿${(totalSpend / totalMessages).toFixed(2)}` : '-'}
               </p>
             </div>
@@ -418,7 +418,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
           <button
             type="button"
             onClick={() => onNavigate('rules')}
-            className="text-left stripe-card-interactive p-4 flex flex-col justify-between gap-3 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
+            className="text-left stripe-card-interactive p-4 flex flex-col justify-between gap-3 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25"
           >
             <div className="w-full flex items-center justify-between gap-2">
               <span className="h-9 w-9 rounded-lg bg-[#F0F9FF] border border-[#BAE6FD]/70 text-[#0369A1] flex items-center justify-center shrink-0">
@@ -430,14 +430,14 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
             </div>
 
             <div className="space-y-0.5 min-w-0">
-              <p className="text-xs font-medium text-[#697386] truncate">กฎบอทอัตโนมัติ</p>
+              <p className="text-xs font-medium text-[#64748B] truncate">กฎบอทอัตโนมัติ</p>
               <p
                 data-testid="kpi-value-rules"
-                className="text-2xl font-semibold tracking-[-0.025em] text-[#0A2540] tabular-nums"
+                className="text-2xl font-semibold tracking-[-0.025em] text-[#0F172A] tabular-nums"
               >
                 {activeRulesCount.toLocaleString('th-TH')}
               </p>
-              <p className="text-[11px] text-[#697386] truncate">เฝ้าระวังงบแอดตลอด 24 ชม.</p>
+              <p className="text-[11px] text-[#64748B] truncate">เฝ้าระวังงบแอดตลอด 24 ชม.</p>
             </div>
           </button>
         </div>
@@ -456,7 +456,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
           <div
             role="tablist"
             aria-label="เลือกหมวดหมู่กิจกรรม"
-            className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-3 gap-1 border border-[#E3E8EE]/70"
+            className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-3 gap-1 border border-[#E7EAF0]/70"
           >
             {/* Tab 1: โพสต์ล่าสุด */}
             <button
@@ -466,23 +466,23 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               onClick={() => setActiveHubTab('posts')}
               className={`relative min-h-[38px] sm:min-h-[36px] px-1.5 sm:px-2.5 rounded-md text-[11.5px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 activeHubTab === 'posts'
-                  ? 'text-[#0A2540]'
-                  : 'text-[#425466] hover:text-[#0A2540]'
+                  ? 'text-[#0F172A]'
+                  : 'text-[#334155] hover:text-[#0F172A]'
               }`}
             >
               {activeHubTab === 'posts' && (
                 <motion.span
                   layoutId="dashboardHubTab"
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E3E8EE]/60"
+                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E7EAF0]/60"
                 />
               )}
               <span className="relative z-10 whitespace-nowrap">โพสต์ล่าสุด</span>
               <span
                 className={`relative z-10 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums ${
                   activeHubTab === 'posts'
-                    ? 'bg-[#635BFF]/[0.08] text-[#635BFF]'
-                    : 'bg-[#E3E8EE]/70 text-[#425466]'
+                    ? 'bg-[#7C3AED]/[0.08] text-[#7C3AED]'
+                    : 'bg-[#E7EAF0]/70 text-[#334155]'
                 }`}
               >
                 {posts.length}
@@ -497,15 +497,15 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               onClick={() => setActiveHubTab('campaigns')}
               className={`relative min-h-[38px] sm:min-h-[36px] px-1.5 sm:px-2.5 rounded-md text-[11.5px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 activeHubTab === 'campaigns'
-                  ? 'text-[#0A2540]'
-                  : 'text-[#425466] hover:text-[#0A2540]'
+                  ? 'text-[#0F172A]'
+                  : 'text-[#334155] hover:text-[#0F172A]'
               }`}
             >
               {activeHubTab === 'campaigns' && (
                 <motion.span
                   layoutId="dashboardHubTab"
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E3E8EE]/60"
+                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E7EAF0]/60"
                 />
               )}
               <span className="relative z-10 whitespace-nowrap">แคมเปญแอด</span>
@@ -513,7 +513,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                 className={`relative z-10 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums ${
                   activeHubTab === 'campaigns'
                     ? 'bg-[#FFFBEB] text-[#B45309]'
-                    : 'bg-[#E3E8EE]/70 text-[#425466]'
+                    : 'bg-[#E7EAF0]/70 text-[#334155]'
                 }`}
               >
                 {campaigns.length}
@@ -528,15 +528,15 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               onClick={() => setActiveHubTab('activity')}
               className={`relative min-h-[38px] sm:min-h-[36px] px-1.5 sm:px-2.5 rounded-md text-[11.5px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 activeHubTab === 'activity'
-                  ? 'text-[#0A2540]'
-                  : 'text-[#425466] hover:text-[#0A2540]'
+                  ? 'text-[#0F172A]'
+                  : 'text-[#334155] hover:text-[#0F172A]'
               }`}
             >
               {activeHubTab === 'activity' && (
                 <motion.span
                   layoutId="dashboardHubTab"
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E3E8EE]/60"
+                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E7EAF0]/60"
                 />
               )}
               <span className="relative z-10 whitespace-nowrap">กิจกรรมระบบ</span>
@@ -544,7 +544,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                 className={`relative z-10 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums ${
                   activeHubTab === 'activity'
                     ? 'bg-[#F0F9FF] text-[#0369A1]'
-                    : 'bg-[#E3E8EE]/70 text-[#425466]'
+                    : 'bg-[#E7EAF0]/70 text-[#334155]'
                 }`}
               >
                 {auditLogs.length}
@@ -554,7 +554,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
 
           {/* Slim Utility Bar */}
           <div className="px-1 flex items-center justify-between gap-2 text-xs">
-            <span className="text-[#697386] font-medium tabular-nums truncate">
+            <span className="text-[#64748B] font-medium tabular-nums truncate">
               {activeHubTab === 'posts' && `แสดง ${Math.min(posts.length, 4)} จาก ${posts.length} โพสต์ล่าสุด`}
               {activeHubTab === 'campaigns' &&
                 `แคมเปญที่กำลังทำงาน ${activeCampaignsCount} จาก ${campaigns.length} รายการ`}
@@ -566,7 +566,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('calendar')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#635BFF] hover:text-[#5248E5] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>ดูทั้งหมด →</span>
               </button>
@@ -575,7 +575,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('ads')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#635BFF] hover:text-[#5248E5] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>จัดการแอด →</span>
               </button>
@@ -584,7 +584,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('rules')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#635BFF] hover:text-[#5248E5] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>ตั้งค่ากฎบอท →</span>
               </button>
@@ -611,7 +611,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               return (
                 <div
                   key={post.id}
-                  className="p-3.5 sm:px-4 flex items-start gap-3 hover:bg-[#F5F5F7]/50 transition-colors"
+                  className="p-3.5 sm:px-4 flex items-start gap-3 hover:bg-[#F7F8FA]/50 transition-colors"
                 >
                   {/* Left: Square Thumbnail (52x52) */}
                   {thumb ? (
@@ -619,17 +619,17 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                       src={thumb}
                       alt="ภาพประกอบโพสต์"
                       referrerPolicy="no-referrer"
-                      className="h-[52px] w-[52px] rounded-lg object-cover border border-[#E3E8EE] shrink-0"
+                      className="h-[52px] w-[52px] rounded-lg object-cover border border-[#E7EAF0] shrink-0"
                     />
                   ) : (
-                    <div className="h-[52px] w-[52px] rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] border border-[#635BFF]/15 flex items-center justify-center shrink-0">
+                    <div className="h-[52px] w-[52px] rounded-lg bg-[#7C3AED]/[0.08] text-[#7C3AED] border border-[#7C3AED]/15 flex items-center justify-center shrink-0">
                       <FileText strokeWidth={1.75} className="h-5 w-5" />
                     </div>
                   )}
 
                   {/* Center: Caption + Single Clean Metadata Row */}
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-[13.5px] font-medium text-[#0A2540] leading-snug line-clamp-2">
+                    <p className="text-[13.5px] font-medium text-[#0F172A] leading-snug line-clamp-2">
                       {post.baseCaption || post.targets[0]?.customCaption || '(ไม่มีข้อความแคปชัน)'}
                     </p>
 
@@ -650,7 +650,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                       {uniquePlatforms.map((platform) => {
                         const chip = PLATFORM_CHIP_MAP[platform] ?? {
                           label: platform,
-                          chipClass: 'bg-[#EFF1F4] text-[#425466] border border-[#E3E8EE]',
+                          chipClass: 'bg-[#EFF1F4] text-[#334155] border border-[#E7EAF0]',
                         };
                         return (
                           <span
@@ -664,7 +664,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
 
                       {/* Formatted Timestamp */}
                       {formattedTime && (
-                        <span className="text-[11px] text-[#697386] tabular-nums whitespace-nowrap">
+                        <span className="text-[11px] text-[#64748B] tabular-nums whitespace-nowrap">
                           {formattedTime}
                         </span>
                       )}
@@ -682,7 +682,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                         fbPublishedTarget ? { postTargetId: fbPublishedTarget.id } : undefined
                       )
                     }
-                    className="shrink-0 self-center text-[#635BFF] border-[#635BFF]/25 bg-[#635BFF]/[0.05] hover:bg-[#635BFF]/[0.12] hover:border-[#635BFF]/40"
+                    className="shrink-0 self-center text-[#7C3AED] border-[#7C3AED]/25 bg-[#7C3AED]/[0.05] hover:bg-[#7C3AED]/[0.12] hover:border-[#7C3AED]/40"
                   >
                     ยิงแอด
                   </Button>
@@ -692,7 +692,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
 
             {posts.length === 0 && (
               <div className="p-8 text-center space-y-3">
-                <p className="text-sm text-[#425466]">ยังไม่มีโพสต์ในระบบ</p>
+                <p className="text-sm text-[#334155]">ยังไม่มีโพสต์ในระบบ</p>
                 <Button type="button" size="sm" onClick={() => onNavigate('composer')}>
                   <PenSquare strokeWidth={1.75} className="h-3.5 w-3.5" />
                   เริ่มสร้างโพสต์แรก
@@ -712,7 +712,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               return (
                 <div
                   key={camp.id}
-                  className="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-[#F5F5F7]/50 transition-colors"
+                  className="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-[#F7F8FA]/50 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     {/* Left Status Indicator Bar */}
@@ -723,8 +723,8 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                       }`}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="truncate font-medium text-sm text-[#0A2540]">{camp.name}</p>
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-[#697386] tabular-nums">
+                      <p className="truncate font-medium text-sm text-[#0F172A]">{camp.name}</p>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B] tabular-nums">
                         <span className="inline-flex items-center gap-1">
                           <Wallet strokeWidth={1.75} className="h-3.5 w-3.5 text-[#B45309] shrink-0" />
                           <span>ใช้ไป ฿{camp.spend.toLocaleString('th-TH')}</span>
@@ -750,7 +750,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
 
             {campaigns.length === 0 && (
               <div className="p-8 text-center space-y-3">
-                <p className="text-sm text-[#425466]">ยังไม่มีแคมเปญโฆษณา</p>
+                <p className="text-sm text-[#334155]">ยังไม่มีแคมเปญโฆษณา</p>
                 <Button type="button" size="sm" onClick={() => onNavigate('boost')}>
                   <Rocket strokeWidth={1.75} className="h-3.5 w-3.5" />
                   เริ่มยิงแอดด่วน
@@ -772,7 +772,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
               return (
                 <div
                   key={log.id}
-                  className="p-3.5 sm:px-4 flex items-start gap-3 hover:bg-[#F5F5F7]/50 transition-colors"
+                  className="p-3.5 sm:px-4 flex items-start gap-3 hover:bg-[#F7F8FA]/50 transition-colors"
                 >
                   {/* Distinct Colored Icon Box on Left */}
                   <span
@@ -788,7 +788,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                   </span>
 
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-[13px] text-[#0A2540] leading-relaxed break-words">
+                    <p className="text-[13px] text-[#0F172A] leading-relaxed break-words">
                       {log.summary}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
@@ -796,7 +796,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
                         {source.label}
                       </Badge>
                       {formattedTime && (
-                        <span className="text-[11px] text-[#697386] tabular-nums">
+                        <span className="text-[11px] text-[#64748B] tabular-nums">
                           {formattedTime}
                         </span>
                       )}
@@ -807,7 +807,7 @@ export function OverviewView({ onNavigate }: OverviewViewProps) {
             })}
 
             {auditLogs.length === 0 && (
-              <div className="p-8 text-center text-sm text-[#697386]">
+              <div className="p-8 text-center text-sm text-[#64748B]">
                 ยังไม่มีประวัติการทำงานของระบบและบอทในขณะนี้
               </div>
             )}

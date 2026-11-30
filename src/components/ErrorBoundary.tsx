@@ -50,18 +50,18 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-dvh bg-[#F5F5F7] stripe-auth-aura flex items-center justify-center p-4 sm:p-6">
+        <div className="min-h-dvh bg-[#F7F8FA] stripe-auth-aura flex items-center justify-center p-4 sm:p-6">
           <Card className="max-w-md w-full p-6 sm:p-7 text-center space-y-5">
             <div className="mx-auto h-12 w-12 rounded-xl bg-[#FEF2F2] border border-[#FECDD3] text-[#BE123C] flex items-center justify-center">
               <AlertTriangle strokeWidth={1.75} className="h-6 w-6" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-lg font-semibold tracking-[-0.01em] text-[#0A2540]">
+              <h1 className="text-lg font-semibold tracking-[-0.01em] text-[#0F172A]">
                 {this.state.isFirestorePermissionError
                   ? 'ไม่สามารถเข้าถึงฐานข้อมูล Firestore ได้'
                   : 'ขออภัย ระบบพบข้อผิดพลาดชั่วคราว'}
               </h1>
-              <p className="text-sm text-[#425466] leading-relaxed">{this.state.errorMessage}</p>
+              <p className="text-sm text-[#334155] leading-relaxed">{this.state.errorMessage}</p>
             </div>
             <Button
               type="button"

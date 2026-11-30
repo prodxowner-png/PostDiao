@@ -185,16 +185,16 @@ export function LoginView() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F5F5F7] stripe-auth-aura flex flex-col items-center justify-center px-4 py-10 overflow-x-hidden">
+    <div className="min-h-dvh bg-[#F7F8FA] stripe-auth-aura flex flex-col items-center justify-center px-4 py-10 overflow-x-hidden">
       <Card className="w-full max-w-md p-6 sm:p-8 space-y-6">
         {/* Official 3D Vertical Lockup */}
         <div className="flex flex-col items-center text-center space-y-3">
           <PostDiaoLogo variant="vertical" size="lg" />
           <div className="space-y-1.5 pt-1">
-            <h1 className="text-lg font-semibold tracking-[-0.015em] text-[#0A2540]">
+            <h1 className="text-lg font-semibold tracking-[-0.015em] text-[#0F172A]">
               โพสต์เดียว ครบทุกโซเชียล ยิงแอดอัตโนมัติด้วย AI
             </h1>
-            <p className="text-xs sm:text-sm text-[#697386] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
               จัดการ Facebook, Instagram, LINE OA และโฆษณาในหน้าจอเดียวแบบเรียลไทม์
             </p>
           </div>
@@ -204,7 +204,7 @@ export function LoginView() {
         {isPhoneOtpAvailable && <div
           role="tablist"
           aria-label="เลือกวิธีเข้าสู่ระบบ"
-          className="grid grid-cols-2 gap-1 rounded-lg bg-[#EFF1F4] p-1 border border-[#E3E8EE]/70"
+          className="grid grid-cols-2 gap-1 rounded-lg bg-[#EFF1F4] p-1 border border-[#E7EAF0]/70"
         >
           <button
             type="button"
@@ -212,10 +212,10 @@ export function LoginView() {
             aria-selected={activeTab === 'email'}
             onClick={() => handleSwitchTab('email')}
             disabled={isBusy}
-            className={`min-h-[40px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 ${
+            className={`min-h-[40px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25 ${
               activeTab === 'email'
-                ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                : 'text-[#697386] hover:text-[#0A2540]'
+                ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                : 'text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
             <Mail strokeWidth={1.75} className="h-3.5 w-3.5" />
@@ -227,10 +227,10 @@ export function LoginView() {
             aria-selected={activeTab === 'phone'}
             onClick={() => handleSwitchTab('phone')}
             disabled={isBusy}
-            className={`min-h-[40px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 ${
+            className={`min-h-[40px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25 ${
               activeTab === 'phone'
-                ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                : 'text-[#697386] hover:text-[#0A2540]'
+                ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                : 'text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
             <Phone strokeWidth={1.75} className="h-3.5 w-3.5" />
@@ -261,7 +261,7 @@ export function LoginView() {
           <form onSubmit={handleEmailSubmit} className="space-y-3.5">
             {emailMode === 'signup' && (
               <div className="space-y-1.5">
-                <label htmlFor="auth-display-name" className="block text-xs font-medium text-[#425466]">
+                <label htmlFor="auth-display-name" className="block text-xs font-medium text-[#334155]">
                   ชื่อร้านหรือชื่อผู้ใช้งาน (ไม่บังคับ)
                 </label>
                 <Input
@@ -277,7 +277,7 @@ export function LoginView() {
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="auth-email" className="block text-xs font-medium text-[#425466]">
+              <label htmlFor="auth-email" className="block text-xs font-medium text-[#334155]">
                 อีเมล
               </label>
               <Input
@@ -294,7 +294,7 @@ export function LoginView() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="auth-password" className="block text-xs font-medium text-[#425466]">
+                <label htmlFor="auth-password" className="block text-xs font-medium text-[#334155]">
                   รหัสผ่าน
                 </label>
                 {emailMode === 'signin' && (
@@ -302,7 +302,7 @@ export function LoginView() {
                     type="button"
                     onClick={handlePasswordReset}
                     disabled={isBusy}
-                    className="text-xs font-medium text-[#635BFF] hover:text-[#5248E5] transition-colors cursor-pointer"
+                    className="text-xs font-medium text-[#7C3AED] hover:text-[#6D28D9] transition-colors cursor-pointer"
                   >
                     {busyAction === 'reset' ? 'กำลังส่งอีเมล...' : 'ลืมรหัสผ่าน?'}
                   </button>
@@ -332,7 +332,7 @@ export function LoginView() {
               {emailMode === 'signup' ? 'สมัครสมาชิกด้วยอีเมล' : 'เข้าสู่ระบบด้วยอีเมล'}
             </Button>
 
-            <div className="text-center text-xs text-[#697386] pt-0.5">
+            <div className="text-center text-xs text-[#64748B] pt-0.5">
               {emailMode === 'signin' ? (
                 <>
                   ยังไม่มีบัญชีใช่ไหม?{' '}
@@ -343,7 +343,7 @@ export function LoginView() {
                       setError(null);
                       setInfoMessage(null);
                     }}
-                    className="font-semibold text-[#635BFF] hover:text-[#5248E5] hover:underline cursor-pointer"
+                    className="font-semibold text-[#7C3AED] hover:text-[#6D28D9] hover:underline cursor-pointer"
                   >
                     สมัครสมาชิกใหม่
                   </button>
@@ -358,7 +358,7 @@ export function LoginView() {
                       setError(null);
                       setInfoMessage(null);
                     }}
-                    className="font-semibold text-[#635BFF] hover:text-[#5248E5] hover:underline cursor-pointer"
+                    className="font-semibold text-[#7C3AED] hover:text-[#6D28D9] hover:underline cursor-pointer"
                   >
                     กลับไปเข้าสู่ระบบ
                   </button>
@@ -372,7 +372,7 @@ export function LoginView() {
             {!confirmationResult ? (
               <form onSubmit={handleSendOtp} className="space-y-3.5">
                 <div className="space-y-1.5">
-                  <label htmlFor="auth-phone" className="block text-xs font-medium text-[#425466]">
+                  <label htmlFor="auth-phone" className="block text-xs font-medium text-[#334155]">
                     เบอร์โทรศัพท์มือถือ
                   </label>
                   <Input
@@ -386,7 +386,7 @@ export function LoginView() {
                     disabled={isBusy}
                     className="tabular-nums"
                   />
-                  <p className="text-[11px] text-[#697386]">
+                  <p className="text-[11px] text-[#64748B]">
                     ระบบจะแปลงเบอร์มือถือไทย (ขึ้นต้นด้วย 0) เป็น +66 ให้อัตโนมัติ
                   </p>
                 </div>
@@ -404,14 +404,14 @@ export function LoginView() {
               <form onSubmit={handleVerifyOtp} className="space-y-3.5">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="auth-otp" className="block text-xs font-medium text-[#425466]">
+                    <label htmlFor="auth-otp" className="block text-xs font-medium text-[#334155]">
                       รหัส OTP 6 หลัก
                     </label>
                     <button
                       type="button"
                       onClick={handleResetPhoneFlow}
                       disabled={isBusy}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#635BFF] hover:text-[#5248E5] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#7C3AED] hover:text-[#6D28D9] cursor-pointer"
                     >
                       <ArrowLeft strokeWidth={1.75} className="h-3.5 w-3.5" />
                       เปลี่ยนเบอร์โทร
@@ -455,7 +455,7 @@ export function LoginView() {
               <div className="w-full border-t border-[#EDF2F7]" />
             </div>
             <div className="relative flex justify-center text-[11px]">
-              <span className="bg-white px-3 text-[#697386]">หรือดำเนินการต่อด้วย</span>
+              <span className="bg-white px-3 text-[#64748B]">หรือดำเนินการต่อด้วย</span>
             </div>
           </div>
 
@@ -495,18 +495,18 @@ export function LoginView() {
             type="button"
             onClick={enterDemoMode}
             disabled={isBusy}
-            className="w-full min-h-[52px] flex items-center justify-between px-4 py-3 rounded-lg border border-[#E3E8EE] bg-[#EFF1F4]/70 hover:bg-[#EFF1F4] hover:border-[#CBD5E1] active:scale-[0.985] transition-all cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
+            className="w-full min-h-[52px] flex items-center justify-between px-4 py-3 rounded-lg border border-[#E7EAF0] bg-[#EFF1F4]/70 hover:bg-[#EFF1F4] hover:border-[#CBD5E1] active:scale-[0.985] transition-all cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25"
           >
             <span className="w-4 shrink-0" aria-hidden="true" />
             <span className="flex flex-col items-center leading-snug text-center">
-              <span className="text-sm font-medium text-[#0A2540]">
+              <span className="text-sm font-medium text-[#0F172A]">
                 เข้าสู่พื้นที่ทำงานสาธิต
               </span>
-              <span className="text-[11px] font-normal text-[#697386] mt-0.5">
+              <span className="text-[11px] font-normal text-[#64748B] mt-0.5">
                 (Demo Workspace)
               </span>
             </span>
-            <ArrowRight strokeWidth={1.75} className="w-4 h-4 text-[#697386] shrink-0" />
+            <ArrowRight strokeWidth={1.75} className="w-4 h-4 text-[#64748B] shrink-0" />
           </button>
         </div>
 
@@ -517,24 +517,24 @@ export function LoginView() {
         )}
 
         {/* Calm Value Strip */}
-        <div className="pt-5 border-t border-[#EDF2F7] space-y-2.5 text-xs text-[#425466]">
+        <div className="pt-5 border-t border-[#EDF2F7] space-y-2.5 text-xs text-[#334155]">
           <div className="flex items-center gap-2.5">
-            <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
+            <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
             <span>ปรับแคปชันแยกสไตล์ด้วย Gemini AI ให้ครบทั้ง 3 ช่องทาง</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <TrendingUp strokeWidth={1.75} className="h-4 w-4 text-[#697386] shrink-0" />
+            <TrendingUp strokeWidth={1.75} className="h-4 w-4 text-[#64748B] shrink-0" />
             <span>ซิงก์สถานะโพสต์และโฆษณาแบบเรียลไทม์ผ่าน Cloud Firestore</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <ShieldCheck strokeWidth={1.75} className="h-4 w-4 text-[#697386] shrink-0" />
+            <ShieldCheck strokeWidth={1.75} className="h-4 w-4 text-[#64748B] shrink-0" />
             <span>มาตรฐานความปลอดภัยเข้ารหัสระดับองค์กร พร้อมเพดานงบรายวัน</span>
           </div>
         </div>
 
         {/* Refined Developer Credit Footer */}
         <footer className="pt-4 border-t border-[#EDF2F7] text-center">
-          <p className="text-[11px] font-medium tracking-[0.2em] text-[#697386] uppercase">
+          <p className="text-[11px] font-medium tracking-[0.2em] text-[#64748B] uppercase">
             — DEVELOPED BY THODSAWAT —
           </p>
         </footer>

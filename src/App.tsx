@@ -100,8 +100,8 @@ function PostDiaoRouter() {
 
   if (!authReady || (user && loadingData)) {
     return (
-      <div className="min-h-dvh bg-[#F5F5F7] flex flex-col items-center justify-center gap-3 text-[#425466]">
-        <Loader2 strokeWidth={1.75} className="h-6 w-6 animate-spin text-[#635BFF]" />
+      <div className="min-h-dvh bg-[#F7F8FA] flex flex-col items-center justify-center gap-3 text-[#334155]">
+        <Loader2 strokeWidth={1.75} className="h-6 w-6 animate-spin text-[#7C3AED]" />
         <p className="text-sm font-medium">กำลังเตรียมพื้นที่ทำงาน PostDiao...</p>
       </div>
     );
@@ -109,39 +109,39 @@ function PostDiaoRouter() {
 
   if (user && firestoreError) {
     return (
-      <div className="min-h-dvh bg-[#F5F5F7] stripe-auth-aura flex items-center justify-center px-4 py-10">
+      <div className="min-h-dvh bg-[#F7F8FA] stripe-auth-aura flex items-center justify-center px-4 py-10">
         <Card className="w-full max-w-md p-6 sm:p-7 space-y-5">
           <div className="flex flex-col items-center text-center space-y-2.5">
             <div className="h-12 w-12 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] flex items-center justify-center">
               <AlertTriangle strokeWidth={1.75} className="h-6 w-6" />
             </div>
-            <h1 className="text-lg font-semibold tracking-[-0.01em] text-[#0A2540]">
+            <h1 className="text-lg font-semibold tracking-[-0.01em] text-[#0F172A]">
               เข้าสู่ระบบสำเร็จ แต่ Cloud Firestore บล็อกการเชื่อมต่อ
             </h1>
-            <p className="text-xs text-[#697386]">
+            <p className="text-xs text-[#64748B]">
               บัญชีที่เข้าสู่ระบบ:{' '}
-              <span className="font-medium text-[#0A2540]">
+              <span className="font-medium text-[#0F172A]">
                 {user.email || user.phoneNumber || user.uid}
               </span>
             </p>
           </div>
 
-          <div className="rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] p-4 space-y-2 text-xs text-[#425466] leading-relaxed">
-            <p className="font-medium text-[#0A2540] break-words">
+          <div className="rounded-lg bg-[#EFF1F4] border border-[#E7EAF0] p-4 space-y-2 text-xs text-[#334155] leading-relaxed">
+            <p className="font-medium text-[#0F172A] break-words">
               รายละเอียด: {firestoreError}
             </p>
-            <p className="text-[#697386]">
+            <p className="text-[#64748B]">
               หากระบบแจ้งว่าไม่มีสิทธิ์หรือติด App Check กรุณาตรวจสอบ:
             </p>
             <ol className="list-decimal pl-4 space-y-1">
               <li>
-                ตรวจสอบว่าได้ deploy <span className="font-medium text-[#0A2540]">firestore.rules</span> ลงฐานข้อมูล{' '}
-                <span className="font-medium text-[#0A2540]">postdiao</span> แล้ว
+                ตรวจสอบว่าได้ deploy <span className="font-medium text-[#0F172A]">firestore.rules</span> ลงฐานข้อมูล{' '}
+                <span className="font-medium text-[#0F172A]">postdiao</span> แล้ว
               </li>
               <li>
-                หากเปิดบังคับ <span className="font-medium text-[#0A2540]">Firebase App Check</span> บน Cloud Firestore
-                ให้กด <span className="font-medium text-[#0A2540]">Unenforce</span> หรือตั้งค่า{' '}
-                <span className="font-medium text-[#0A2540]">VITE_FIREBASE_RECAPTCHA_SITE_KEY</span>
+                หากเปิดบังคับ <span className="font-medium text-[#0F172A]">Firebase App Check</span> บน Cloud Firestore
+                ให้ตรวจสอบการตั้งค่า App Check และ reCAPTCHA ให้ตรงกับโดเมนและแอปที่ใช้งาน โดยไม่ปิดการบังคับใช้{' '}
+                <span className="font-medium text-[#0F172A]">App Check</span>
               </li>
               <li>กลับมากดปุ่ม “ลองเชื่อมต่ออีกครั้ง” ด้านล่าง</li>
             </ol>
@@ -158,14 +158,14 @@ function PostDiaoRouter() {
               onClick={() => void switchToDemoWorkspace()}
               className="w-full text-xs"
             >
-              <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF]" />
+              <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 text-[#7C3AED]" />
               สลับไปดูพื้นที่ทำงานสาธิต (Demo Workspace) ชั่วคราว
             </Button>
             <Button
               type="button"
               variant="ghost"
               onClick={() => void logout()}
-              className="w-full text-xs text-[#697386]"
+              className="w-full text-xs text-[#64748B]"
             >
               <LogOut strokeWidth={1.75} className="h-3.5 w-3.5" />
               ออกจากระบบ

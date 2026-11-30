@@ -472,10 +472,10 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
     return (
       <div className="max-w-lg mx-auto py-16">
         <div className="stripe-card p-8 text-center space-y-3">
-          <Loader2 className="h-6 w-6 animate-spin text-[#635BFF] mx-auto" />
+          <Loader2 className="h-6 w-6 animate-spin text-[#7C3AED] mx-auto" />
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-[#0A2540]">กำลังตรวจสอบสิทธิ์ผู้ดูแลระบบ</p>
-            <p className="text-xs text-[#697386]">ยืนยันตัวตนกับรายการอีเมลผู้ดูแล (ADMIN_EMAILS)</p>
+            <p className="text-sm font-semibold text-[#0F172A]">กำลังตรวจสอบสิทธิ์ผู้ดูแลระบบ</p>
+            <p className="text-xs text-[#64748B]">ยืนยันตัวตนกับรายการอีเมลผู้ดูแล (ADMIN_EMAILS)</p>
           </div>
         </div>
       </div>
@@ -491,15 +491,15 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
             <ShieldAlert strokeWidth={1.75} className="h-6 w-6" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-lg font-semibold text-[#0A2540]">จำกัดสิทธิ์เฉพาะผู้ดูแลระบบ</h1>
-            <p className="text-sm text-[#425466] leading-relaxed">
+            <h1 className="text-lg font-semibold text-[#0F172A]">จำกัดสิทธิ์เฉพาะผู้ดูแลระบบ</h1>
+            <p className="text-sm text-[#334155] leading-relaxed">
               {errorMsg ??
                 'หน้านี้เปิดให้เข้าถึงเฉพาะอีเมลผู้ดูแลที่กำหนดไว้ในตัวแปรระบบ ADMIN_EMAILS เท่านั้น'}
             </p>
             {user?.email && (
-              <p className="text-xs text-[#697386] pt-1 break-all">
+              <p className="text-xs text-[#64748B] pt-1 break-all">
                 บัญชีที่เข้าสู่ระบบปัจจุบัน:{' '}
-                <span className="font-medium text-[#0A2540]">{user.email}</span>
+                <span className="font-medium text-[#0F172A]">{user.email}</span>
               </p>
             )}
           </div>
@@ -537,15 +537,15 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
               Owner Approval Console
             </Badge>
             {reviewerEmail && (
-              <span className="text-[11px] text-[#697386] truncate max-w-full">
-                ผู้ดูแล: <span className="text-[#0A2540] font-medium">{reviewerEmail}</span>
+              <span className="text-[11px] text-[#64748B] truncate max-w-full">
+                ผู้ดูแล: <span className="text-[#0F172A] font-medium">{reviewerEmail}</span>
               </span>
             )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#0A2540] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-semibold text-[#0F172A] tracking-tight">
             อนุมัติสลิปการชำระเงิน
           </h1>
-          <p className="text-sm text-[#425466]">
+          <p className="text-sm text-[#334155]">
             ตรวจสอบสลิปโอน PromptPay และอนุมัติเปิดสิทธิ์แพ็กเกจแบบ 1 คลิก
           </p>
         </div>
@@ -569,31 +569,31 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="stripe-card p-4">
-          <p className="text-xs font-medium text-[#425466]">รอตรวจสอบ</p>
+          <p className="text-xs font-medium text-[#334155]">รอตรวจสอบ</p>
           <p className="text-2xl font-semibold text-[#B45309] font-sans tabular-nums tracking-tight mt-1">
             {counts.pending}
           </p>
         </div>
         <div className="stripe-card p-4">
-          <p className="text-xs font-medium text-[#425466]">อนุมัติแล้ว</p>
+          <p className="text-xs font-medium text-[#334155]">อนุมัติแล้ว</p>
           <p className="text-2xl font-semibold text-[#047857] font-sans tabular-nums tracking-tight mt-1">
             {counts.approved}
           </p>
         </div>
         <div className="stripe-card p-4">
-          <p className="text-xs font-medium text-[#425466]">ปฏิเสธแล้ว</p>
-          <p className="text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-tight mt-1">
+          <p className="text-xs font-medium text-[#334155]">ปฏิเสธแล้ว</p>
+          <p className="text-2xl font-semibold text-[#0F172A] font-sans tabular-nums tracking-tight mt-1">
             {counts.rejected}
           </p>
         </div>
         <div className="stripe-card p-4">
-          <p className="text-xs font-medium text-[#425466] flex items-center gap-1 truncate">
-            <Crown strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF] shrink-0" />
+          <p className="text-xs font-medium text-[#334155] flex items-center gap-1 truncate">
+            <Crown strokeWidth={1.75} className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" />
             <span className="truncate">Founder Pass คงเหลือ</span>
           </p>
-          <p className="text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-tight mt-1">
+          <p className="text-2xl font-semibold text-[#0F172A] font-sans tabular-nums tracking-tight mt-1">
             {seatsInfo.remainingSeats}
-            <span className="text-xs font-normal text-[#697386]">/{seatsInfo.maxSeats}</span>
+            <span className="text-xs font-normal text-[#64748B]">/{seatsInfo.maxSeats}</span>
           </p>
         </div>
       </div>
@@ -621,8 +621,8 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
               onClick={() => setFilter(tab.id)}
               className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer font-sans tabular-nums shrink-0 ${
                 filter === tab.id
-                  ? 'bg-[#635BFF] text-white shadow-xs'
-                  : 'bg-white border border-[#E3E8EE] text-[#425466] hover:border-[#CBD5E1] hover:text-[#0A2540]'
+                  ? 'bg-[#7C3AED] text-white shadow-xs'
+                  : 'bg-white border border-[#E7EAF0] text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]'
               }`}
             >
               {tab.label}
@@ -633,7 +633,7 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
         <div className="relative w-full sm:w-64">
           <Search
             strokeWidth={1.75}
-            className="h-3.5 w-3.5 text-[#697386] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
           />
           <Input
             type="search"
@@ -649,8 +649,8 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
       {/* Slips List Card */}
       <section className="stripe-card overflow-hidden">
         {refreshing && slips.length === 0 ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-2 text-[#697386]">
-            <Loader2 className="h-5 w-5 animate-spin text-[#635BFF]" />
+          <div className="py-12 flex flex-col items-center justify-center gap-2 text-[#64748B]">
+            <Loader2 className="h-5 w-5 animate-spin text-[#7C3AED]" />
             <span className="text-xs">กำลังโหลดรายการสลิป...</span>
           </div>
         ) : errorMsg ? (
@@ -660,10 +660,10 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
           </div>
         ) : filteredSlips.length === 0 ? (
           <div className="py-14 px-4 text-center space-y-1.5">
-            <p className="text-sm font-medium text-[#0A2540]">
+            <p className="text-sm font-medium text-[#0F172A]">
               {searchQuery.trim() ? 'ไม่พบรายการสลิปที่ตรงกับคำค้นหา' : 'ไม่มีรายการสลิปในหมวดนี้'}
             </p>
-            <p className="text-xs text-[#697386]">
+            <p className="text-xs text-[#64748B]">
               {searchQuery.trim()
                 ? 'ลองล้างคำค้นหาหรือสลับตัวกรองสถานะด้านบน'
                 : 'เมื่อมีลูกค้าแจ้งชำระเงินผ่าน PromptPay QR รายการจะแสดงที่นี่ทันที'}
@@ -679,7 +679,7 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
               return (
                 <article
                   key={slip.id}
-                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F5F5F7]/60 transition-colors"
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F7F8FA]/60 transition-colors"
                 >
                   <div className="flex items-start gap-3.5 min-w-0">
                     {safeImg ? (
@@ -687,21 +687,21 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
                         type="button"
                         onClick={() => setPreviewSlip(slip)}
                         aria-label={`ดูรูปสลิปของ ${slip.workspaceName}`}
-                        className="relative group h-20 w-16 rounded-lg overflow-hidden border border-[#E3E8EE] bg-[#EFF1F4] shrink-0 cursor-pointer"
+                        className="relative group h-20 w-16 rounded-lg overflow-hidden border border-[#E7EAF0] bg-[#EFF1F4] shrink-0 cursor-pointer"
                       >
                         <img
                           src={slip.slipImageUrl}
                           alt={`สลิป ${slip.workspaceName}`}
                           className="h-full w-full object-cover"
                         />
-                        <span className="absolute inset-0 bg-[#0A2540]/0 group-hover:bg-[#0A2540]/35 flex items-center justify-center transition-colors">
+                        <span className="absolute inset-0 bg-[#0F172A]/0 group-hover:bg-[#0F172A]/35 flex items-center justify-center transition-colors">
                           <ZoomIn className="h-4 w-4 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                         </span>
                       </button>
                     ) : (
                       <div
                         aria-label="ไม่มีตัวอย่างภาพสลิป"
-                        className="h-20 w-16 rounded-lg border border-[#E3E8EE] bg-[#EFF1F4] text-[#697386] flex items-center justify-center shrink-0"
+                        className="h-20 w-16 rounded-lg border border-[#E7EAF0] bg-[#EFF1F4] text-[#64748B] flex items-center justify-center shrink-0"
                       >
                         <ImageOff strokeWidth={1.75} className="h-4 w-4" />
                       </div>
@@ -709,22 +709,22 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm font-semibold text-[#0A2540] break-words">
+                        <h2 className="text-sm font-semibold text-[#0F172A] break-words">
                           {slip.workspaceName}
                         </h2>
                         <SlipStatusBadge status={slip.status} />
                       </div>
 
-                      <p className="text-xs font-medium text-[#425466]">
+                      <p className="text-xs font-medium text-[#334155]">
                         {plan?.thaiName ?? slip.planCode}{' '}
-                        <span className="font-semibold text-[#0A2540] font-sans tabular-nums">
+                        <span className="font-semibold text-[#0F172A] font-sans tabular-nums">
                           · ฿{slip.amountThb.toLocaleString()}
                         </span>
                       </p>
 
-                      <p className="text-[11px] text-[#697386] flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans tabular-nums break-all">
+                      <p className="text-[11px] text-[#64748B] flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans tabular-nums break-all">
                         <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                          <Clock strokeWidth={1.75} className="h-3 w-3 text-[#697386]" />
+                          <Clock strokeWidth={1.75} className="h-3 w-3 text-[#64748B]" />
                           {formatDateTimeThai(slip.createdAt)}
                         </span>
                         {slip.submitterEmail && <span>· {slip.submitterEmail}</span>}
@@ -740,7 +740,7 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
                         disabled={Boolean(processingId)}
                         onClick={() => void handleReview(slip, 'reject')}
                         aria-label={`ปฏิเสธสลิปของ ${slip.workspaceName}`}
-                        className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#FECDD3] hover:bg-[#FEF2F2] text-xs font-semibold text-[#425466] hover:text-[#BE123C] inline-flex items-center justify-center gap-1.5 transition-colors active:scale-[0.985] cursor-pointer disabled:opacity-50"
+                        className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#FECDD3] hover:bg-[#FEF2F2] text-xs font-semibold text-[#334155] hover:text-[#BE123C] inline-flex items-center justify-center gap-1.5 transition-colors active:scale-[0.985] cursor-pointer disabled:opacity-50"
                       >
                         {isBusy && processingAction === 'reject' ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -766,9 +766,9 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
                       </Button>
                     </div>
                   ) : (
-                    <div className="text-[11px] text-[#697386] sm:text-right shrink-0 font-sans tabular-nums space-y-0.5 break-all">
+                    <div className="text-[11px] text-[#64748B] sm:text-right shrink-0 font-sans tabular-nums space-y-0.5 break-all">
                       {slip.reviewedAt && <p>ตรวจเมื่อ {formatDateTimeThai(slip.reviewedAt)}</p>}
-                      {slip.slipRef && <p className="text-[#425466]">อ้างอิง {slip.slipRef}</p>}
+                      {slip.slipRef && <p className="text-[#334155]">อ้างอิง {slip.slipRef}</p>}
                     </div>
                   )}
                 </article>
@@ -785,21 +785,21 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
           aria-modal="true"
           aria-label="ภาพสลิปการโอนเงินขนาดใหญ่"
           onClick={() => setPreviewSlip(null)}
-          className="fixed inset-0 z-50 bg-[#0A2540]/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-xl border border-[#E3E8EE] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden stripe-popover my-auto"
+            className="bg-white rounded-xl border border-[#E7EAF0] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden stripe-popover my-auto"
           >
             <div className="px-4 py-3 border-b border-[#EDF2F7] flex items-center justify-between gap-2 shrink-0">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-[#0A2540] truncate">
+                  <p className="text-sm font-semibold text-[#0F172A] truncate">
                     {previewSlip.workspaceName}
                   </p>
                   <SlipStatusBadge status={previewSlip.status} />
                 </div>
-                <p className="text-xs text-[#697386] font-sans tabular-nums mt-0.5">
+                <p className="text-xs text-[#64748B] font-sans tabular-nums mt-0.5">
                   {BILLING_PLANS[previewSlip.planCode]?.thaiName ?? previewSlip.planCode} · ฿
                   {previewSlip.amountThb.toLocaleString()}
                 </p>
@@ -808,21 +808,21 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
                 type="button"
                 onClick={() => setPreviewSlip(null)}
                 aria-label="ปิดภาพสลิป"
-                className="min-h-[40px] min-w-[40px] rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] transition-colors cursor-pointer shrink-0"
+                className="min-h-[40px] min-w-[40px] rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#EFF1F4] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-4 bg-[#F5F5F7] flex items-center justify-center overflow-y-auto">
+            <div className="p-4 bg-[#F7F8FA] flex items-center justify-center overflow-y-auto">
               {isSafeSlipImageSrc(previewSlip.slipImageUrl) ? (
                 <img
                   src={previewSlip.slipImageUrl}
                   alt={`สลิปโอนเงิน ${previewSlip.workspaceName}`}
-                  className="max-h-[55vh] max-w-full w-auto rounded-lg object-contain border border-[#E3E8EE] bg-white"
+                  className="max-h-[55vh] max-w-full w-auto rounded-lg object-contain border border-[#E7EAF0] bg-white"
                 />
               ) : (
-                <div className="py-12 text-center text-xs text-[#697386] space-y-2">
+                <div className="py-12 text-center text-xs text-[#64748B] space-y-2">
                   <ImageOff strokeWidth={1.75} className="h-6 w-6 mx-auto" />
                   <p>ไม่สามารถแสดงภาพสลิปนี้ได้</p>
                 </div>
@@ -835,7 +835,7 @@ export function AdminPaymentsView({ onNavigate }: AdminPaymentsViewProps) {
                   type="button"
                   disabled={Boolean(processingId)}
                   onClick={() => void handleReview(previewSlip, 'reject')}
-                  className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#FECDD3] hover:bg-[#FEF2F2] text-xs font-semibold text-[#425466] hover:text-[#BE123C] inline-flex items-center justify-center gap-1.5 transition-colors active:scale-[0.985] cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#FECDD3] hover:bg-[#FEF2F2] text-xs font-semibold text-[#334155] hover:text-[#BE123C] inline-flex items-center justify-center gap-1.5 transition-colors active:scale-[0.985] cursor-pointer disabled:opacity-50"
                 >
                   {processingId === previewSlip.id && processingAction === 'reject' ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
