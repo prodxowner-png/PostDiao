@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { ConfirmationResult } from 'firebase/auth';
+import type { ConfirmationResult, PhoneMultiFactorInfo } from 'firebase/auth';
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,6 +31,11 @@ const RECAPTCHA_CONTAINER_ID = 'postdiao-phone-recaptcha';
 export function LoginView() {
   const {
     authError,
+    mfaHints,
+    sendGoogleMfaSms,
+    confirmGoogleMfaSms,
+    confirmGoogleMfaTotp,
+    cancelGoogleMfa,
     authDiagnosticEvents,
     lastAuthFailure,
     getDiagnosticReport,
@@ -58,10 +63,13 @@ export function LoginView() {
   const [phoneInput, setPhoneInput] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [mfaFactorUid, setMfaFactorUid] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaVerificationId, setMfaVerificationId] = useState<string | null>(null);
 
   // Shared UI state
   const [busyAction, setBusyAction] = useState<
-    'google' | 'google-redirect' | 'email' | 'reset' | 'phone-send' | 'phone-verify' | null
+    'google' | 'google-redirect' | 'email' | 'reset' | 'phone-send' | 'phone-verify' | 'mfa-send' | 'mfa-verify' | null
   >(null);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -107,6 +115,46 @@ export function LoginView() {
       await signInWithGoogleRedirect();
     } catch (err) {
       setError(mapFirebaseAuthErrorToThai(err));
+      setBusyAction(null);
+    }
+  }
+
+  const selectedMfaHint = mfaHints.find((hint) => hint.uid === mfaFactorUid) ?? mfaHints[0];
+
+  async function handleSendMfaCode() {
+    if (!selectedMfaHint || selectedMfaHint.factorId !== 'phone') return;
+    setError(null);
+    setBusyAction('mfa-send');
+    try {
+      const verificationId = await sendGoogleMfaSms(selectedMfaHint as PhoneMultiFactorInfo, 'postdiao-mfa-recaptcha');
+      setMfaVerificationId(verificationId);
+      setInfoMessage('ส่งรหัสยืนยันไปยังเบอร์ที่ลงทะเบียนไว้แล้ว กรุณากรอกรหัส SMS');
+    } catch (err) {
+      setError(mapFirebaseAuthErrorToThai(err));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleVerifyMfa(e: FormEvent) {
+    e.preventDefault();
+    if (!selectedMfaHint) return;
+    setError(null);
+    setBusyAction('mfa-verify');
+    try {
+      if (selectedMfaHint.factorId === 'totp') {
+        await confirmGoogleMfaTotp(selectedMfaHint.uid, mfaCode.trim());
+      } else if (selectedMfaHint.factorId === 'phone' && mfaVerificationId) {
+        await confirmGoogleMfaSms(mfaVerificationId, mfaCode.trim());
+      } else {
+        throw new Error('Unsupported multi-factor authentication method');
+      }
+      setMfaCode('');
+      setMfaVerificationId(null);
+      setInfoMessage('ยืนยันตัวตนสำเร็จ กำลังเข้าสู่ระบบ…');
+    } catch (err) {
+      setError(mapFirebaseAuthErrorToThai(err));
+    } finally {
       setBusyAction(null);
     }
   }
@@ -276,6 +324,46 @@ export function LoginView() {
             เบอร์โทรศัพท์ (OTP)
           </button>
         </div>
+
+        {mfaHints.length > 0 && (
+          <section className="space-y-3 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-4" aria-label="ยืนยันตัวตนหลายขั้นตอน">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold text-[#1E1B4B]">ยืนยันตัวตนอีกขั้น</h2>
+              <p className="text-xs leading-relaxed text-[#4338CA]">บัญชีนี้เปิดใช้การยืนยันตัวตนหลายขั้นตอน กรุณาเลือกวิธีที่ลงทะเบียนไว้เพื่อดำเนินการต่อ</p>
+            </div>
+            <label className="block space-y-1 text-xs font-medium text-[#312E81]">
+              วิธีการยืนยัน
+              <select value={selectedMfaHint?.uid ?? ''} onChange={(e) => { setMfaFactorUid(e.target.value); setMfaVerificationId(null); setMfaCode(''); }} className="w-full rounded-lg border border-[#C7D2FE] bg-white px-3 py-2.5 text-sm" disabled={isBusy}>
+                {mfaHints.map((hint) => (
+                  <option key={hint.uid} value={hint.uid}>
+                    {hint.factorId === 'phone' ? `SMS ${'phoneNumber' in hint ? hint.phoneNumber : 'เบอร์ที่ลงทะเบียน'}` : hint.factorId === 'totp' ? 'Authenticator app (TOTP)' : 'วิธี MFA ที่ไม่รองรับ'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selectedMfaHint?.factorId === 'phone' && !mfaVerificationId ? (
+              <>
+                <div id="postdiao-mfa-recaptcha" />
+                <Button type="button" onClick={() => void handleSendMfaCode()} disabled={isBusy} className="w-full">
+                  {busyAction === 'mfa-send' ? 'กำลังส่งรหัส…' : 'ส่งรหัส SMS'}
+                </Button>
+              </>
+            ) : selectedMfaHint?.factorId === 'totp' || mfaVerificationId ? (
+              <form onSubmit={handleVerifyMfa} className="space-y-2">
+                <label htmlFor="google-mfa-code" className="block text-xs font-medium text-[#312E81]">
+                  {selectedMfaHint.factorId === 'totp' ? 'รหัส 6 หลักจาก Authenticator app' : 'รหัส SMS 6 หลัก'}
+                </label>
+                <Input id="google-mfa-code" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={6} disabled={isBusy} />
+                <Button type="submit" disabled={isBusy || mfaCode.length !== 6} className="w-full">
+                  {busyAction === 'mfa-verify' ? 'กำลังตรวจสอบ…' : 'ยืนยันและเข้าสู่ระบบ'}
+                </Button>
+              </form>
+            ) : (
+              <p className="text-xs text-[#92400E]">วิธี MFA นี้ยังไม่รองรับ กรุณาเลือก SMS หรือ Authenticator app ที่มีในรายการ</p>
+            )}
+            <button type="button" onClick={() => { cancelGoogleMfa(); setMfaVerificationId(null); setMfaCode(''); setError(null); }} disabled={isBusy} className="text-xs text-[#4338CA] underline disabled:opacity-50">ยกเลิกการยืนยัน</button>
+          </section>
+        )}
 
         {activeError && (
           <div

@@ -12,6 +12,7 @@ import {
   browserLocalPersistence,
   createUserWithEmailAndPassword,
   getRedirectResult,
+  getMultiFactorResolver,
   onAuthStateChanged,
   onIdTokenChanged,
   RecaptchaVerifier,
@@ -23,9 +24,15 @@ import {
   signInWithPopup,
   signInWithRedirect,
   signOut,
+  PhoneAuthProvider,
+  PhoneMultiFactorGenerator,
+  TotpMultiFactorGenerator,
   updateProfile,
   type ConfirmationResult,
   type User,
+  type MultiFactorResolver,
+  type MultiFactorInfo,
+  type PhoneMultiFactorInfo,
 } from 'firebase/auth';
 import {
   collection,
@@ -138,6 +145,11 @@ export interface QuickBoostSubmitPayload {
 interface WorkspaceContextValue {
   authReady: boolean;
   authError: string | null;
+  mfaHints: MultiFactorInfo[];
+  sendGoogleMfaSms: (hint: PhoneMultiFactorInfo, recaptchaContainerId: string) => Promise<string>;
+  confirmGoogleMfaSms: (verificationId: string, code: string) => Promise<void>;
+  confirmGoogleMfaTotp: (hintUid: string, code: string) => Promise<void>;
+  cancelGoogleMfa: () => void;
   authDiagnosticEvents: AuthDiagnosticEvent[];
   lastAuthFailure: AuthFailureSnapshot | null;
   getDiagnosticReport: () => PrivacySafeDiagnosticReport;
@@ -219,6 +231,8 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
+  const [mfaHints, setMfaHints] = useState<MultiFactorInfo[]>([]);
   const [authDiagnosticEvents, setAuthDiagnosticEvents] = useState<AuthDiagnosticEvent[]>(() =>
     authDiagnostics.getEvents()
   );
@@ -461,6 +475,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
       },
       onError: (err) => {
+        if (captureMfaRequired(err)) {
+          authDiagnostics.clearRedirectPending();
+          return;
+        }
         const safeCode = sanitizeErrorCode(err) ?? 'unknown';
         // Only surface timeout as an error if a redirect was actually pending; on a normal cold visit
         // with blocked reCAPTCHA, allow LoginView to render cleanly instead of hanging.
@@ -1101,6 +1119,50 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const captureMfaRequired = useCallback((err: unknown): boolean => {
+    if (sanitizeErrorCode(err) !== 'auth/multi-factor-auth-required') return false;
+    try {
+      const resolver = getMultiFactorResolver(auth, err as Parameters<typeof getMultiFactorResolver>[1]);
+      setMfaResolver(resolver);
+      setMfaHints(resolver.hints);
+      setAuthError(null);
+    } catch {
+      setAuthError('บัญชีนี้ต้องยืนยันตัวตนหลายขั้นตอน แต่ไม่สามารถเตรียมขั้นตอนยืนยันได้ กรุณาลองเข้าสู่ระบบใหม่');
+    }
+    return true;
+  }, []);
+
+  const sendGoogleMfaSms = useCallback(async (hint: PhoneMultiFactorInfo, recaptchaContainerId: string) => {
+    if (!mfaResolver) throw new Error('MFA session expired');
+    clearPhoneRecaptcha();
+    const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, { size: 'invisible' });
+    recaptchaVerifierRef.current = verifier;
+    const provider = new PhoneAuthProvider(auth);
+    return provider.verifyPhoneNumber({ multiFactorHint: hint, session: mfaResolver.session }, verifier);
+  }, [mfaResolver, clearPhoneRecaptcha]);
+
+  const confirmGoogleMfaSms = useCallback(async (verificationId: string, code: string) => {
+    if (!mfaResolver) throw new Error('MFA session expired');
+    const credential = PhoneAuthProvider.credential(verificationId, code);
+    await mfaResolver.resolveSignIn(PhoneMultiFactorGenerator.assertion(credential));
+    setMfaResolver(null);
+    setMfaHints([]);
+    clearPhoneRecaptcha();
+  }, [mfaResolver, clearPhoneRecaptcha]);
+
+  const confirmGoogleMfaTotp = useCallback(async (hintUid: string, code: string) => {
+    if (!mfaResolver) throw new Error('MFA session expired');
+    await mfaResolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hintUid, code));
+    setMfaResolver(null);
+    setMfaHints([]);
+  }, [mfaResolver]);
+
+  const cancelGoogleMfa = useCallback(() => {
+    setMfaResolver(null);
+    setMfaHints([]);
+    clearPhoneRecaptcha();
+  }, [clearPhoneRecaptcha]);
+
   const startGoogleRedirectFlow = useCallback(async (alreadyClicked = false) => {
     setAuthError(null);
     authDiagnostics.clearFailure();
@@ -1196,6 +1258,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       await signInWithPopup(auth, googleProvider);
       setAuthError(null);
     } catch (err) {
+      if (captureMfaRequired(err)) return;
       const safeCode = sanitizeErrorCode(err) ?? 'unknown';
       if (
         safeCode === 'auth/popup-blocked' ||
@@ -2762,6 +2825,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     () => ({
       authReady,
       authError,
+      mfaHints,
+      sendGoogleMfaSms,
+      confirmGoogleMfaSms,
+      confirmGoogleMfaTotp,
+      cancelGoogleMfa,
       authDiagnosticEvents,
       lastAuthFailure,
       getDiagnosticReport,
@@ -2819,6 +2887,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [
       authReady,
       authError,
+      mfaHints,
+      sendGoogleMfaSms,
+      confirmGoogleMfaSms,
+      confirmGoogleMfaTotp,
+      cancelGoogleMfa,
       authDiagnosticEvents,
       lastAuthFailure,
       getDiagnosticReport,

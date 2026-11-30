@@ -35,6 +35,10 @@ export function mapFirebaseAuthErrorToThai(err: unknown): string {
     return `การยืนยันความปลอดภัย Firebase App Check ไม่ผ่าน (${code || 'appCheck/invalid'}) กรุณาปิดตัวบล็อกโฆษณา/ตัวบล็อกสคริปต์ของ Google แล้วรีเฟรชหน้าเพื่อลองใหม่`;
   }
 
+  if (code === 'auth/multi-factor-auth-required') {
+    return 'บัญชีนี้ต้องยืนยันตัวตนอีกขั้น กรุณาทำตามขั้นตอน SMS หรือ Authenticator app ที่แสดงบนหน้าจอ';
+  }
+
   // Redirect & storage-partitioning errors
   if (
     code === 'auth/missing-initial-state' ||

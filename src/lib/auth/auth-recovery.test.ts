@@ -67,6 +67,9 @@ test('2. mapFirebaseAuthErrorToThai never hides App Check or redirect errors as 
   const appCheckRecaptcha = mapFirebaseAuthErrorToThai({ code: 'appCheck/recaptcha-error' });
   assert.ok(appCheckRecaptcha.includes('appCheck/recaptcha-error'));
 
+  const mfaRequired = mapFirebaseAuthErrorToThai({ code: 'auth/multi-factor-auth-required' });
+  assert.ok(mfaRequired.includes('ยืนยันตัวตนอีกขั้น'));
+
   const missingState = mapFirebaseAuthErrorToThai({ code: 'auth/missing-initial-state' });
   assert.ok(missingState.includes('sessionStorage'));
   assert.ok(missingState.includes('auth/missing-initial-state'));
