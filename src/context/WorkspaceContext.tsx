@@ -9,14 +9,19 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  browserLocalPersistence,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onAuthStateChanged,
+  onIdTokenChanged,
   RecaptchaVerifier,
   sendEmailVerification,
   sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
   signInWithPhoneNumber,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
   type ConfirmationResult,
@@ -39,12 +44,23 @@ import {
 } from 'firebase/firestore';
 import {
   auth,
+  authDiagnostics,
   db,
   googleProvider,
   handleFirestoreError,
+  mapFirebaseAuthErrorToThai,
   normalizePhoneNumberToE164,
   OperationType,
+  preflightAppCheckToken,
 } from '../lib/firebase';
+import {
+  classifyPlatform,
+  isEmbeddedWebView,
+  sanitizeErrorCode,
+  type AuthDiagnosticEvent,
+  type AuthFailureSnapshot,
+  type PrivacySafeDiagnosticReport,
+} from '../lib/auth/diagnostics';
 import { createSeedBundle } from '../lib/seed';
 import { parseApiJsonResponse } from '../lib/http';
 import type {
@@ -120,6 +136,11 @@ export interface QuickBoostSubmitPayload {
 
 interface WorkspaceContextValue {
   authReady: boolean;
+  authError: string | null;
+  authDiagnosticEvents: AuthDiagnosticEvent[];
+  lastAuthFailure: AuthFailureSnapshot | null;
+  getDiagnosticReport: () => PrivacySafeDiagnosticReport;
+  clearAuthError: () => void;
   user: User | null;
   isDemoMode: boolean;
   loadingData: boolean;
@@ -139,6 +160,7 @@ interface WorkspaceContextValue {
   clearToast: () => void;
   showToast: (type: 'success' | 'error' | 'info', text: string) => void;
   signInWithGoogle: () => Promise<void>;
+  signInWithGoogleRedirect: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
@@ -195,6 +217,13 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authDiagnosticEvents, setAuthDiagnosticEvents] = useState<AuthDiagnosticEvent[]>(() =>
+    authDiagnostics.getEvents()
+  );
+  const [lastAuthFailure, setLastAuthFailure] = useState<AuthFailureSnapshot | null>(() =>
+    authDiagnostics.getLastFailure()
+  );
   const [user, setUser] = useState<User | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -202,6 +231,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return params.get('autostart') === '1';
   });
   const [loadingData, setLoadingData] = useState(false);
+
+  const intentionalLogoutRef = useRef(false);
+  const appReadyRecordedForUidRef = useRef<string | null>(null);
 
   const [workspace, setWorkspace] = useState<WorkspaceRecord | null>(null);
   const [socialAccounts, setSocialAccounts] = useState<SocialAccountRecord[]>([]);
@@ -224,6 +256,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     type: 'success' | 'error' | 'info';
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    return authDiagnostics.subscribe(() => {
+      setAuthDiagnosticEvents(authDiagnostics.getEvents());
+      setLastAuthFailure(authDiagnostics.getLastFailure());
+    });
+  }, []);
+
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
+
+  const getDiagnosticReport = useCallback((): PrivacySafeDiagnosticReport => {
+    return authDiagnostics.buildReport();
+  }, []);
 
   const showToast = useCallback((type: 'success' | 'error' | 'info', text: string) => {
     setToastMessage({ type, text });
@@ -278,16 +325,184 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [isDemoMode, user, workspace]);
 
-  // Listen to Firebase Auth
+  // Listen to Firebase Auth state, ID token refreshes, and OAuth redirect callbacks
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      if (firebaseUser) {
+    let cancelled = false;
+    let authStateFired = false;
+    let redirectSettled = false;
+    let listenerUser: User | null = null;
+    let redirectUser: User | null = null;
+    let hadAuthenticatedUser = false;
+    let initialIdTokenSeen = false;
+
+    const redirectStatus = authDiagnostics.inspectRedirectPending();
+    if (redirectStatus.pending) {
+      authDiagnostics.record('GOOGLE_CALLBACK_RETURNED', {
+        authenticated: Boolean(auth.currentUser),
+        emailVerified: auth.currentUser?.emailVerified ?? null,
+        errorCode: redirectStatus.sessionStorageLost ? 'storage/session-storage-lost' : null,
+      });
+    }
+
+    const finalizeIfReady = () => {
+      if (cancelled || !authStateFired || !redirectSettled) return;
+      const resolvedUser = redirectUser ?? listenerUser ?? auth.currentUser ?? null;
+      setUser(resolvedUser);
+      if (resolvedUser) {
+        hadAuthenticatedUser = true;
+        intentionalLogoutRef.current = false;
         setIsDemoMode(false);
+        setAuthError(null);
       }
       setAuthReady(true);
+    };
+
+    const unsubAuth = onAuthStateChanged(
+      auth,
+      (firebaseUser) => {
+        if (cancelled) return;
+        listenerUser = firebaseUser;
+        authDiagnostics.record('AUTH_STATE_CHANGED', {
+          authenticated: Boolean(firebaseUser),
+          emailVerified: firebaseUser?.emailVerified ?? null,
+        });
+
+        if (firebaseUser) {
+          hadAuthenticatedUser = true;
+          intentionalLogoutRef.current = false;
+          authDiagnostics.record('AUTH_USER_CONFIRMED', {
+            authenticated: true,
+            emailVerified: firebaseUser.emailVerified,
+          });
+          setAuthError(null);
+        } else if (hadAuthenticatedUser && !intentionalLogoutRef.current) {
+          authDiagnostics.record('AUTH_USER_LOST', {
+            authenticated: false,
+            emailVerified: null,
+            errorCode: 'auth/session-lost',
+          });
+        }
+
+        authStateFired = true;
+        if (redirectSettled) {
+          setUser(firebaseUser);
+          if (firebaseUser) setIsDemoMode(false);
+          setAuthReady(true);
+        } else {
+          finalizeIfReady();
+        }
+      },
+      (err) => {
+        if (cancelled) return;
+        const safeCode = sanitizeErrorCode(err) ?? 'auth/listener-error';
+        authDiagnostics.record('AUTH_STATE_CHANGED', {
+          authenticated: false,
+          emailVerified: null,
+          errorCode: safeCode,
+        });
+        setAuthError(mapFirebaseAuthErrorToThai(err));
+        authStateFired = true;
+        finalizeIfReady();
+      }
+    );
+
+    const unsubToken = onIdTokenChanged(auth, (firebaseUser) => {
+      if (cancelled || !firebaseUser) return;
+      if (initialIdTokenSeen) {
+        authDiagnostics.record('FIREBASE_ID_TOKEN_REFRESHED', {
+          authenticated: true,
+          emailVerified: firebaseUser.emailVerified,
+        });
+      }
+      initialIdTokenSeen = true;
     });
-    return () => unsub();
+
+    // Bounded timeout prevents a stalled/blocked reCAPTCHA script from locking the app on loading forever
+    const REDIRECT_TIMEOUT_MS = 12000;
+    let redirectTimer: ReturnType<typeof setTimeout> | null = null;
+    const redirectPromise = Promise.race([
+      getRedirectResult(auth),
+      new Promise<never>((_, reject) => {
+        redirectTimer = setTimeout(() => {
+          const timeoutErr = new Error('Redirect result timed out') as Error & { code?: string };
+          timeoutErr.code = 'auth/redirect-timeout';
+          reject(timeoutErr);
+        }, REDIRECT_TIMEOUT_MS);
+      }),
+    ]);
+
+    redirectPromise
+      .then((credential) => {
+        if (cancelled) return;
+        if (credential?.user) {
+          redirectUser = credential.user;
+          authDiagnostics.clearRedirectPending();
+          authDiagnostics.record('GET_REDIRECT_RESULT_COMPLETED', {
+            authenticated: true,
+            emailVerified: credential.user.emailVerified,
+          });
+          setAuthError(null);
+        } else if (redirectStatus.pending) {
+          authDiagnostics.clearRedirectPending();
+          const current = listenerUser ?? auth.currentUser;
+          if (!current) {
+            const emptyCode = redirectStatus.sessionStorageLost
+              ? 'storage/session-storage-lost'
+              : 'auth/redirect-returned-no-user';
+            authDiagnostics.record('GET_REDIRECT_RESULT_EMPTY', {
+              authenticated: false,
+              emailVerified: null,
+              errorCode: emptyCode,
+            });
+            setAuthError(mapFirebaseAuthErrorToThai({ code: emptyCode }));
+          }
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const safeCode = sanitizeErrorCode(err) ?? 'unknown';
+        // Only surface timeout as an error if a redirect was actually pending; on a normal cold visit
+        // with blocked reCAPTCHA, allow LoginView to render cleanly instead of hanging.
+        if (safeCode === 'auth/redirect-timeout' && !redirectStatus.pending) {
+          return;
+        }
+        authDiagnostics.clearRedirectPending();
+        authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
+          authenticated: false,
+          emailVerified: null,
+          errorCode: safeCode,
+        });
+        setAuthError(mapFirebaseAuthErrorToThai(err));
+
+        if (
+          safeCode.includes('app-check') ||
+          safeCode === 'auth/internal-error' ||
+          safeCode === 'auth/redirect-timeout'
+        ) {
+          void preflightAppCheckToken(4000).then((check) => {
+            if (!cancelled && !check.ok && check.errorCode) {
+              authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
+                authenticated: false,
+                emailVerified: null,
+                errorCode: check.errorCode,
+              });
+            }
+          });
+        }
+      })
+      .finally(() => {
+        if (redirectTimer) clearTimeout(redirectTimer);
+        if (cancelled) return;
+        redirectSettled = true;
+        finalizeIfReady();
+      });
+
+    return () => {
+      cancelled = true;
+      if (redirectTimer) clearTimeout(redirectTimer);
+      unsubAuth();
+      unsubToken();
+    };
   }, []);
 
   // Resolve Owner Admin capability whenever auth or demo mode changes
@@ -375,7 +590,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       let currentOp = OperationType.GET;
       let currentPath = `workspaces/${workspaceId}`;
 
+      authDiagnostics.record('FIRESTORE_CONNECTION_STARTED', {
+        authenticated: true,
+        emailVerified: currentUser.emailVerified,
+      });
+      authDiagnostics.record('WORKSPACE_BOOTSTRAP_STARTED', {
+        authenticated: true,
+        emailVerified: currentUser.emailVerified,
+      });
+
       try {
+        authDiagnostics.record('FIRESTORE_WORKSPACE_GET', {
+          authenticated: true,
+          emailVerified: currentUser.emailVerified,
+        });
         const directWsRef = doc(db, 'workspaces', workspaceId);
         const directWsSnap = await getDoc(directWsRef);
 
@@ -386,6 +614,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         if (!existingWorkspaceDoc) {
           currentOp = OperationType.LIST;
           currentPath = wsPath;
+          authDiagnostics.record('FIRESTORE_WORKSPACE_QUERY', {
+            authenticated: true,
+            emailVerified: currentUser.emailVerified,
+          });
           const wsQuery = query(
             collection(db, wsPath),
             where('ownerId', '==', currentUser.uid)
@@ -594,18 +826,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
       } catch (err) {
         if (!cancelled) {
+          const safeCode = sanitizeErrorCode(err) ?? 'firestore/bootstrap-failed';
           const message = err instanceof Error ? err.message : String(err);
-          console.error(
-            'Firestore bootstrap error:',
-            JSON.stringify({
-              operationType: currentOp,
-              path: currentPath,
-              uid: currentUser.uid,
-              email: currentUser.email,
-              error: message,
-            })
-          );
-          setFirestoreError(message);
+          authDiagnostics.record('WORKSPACE_BOOTSTRAP_FAILED', {
+            authenticated: true,
+            emailVerified: currentUser.emailVerified,
+            errorCode: safeCode,
+          });
+          console.error('[PostDiao Firestore Bootstrap Error]', {
+            operationType: currentOp,
+            path: currentPath,
+            errorCode: safeCode,
+          });
+          setFirestoreError(`${message} (${safeCode})`);
           setLoadingData(false);
         }
         return;
@@ -616,12 +849,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const wsDocPath = `workspaces/${workspaceId}`;
       const handleListenerError = (err: unknown, op: OperationType, path: string) => {
         if (cancelled) return;
+        const safeCode = sanitizeErrorCode(err) ?? 'firestore/listener-error';
         const message = err instanceof Error ? err.message : String(err);
-        console.error(
-          'Firestore listener error:',
-          JSON.stringify({ operationType: op, path, error: message })
-        );
-        setFirestoreError(message);
+        authDiagnostics.record('WORKSPACE_BOOTSTRAP_FAILED', {
+          authenticated: true,
+          emailVerified: currentUser.emailVerified,
+          errorCode: safeCode,
+        });
+        console.error('[PostDiao Firestore Listener Error]', {
+          operationType: op,
+          path,
+          errorCode: safeCode,
+        });
+        setFirestoreError(`${message} (${safeCode})`);
         setLoadingData(false);
       };
 
@@ -639,6 +879,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
                 createdAt: timestampToIso(d.createdAt),
                 updatedAt: timestampToIso(d.updatedAt),
               });
+              if (appReadyRecordedForUidRef.current !== currentUser.uid) {
+                appReadyRecordedForUidRef.current = currentUser.uid;
+                authDiagnostics.record('APPLICATION_READY', {
+                  authenticated: true,
+                  emailVerified: currentUser.emailVerified,
+                });
+              }
             }
           },
           (err) => handleListenerError(err, OperationType.GET, wsDocPath)
@@ -750,7 +997,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
               .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
             setPaymentSlips(rows);
           },
-          (err) => handleFirestoreError(err, OperationType.LIST, 'paymentSlips')
+          (err) => handleListenerError(err, OperationType.LIST, 'paymentSlips')
         )
       );
 
@@ -774,6 +1021,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         )
       );
 
+      authDiagnostics.record('WORKSPACE_BOOTSTRAP_COMPLETED', {
+        authenticated: true,
+        emailVerified: currentUser.emailVerified,
+      });
       setLoadingData(false);
     }
 
@@ -850,16 +1101,143 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const signInWithGoogle = useCallback(async () => {
-    await signInWithPopup(auth, googleProvider);
+  const startGoogleRedirectFlow = useCallback(async (alreadyClicked = false) => {
+    setAuthError(null);
+    authDiagnostics.clearFailure();
+    if (!alreadyClicked) {
+      authDiagnostics.record('AUTH_BUTTON_CLICKED', {
+        authenticated: Boolean(auth.currentUser),
+        emailVerified: auth.currentUser?.emailVerified ?? null,
+      });
+    }
+
+    const platform = classifyPlatform();
+    if (isEmbeddedWebView(platform)) {
+      const webViewErr = new Error('Embedded WebView OAuth blocked') as Error & { code?: string };
+      webViewErr.code = 'auth/embedded-webview-unsupported';
+      authDiagnostics.record('AUTH_REDIRECT_STARTED', {
+        authenticated: false,
+        emailVerified: null,
+        errorCode: webViewErr.code,
+      });
+      setAuthError(mapFirebaseAuthErrorToThai(webViewErr));
+      throw webViewErr;
+    }
+
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      authDiagnostics.record('AUTH_PERSISTENCE_SET', {
+        authenticated: Boolean(auth.currentUser),
+        emailVerified: auth.currentUser?.emailVerified ?? null,
+      });
+      authDiagnostics.markRedirectPending();
+      authDiagnostics.record('AUTH_REDIRECT_STARTED', {
+        authenticated: Boolean(auth.currentUser),
+        emailVerified: auth.currentUser?.emailVerified ?? null,
+      });
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      authDiagnostics.clearRedirectPending();
+      const safeCode = sanitizeErrorCode(err) ?? 'unknown';
+      authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
+        authenticated: false,
+        emailVerified: null,
+        errorCode: safeCode,
+      });
+      if (safeCode.includes('app-check') || safeCode === 'auth/internal-error') {
+        const check = await preflightAppCheckToken(4000);
+        if (!check.ok && check.errorCode) {
+          authDiagnostics.record('GET_REDIRECT_RESULT_FAILED', {
+            authenticated: false,
+            emailVerified: null,
+            errorCode: check.errorCode,
+          });
+        }
+      }
+      setAuthError(mapFirebaseAuthErrorToThai(err));
+      throw err;
+    }
   }, []);
 
+  const signInWithGoogleRedirect = useCallback(async () => {
+    await startGoogleRedirectFlow(false);
+  }, [startGoogleRedirectFlow]);
+
+  const signInWithGoogle = useCallback(async () => {
+    setAuthError(null);
+    authDiagnostics.clearFailure();
+    authDiagnostics.record('AUTH_BUTTON_CLICKED', {
+      authenticated: Boolean(auth.currentUser),
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+    });
+
+    const platform = classifyPlatform();
+    if (isEmbeddedWebView(platform)) {
+      const webViewErr = new Error('Embedded WebView OAuth blocked') as Error & { code?: string };
+      webViewErr.code = 'auth/embedded-webview-unsupported';
+      authDiagnostics.record('AUTH_POPUP_STARTED', {
+        authenticated: false,
+        emailVerified: null,
+        errorCode: webViewErr.code,
+      });
+      setAuthError(mapFirebaseAuthErrorToThai(webViewErr));
+      throw webViewErr;
+    }
+
+    // IMPORTANT: Keep signInWithPopup synchronous inside the click handler (no preceding await)
+    // so Android Chrome and Desktop Chrome preserve user-gesture activation and do not block the popup.
+    // Persistence is already configured at Auth initialization via initializeAuth().
+    authDiagnostics.record('AUTH_POPUP_STARTED', {
+      authenticated: Boolean(auth.currentUser),
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+    });
+
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setAuthError(null);
+    } catch (err) {
+      const safeCode = sanitizeErrorCode(err) ?? 'unknown';
+      if (
+        safeCode === 'auth/popup-blocked' ||
+        safeCode === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        authDiagnostics.record('AUTH_POPUP_STARTED', {
+          authenticated: false,
+          emailVerified: null,
+          errorCode: safeCode,
+        });
+        await startGoogleRedirectFlow(true);
+        return;
+      }
+
+      authDiagnostics.record('AUTH_POPUP_STARTED', {
+        authenticated: false,
+        emailVerified: null,
+        errorCode: safeCode,
+      });
+      if (safeCode.includes('app-check') || safeCode === 'auth/internal-error') {
+        const check = await preflightAppCheckToken(4000);
+        if (!check.ok && check.errorCode) {
+          authDiagnostics.record('AUTH_POPUP_STARTED', {
+            authenticated: false,
+            emailVerified: null,
+            errorCode: check.errorCode,
+          });
+        }
+      }
+      setAuthError(mapFirebaseAuthErrorToThai(err));
+      throw err;
+    }
+  }, [startGoogleRedirectFlow]);
+
   const signInWithEmail = useCallback(async (email: string, password: string) => {
+    setAuthError(null);
     await signInWithEmailAndPassword(auth, email.trim(), password);
   }, []);
 
   const signUpWithEmail = useCallback(
     async (email: string, password: string, displayName?: string) => {
+      setAuthError(null);
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
       if (displayName && displayName.trim()) {
         await updateProfile(cred.user, { displayName: displayName.trim() });
@@ -906,6 +1284,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const enterDemoMode = useCallback(() => {
     setFirestoreError(null);
+    setAuthError(null);
     setIsDemoMode(true);
   }, []);
 
@@ -915,11 +1294,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    intentionalLogoutRef.current = true;
+    appReadyRecordedForUidRef.current = null;
     if (user) {
       await signOut(auth);
     }
     setIsDemoMode(false);
     setFirestoreError(null);
+    setAuthError(null);
     setWorkspace(null);
     setSocialAccounts([]);
     setAdAccounts([]);
@@ -933,10 +1315,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const switchToDemoWorkspace = useCallback(async () => {
+    intentionalLogoutRef.current = true;
+    appReadyRecordedForUidRef.current = null;
     if (user) {
       await signOut(auth);
     }
     setFirestoreError(null);
+    setAuthError(null);
     setIsDemoMode(true);
   }, [user]);
 
@@ -2376,6 +2761,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const value = useMemo<WorkspaceContextValue>(
     () => ({
       authReady,
+      authError,
+      authDiagnosticEvents,
+      lastAuthFailure,
+      getDiagnosticReport,
+      clearAuthError,
       user,
       isDemoMode,
       loadingData,
@@ -2395,6 +2785,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       clearToast,
       showToast,
       signInWithGoogle,
+      signInWithGoogleRedirect,
       signInWithEmail,
       signUpWithEmail,
       sendPasswordReset,
@@ -2427,6 +2818,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }),
     [
       authReady,
+      authError,
+      authDiagnosticEvents,
+      lastAuthFailure,
+      getDiagnosticReport,
+      clearAuthError,
       user,
       isDemoMode,
       loadingData,
@@ -2446,6 +2842,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       clearToast,
       showToast,
       signInWithGoogle,
+      signInWithGoogleRedirect,
       signInWithEmail,
       signUpWithEmail,
       sendPasswordReset,
