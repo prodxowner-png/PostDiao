@@ -3,6 +3,10 @@ import type { ConfirmationResult } from 'firebase/auth';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
   KeyRound,
   Loader2,
   Mail,
@@ -26,7 +30,13 @@ const RECAPTCHA_CONTAINER_ID = 'postdiao-phone-recaptcha';
 
 export function LoginView() {
   const {
+    authError,
+    authDiagnosticEvents,
+    lastAuthFailure,
+    getDiagnosticReport,
+    clearAuthError,
     signInWithGoogle,
+    signInWithGoogleRedirect,
     signInWithEmail,
     signUpWithEmail,
     sendPasswordReset,
@@ -51,12 +61,15 @@ export function LoginView() {
 
   // Shared UI state
   const [busyAction, setBusyAction] = useState<
-    'google' | 'email' | 'reset' | 'phone-send' | 'phone-verify' | null
+    'google' | 'google-redirect' | 'email' | 'reset' | 'phone-send' | 'phone-verify' | null
   >(null);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [copiedDiagnostics, setCopiedDiagnostics] = useState(false);
 
   const isBusy = busyAction !== null;
+  const activeError = error || authError;
 
   useEffect(() => {
     return () => {
@@ -67,11 +80,13 @@ export function LoginView() {
   function handleSwitchTab(nextTab: AuthTab) {
     setActiveTab(nextTab);
     setError(null);
+    clearAuthError();
     setInfoMessage(null);
   }
 
   async function handleGoogleLogin() {
     setError(null);
+    clearAuthError();
     setInfoMessage(null);
     setBusyAction('google');
     try {
@@ -83,9 +98,34 @@ export function LoginView() {
     }
   }
 
+  async function handleGoogleRedirectLogin() {
+    setError(null);
+    clearAuthError();
+    setInfoMessage(null);
+    setBusyAction('google-redirect');
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      setError(mapFirebaseAuthErrorToThai(err));
+      setBusyAction(null);
+    }
+  }
+
+  async function handleCopyDiagnostics() {
+    const report = getDiagnosticReport();
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+      setCopiedDiagnostics(true);
+      setTimeout(() => setCopiedDiagnostics(false), 2500);
+    } catch {
+      setShowDiagnostics(true);
+    }
+  }
+
   async function handleEmailSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    clearAuthError();
     setInfoMessage(null);
 
     const trimmedEmail = email.trim();
@@ -237,12 +277,88 @@ export function LoginView() {
           </button>
         </div>
 
-        {error && (
+        {activeError && (
           <div
             role="alert"
             className="rounded-lg border border-[#FECDD3] bg-[#FEF2F2] px-3.5 py-3 text-xs text-[#BE123C] leading-relaxed"
           >
-            {error}
+            {activeError}
+          </div>
+        )}
+
+        {(activeError || lastAuthFailure) && (
+          <div
+            role="status"
+            data-testid="auth-diagnostic-panel"
+            className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-3 text-xs text-[#92400E] space-y-2"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5 min-w-0">
+                <p className="font-medium text-[#78350F]">รหัสวิเคราะห์การเข้าสู่ระบบ (ไม่ระบุตัวตน)</p>
+                <p className="font-mono text-[11px] font-semibold break-all text-[#B45309]">
+                  {lastAuthFailure
+                    ? `${lastAuthFailure.stage} · ${lastAuthFailure.errorCode}`
+                    : 'AUTH_ERROR_RECORDED'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyDiagnostics()}
+                className="shrink-0 inline-flex items-center gap-1 rounded-md border border-[#FCD34D] bg-white px-2 py-1 text-[11px] font-medium text-[#78350F] hover:bg-[#FEF3C7] transition-colors cursor-pointer"
+              >
+                {copiedDiagnostics ? (
+                  <Check strokeWidth={1.75} className="h-3 w-3 text-[#047857]" />
+                ) : (
+                  <Copy strokeWidth={1.75} className="h-3 w-3" />
+                )}
+                {copiedDiagnostics ? 'คัดลอกแล้ว' : 'คัดลอก'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setShowDiagnostics((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#92400E] hover:text-[#78350F] cursor-pointer"
+              >
+                {showDiagnostics ? (
+                  <ChevronUp strokeWidth={1.75} className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown strokeWidth={1.75} className="h-3.5 w-3.5" />
+                )}
+                {showDiagnostics
+                  ? 'ซ่อนลำดับเหตุการณ์'
+                  : `ดูลำดับเหตุการณ์ (${authDiagnosticEvents.length})`}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleGoogleRedirectLogin()}
+                disabled={isBusy}
+                className="text-[11px] font-semibold text-[#635BFF] hover:text-[#5248E5] underline cursor-pointer disabled:opacity-60"
+              >
+                {busyAction === 'google-redirect'
+                  ? 'กำลังเปลี่ยนเส้นทางไป Google...'
+                  : 'ลองเข้าสู่ระบบ Google แบบ Redirect'}
+              </button>
+            </div>
+
+            {showDiagnostics && (
+              <div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-[#FDE68A] bg-white/80 p-2 font-mono text-[10px] leading-relaxed text-[#425466] space-y-1">
+                {authDiagnosticEvents.slice(-12).map((ev, idx) => (
+                  <div key={`${ev.timestamp}-${idx}`} className="break-all">
+                    <span className="text-[#697386]">{ev.timestamp.slice(11, 19)}</span>{' '}
+                    <span className="font-semibold text-[#0A2540]">{ev.stage}</span>
+                    {ev.errorCode ? (
+                      <span className="text-[#BE123C]"> [{ev.errorCode}]</span>
+                    ) : null}{' '}
+                    <span className="text-[#697386]">
+                      ({ev.platform} · auth:{ev.authenticated ? '1' : '0'})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

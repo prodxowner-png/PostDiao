@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Loader2, LogOut, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Loader2, LogOut, RefreshCw, Sparkles } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { WorkspaceProvider, useWorkspace } from './context/WorkspaceContext';
 import { LoginView } from './components/LoginView';
@@ -65,12 +65,15 @@ function PostDiaoRouter() {
     isDemoMode,
     loadingData,
     firestoreError,
+    lastAuthFailure,
+    getDiagnosticReport,
     retryBootstrap,
     switchToDemoWorkspace,
     logout,
   } = useWorkspace();
   const [activeView, setActiveView] = useState<AppView>(resolveInitialView);
   const [preselectedPostTargetId, setPreselectedPostTargetId] = useState<string | null>(null);
+  const [copiedDiag, setCopiedDiag] = useState(false);
 
   useEffect(() => {
     function handlePopState() {
@@ -108,6 +111,16 @@ function PostDiaoRouter() {
   }
 
   if (user && firestoreError) {
+    const handleCopyDiag = async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(getDiagnosticReport(), null, 2));
+        setCopiedDiag(true);
+        setTimeout(() => setCopiedDiag(false), 2500);
+      } catch {
+        // Ignore clipboard errors
+      }
+    };
+
     return (
       <div className="min-h-dvh bg-[#F5F5F7] stripe-auth-aura flex items-center justify-center px-4 py-10">
         <Card className="w-full max-w-md p-6 sm:p-7 space-y-5">
@@ -119,9 +132,9 @@ function PostDiaoRouter() {
               เข้าสู่ระบบสำเร็จ แต่ Cloud Firestore บล็อกการเชื่อมต่อ
             </h1>
             <p className="text-xs text-[#697386]">
-              บัญชีที่เข้าสู่ระบบ:{' '}
+              สถานะบัญชี:{' '}
               <span className="font-medium text-[#0A2540]">
-                {user.email || user.phoneNumber || user.uid}
+                {user.email || user.phoneNumber || 'เข้าสู่ระบบแล้ว'}
               </span>
             </p>
           </div>
@@ -130,6 +143,11 @@ function PostDiaoRouter() {
             <p className="font-medium text-[#0A2540] break-words">
               รายละเอียด: {firestoreError}
             </p>
+            {lastAuthFailure && (
+              <p className="font-mono text-[11px] text-[#B45309] break-all">
+                รหัสวิเคราะห์: {lastAuthFailure.stage} · {lastAuthFailure.errorCode}
+              </p>
+            )}
             <p className="text-[#697386]">
               หากระบบแจ้งว่าไม่มีสิทธิ์หรือติด App Check กรุณาตรวจสอบ:
             </p>
@@ -139,9 +157,8 @@ function PostDiaoRouter() {
                 <span className="font-medium text-[#0A2540]">postdiao</span> แล้ว
               </li>
               <li>
-                หากเปิดบังคับ <span className="font-medium text-[#0A2540]">Firebase App Check</span> บน Cloud Firestore
-                ให้กด <span className="font-medium text-[#0A2540]">Unenforce</span> หรือตั้งค่า{' '}
-                <span className="font-medium text-[#0A2540]">VITE_FIREBASE_RECAPTCHA_SITE_KEY</span>
+                ตรวจสอบว่า <span className="font-medium text-[#0A2540]">Firebase App Check (reCAPTCHA Enterprise)</span>{' '}
+                ลงทะเบียน Site Key ตรงกับ Web App ID แล้ว
               </li>
               <li>กลับมากดปุ่ม “ลองเชื่อมต่ออีกครั้ง” ด้านล่าง</li>
             </ol>
@@ -151,6 +168,19 @@ function PostDiaoRouter() {
             <Button type="button" onClick={retryBootstrap} className="w-full">
               <RefreshCw strokeWidth={1.75} className="h-4 w-4" />
               ลองเชื่อมต่ออีกครั้ง
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void handleCopyDiag()}
+              className="w-full text-xs"
+            >
+              {copiedDiag ? (
+                <Check strokeWidth={1.75} className="h-3.5 w-3.5 text-[#047857]" />
+              ) : (
+                <Copy strokeWidth={1.75} className="h-3.5 w-3.5 text-[#697386]" />
+              )}
+              {copiedDiag ? 'คัดลอกข้อมูลวิเคราะห์แล้ว' : 'คัดลอกข้อมูลวิเคราะห์ (ไม่ระบุตัวตน)'}
             </Button>
             <Button
               type="button"

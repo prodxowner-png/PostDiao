@@ -2,10 +2,11 @@
   "projectId": "postdiao",
   "appId": "1:87949494202:web:b6d6320fb8553e0f20bf83",
   "apiKey": "AIzaSyDx6lwcmhnJa36gH9t6TUEw1EE3mHW8Yrk",
-  "authDomain": "postdiao.firebaseapp.com",
+  "authDomain": "postdiao.web.app",
   "firestoreDatabaseId": "postdiao",
   "storageBucket": "postdiao.firebasestorage.app",
   "messagingSenderId": "87949494202",
   "measurementId": "G-VW2F9D2DLL",
-  "recaptchaSiteKey": ""
+  "recaptchaSiteKey": "6LcoZDkuAAAAAHLgo1iFInzthHne-1nsS-yyjZ-o",
+  "recaptchaEnterprise": true
 }
