@@ -57,6 +57,7 @@ export function LoginView() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   const isBusy = busyAction !== null;
+  const isPhoneOtpAvailable = import.meta.env.DEV;
 
   useEffect(() => {
     return () => {
@@ -199,8 +200,8 @@ export function LoginView() {
           </div>
         </div>
 
-        {/* Auth Method Segmented Tabs */}
-        <div
+        {/* Auth Method Segmented Tabs — Phone OTP is development-only on the free plan */}
+        {isPhoneOtpAvailable && <div
           role="tablist"
           aria-label="เลือกวิธีเข้าสู่ระบบ"
           className="grid grid-cols-2 gap-1 rounded-lg bg-[#EFF1F4] p-1 border border-[#E3E8EE]/70"
@@ -233,9 +234,9 @@ export function LoginView() {
             }`}
           >
             <Phone strokeWidth={1.75} className="h-3.5 w-3.5" />
-            เบอร์โทรศัพท์ (OTP)
+            เบอร์โทรศัพท์ (ทดสอบ OTP)
           </button>
-        </div>
+        </div>}
 
         {error && (
           <div
@@ -256,7 +257,7 @@ export function LoginView() {
         )}
 
         {/* Email / Password Panel */}
-        {activeTab === 'email' ? (
+        {activeTab === 'email' || !isPhoneOtpAvailable ? (
           <form onSubmit={handleEmailSubmit} className="space-y-3.5">
             {emailMode === 'signup' && (
               <div className="space-y-1.5">
@@ -508,6 +509,12 @@ export function LoginView() {
             <ArrowRight strokeWidth={1.75} className="w-4 h-4 text-[#697386] shrink-0" />
           </button>
         </div>
+
+        {!isPhoneOtpAvailable && (
+          <p className="px-2 text-center text-[11px] leading-relaxed text-[#8792A2]">
+            เข้าสู่ระบบได้ด้วย Google หรืออีเมล · Phone OTP ยังไม่เปิดให้บริการในแพลนฟรี
+          </p>
+        )}
 
         {/* Calm Value Strip */}
         <div className="pt-5 border-t border-[#EDF2F7] space-y-2.5 text-xs text-[#425466]">
