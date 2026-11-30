@@ -20,16 +20,13 @@ import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { AuthDiagnosticTracker, sanitizeErrorCode } from './auth/diagnostics';
 import { initializeAuthWithFallback } from './auth/auth-initialization';
+import { resolvePostDiaoAuthDomain } from './auth/auth-domain';
 
 export { mapFirebaseAuthErrorToThai, normalizePhoneNumberToE164 } from './auth/errors';
 
-const FIRST_PARTY_AUTH_DOMAINS = new Set(['postdiao.web.app', 'postdiao.firebaseapp.com']);
-
 function resolveAuthDomain(): string {
-  if (typeof window !== 'undefined' && FIRST_PARTY_AUTH_DOMAINS.has(window.location.hostname)) {
-    return window.location.hostname;
-  }
-  return firebaseConfig.authDomain;
+  if (typeof window === 'undefined') return firebaseConfig.authDomain;
+  return resolvePostDiaoAuthDomain(window.location.hostname, firebaseConfig.authDomain);
 }
 
 export const resolvedAuthDomain = resolveAuthDomain();
