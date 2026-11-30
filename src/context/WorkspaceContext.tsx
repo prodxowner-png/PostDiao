@@ -9,7 +9,9 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  browserLocalPersistence,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onAuthStateChanged,
   RecaptchaVerifier,
   sendEmailVerification,
@@ -17,7 +19,9 @@ import {
   signInWithEmailAndPassword,
   signInWithPhoneNumber,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
+  setPersistence,
   updateProfile,
   type ConfirmationResult,
   type User,
@@ -42,6 +46,7 @@ import {
   db,
   googleProvider,
   handleFirestoreError,
+  mapFirebaseAuthErrorToThai,
   normalizePhoneNumberToE164,
   OperationType,
 } from '../lib/firebase';
@@ -120,6 +125,8 @@ export interface QuickBoostSubmitPayload {
 
 interface WorkspaceContextValue {
   authReady: boolean;
+  authError: string | null;
+  authDiagnostic: string | null;
   user: User | null;
   isDemoMode: boolean;
   loadingData: boolean;
@@ -195,6 +202,8 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authDiagnostic, setAuthDiagnostic] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -278,16 +287,57 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [isDemoMode, user, workspace]);
 
-  // Listen to Firebase Auth
+  // Resolve Google redirect before exposing the login screen on mobile browsers.
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      if (firebaseUser) {
-        setIsDemoMode(false);
-      }
+    let cancelled = false;
+    let authStateResolved = false;
+    let redirectResolved = false;
+    let observedUser: User | null = null;
+    let redirectUser: User | null = null;
+
+    const publishAuthState = () => {
+      if (cancelled || !authStateResolved || !redirectResolved) return;
+      const resolvedUser = redirectUser ?? observedUser ?? auth.currentUser;
+      setUser(resolvedUser);
+      if (resolvedUser) setIsDemoMode(false);
       setAuthReady(true);
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      observedUser = firebaseUser;
+      authStateResolved = true;
+      publishAuthState();
+    }, (error) => {
+      if (cancelled) return;
+      const code = typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code ?? 'unknown') : 'unknown';
+      setAuthDiagnostic(`AUTH_LISTENER_ERROR:${code}`);
+      setAuthError(mapFirebaseAuthErrorToThai(error));
+      authStateResolved = true;
+      publishAuthState();
     });
-    return () => unsub();
+
+    void getRedirectResult(auth)
+      .then((result) => {
+        if (cancelled) return;
+        redirectUser = result?.user ?? null;
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        const code = typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code ?? 'unknown') : 'unknown';
+        setAuthDiagnostic(`AUTH_REDIRECT_ERROR:${code}`);
+        setAuthError(mapFirebaseAuthErrorToThai(error));
+      })
+      .finally(() => {
+        redirectResolved = true;
+        publishAuthState();
+      });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   // Resolve Owner Admin capability whenever auth or demo mode changes
@@ -851,7 +901,24 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    await signInWithPopup(auth, googleProvider);
+    setAuthError(null);
+    const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent);
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      if (isMobile) {
+        setAuthDiagnostic('AUTH_REDIRECT_STARTING');
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const code = typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code ?? 'unknown') : 'unknown';
+      setAuthDiagnostic(`AUTH_SIGN_IN_FAILED:${code}`);
+      console.error('Google sign-in failed:', { code, platform: isMobile ? 'mobile' : 'desktop' });
+      throw error;
+    }
   }, []);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
@@ -2376,6 +2443,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const value = useMemo<WorkspaceContextValue>(
     () => ({
       authReady,
+      authError,
+      authDiagnostic,
       user,
       isDemoMode,
       loadingData,
@@ -2427,6 +2496,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }),
     [
       authReady,
+      authError,
+      authDiagnostic,
       user,
       isDemoMode,
       loadingData,

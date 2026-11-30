@@ -34,6 +34,8 @@ export function LoginView() {
     confirmPhoneSignIn,
     clearPhoneRecaptcha,
     enterDemoMode,
+    authError,
+    authDiagnostic,
   } = useWorkspace();
 
   const [activeTab, setActiveTab] = useState<AuthTab>('email');
@@ -199,6 +201,18 @@ export function LoginView() {
             </p>
           </div>
         </div>
+
+        {authError && (
+          <div role="alert" className="rounded-lg border border-[#FECDD3] bg-[#FEF2F2] px-3.5 py-3 text-xs text-[#BE123C] leading-relaxed">
+            {authError}
+          </div>
+        )}
+        {authDiagnostic && authDiagnostic !== 'AUTH_NO_USER' && (
+          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-800 leading-relaxed">
+            รหัสวิเคราะห์การเข้าสู่ระบบ: <span className="font-mono font-semibold">{authDiagnostic}</span>
+            <p className="mt-1 text-[11px] text-amber-700">ส่งรหัสนี้ให้ทีมพัฒนาได้ โดยไม่ต้องส่งรหัสผ่านหรือ Token</p>
+          </div>
+        )}
 
         {/* Auth Method Segmented Tabs — Phone OTP is development-only on the free plan */}
         {isPhoneOtpAvailable && <div
