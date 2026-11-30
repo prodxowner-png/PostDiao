@@ -1,21 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, LogOut, RefreshCw, Sparkles } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { WorkspaceProvider, useWorkspace } from './context/WorkspaceContext';
 import { LoginView } from './components/LoginView';
 import { AppShell } from './components/AppShell';
-import { OverviewView } from './components/views/OverviewView';
-import { ComposerView } from './components/views/ComposerView';
-import { CalendarView } from './components/views/CalendarView';
-import { GrowthInsightsView } from './components/views/GrowthInsightsView';
-import { AdsDashboardView } from './components/views/AdsDashboardView';
-import { QuickBoostView } from './components/views/QuickBoostView';
-import { RulesView } from './components/views/RulesView';
-import { ConnectionsView } from './components/views/ConnectionsView';
-import { AccountSettingsView } from './components/views/AccountSettingsView';
-import { BillingView } from './components/views/BillingView';
-import { AdminPaymentsView } from './components/views/AdminPaymentsView';
-import { OwnerAdminConsoleView } from './components/views/OwnerAdminConsoleView';
+// Route-level splitting keeps the login and initial workspace shell lightweight.
+const OverviewView = lazy(() => import('./components/views/OverviewView').then((m) => ({ default: m.OverviewView })));
+const ComposerView = lazy(() => import('./components/views/ComposerView').then((m) => ({ default: m.ComposerView })));
+const CalendarView = lazy(() => import('./components/views/CalendarView').then((m) => ({ default: m.CalendarView })));
+const GrowthInsightsView = lazy(() => import('./components/views/GrowthInsightsView').then((m) => ({ default: m.GrowthInsightsView })));
+const AdsDashboardView = lazy(() => import('./components/views/AdsDashboardView').then((m) => ({ default: m.AdsDashboardView })));
+const QuickBoostView = lazy(() => import('./components/views/QuickBoostView').then((m) => ({ default: m.QuickBoostView })));
+const RulesView = lazy(() => import('./components/views/RulesView').then((m) => ({ default: m.RulesView })));
+const ConnectionsView = lazy(() => import('./components/views/ConnectionsView').then((m) => ({ default: m.ConnectionsView })));
+const AccountSettingsView = lazy(() => import('./components/views/AccountSettingsView').then((m) => ({ default: m.AccountSettingsView })));
+const BillingView = lazy(() => import('./components/views/BillingView').then((m) => ({ default: m.BillingView })));
+const OwnerAdminConsoleView = lazy(() => import('./components/views/OwnerAdminConsoleView').then((m) => ({ default: m.OwnerAdminConsoleView })));
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import type { AppView } from './lib/types';
@@ -182,6 +182,14 @@ function PostDiaoRouter() {
 
   return (
     <AppShell activeView={activeView} onNavigate={(v) => handleNavigate(v)}>
+      <Suspense
+        fallback={
+          <div className="min-h-[40vh] flex items-center justify-center gap-2 text-sm text-[#64748B]" role="status">
+            <Loader2 className="h-4 w-4 animate-spin text-[#7C3AED]" />
+            กำลังเปิดหน้า...
+          </div>
+        }
+      >
       {activeView === 'overview' && <OverviewView onNavigate={handleNavigate} />}
       {activeView === 'composer' && <ComposerView onNavigate={(v) => handleNavigate(v)} />}
       {activeView === 'calendar' && <CalendarView onNavigate={handleNavigate} />}
@@ -200,6 +208,7 @@ function PostDiaoRouter() {
       {(activeView === 'admin_console' || activeView === 'admin_payments') && (
         <OwnerAdminConsoleView onNavigate={(v) => handleNavigate(v)} />
       )}
+      </Suspense>
     </AppShell>
   );
 }
