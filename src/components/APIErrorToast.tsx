@@ -150,27 +150,27 @@ export function APIErrorToast({ onNavigate, autoHideMs = 12_000 }: APIErrorToast
                   </Badge>
                   <Badge
                     variant={isWarning ? 'warning' : 'destructive'}
-                    className="px-1.5 py-0.5 text-[11px] font-mono tabular-nums"
+                    className="px-1.5 py-0.5 text-[11px] font-sans tabular-nums"
                   >
                     HTTP {err.status}
                   </Badge>
                 </div>
-                <p className="text-sm font-semibold text-[#0A2540] leading-snug">{err.title}</p>
-                <p className="text-xs text-[#425466] leading-relaxed">{err.message}</p>
+                <p className="text-sm font-semibold text-[#0F172A] leading-snug">{err.title}</p>
+                <p className="text-xs text-[#334155] leading-relaxed">{err.message}</p>
               </div>
 
               <button
                 type="button"
                 onClick={() => dismiss(err.id)}
                 aria-label="ปิดการแจ้งเตือนข้อผิดพลาด"
-                className="h-10 w-10 sm:h-8 sm:w-8 -mr-1 -mt-1 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
+                className="h-10 w-10 sm:h-8 sm:w-8 -mr-1 -mt-1 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#EFF1F4] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] px-3 py-2.5 text-xs text-[#425466] leading-relaxed">
-              <span className="font-semibold text-[#0A2540]">คำแนะนำ: </span>
+            <div className="rounded-lg bg-[#EFF1F4] border border-[#E7EAF0] px-3 py-2.5 text-xs text-[#334155] leading-relaxed">
+              <span className="font-semibold text-[#0F172A]">คำแนะนำ: </span>
               {err.instruction}
             </div>
 
