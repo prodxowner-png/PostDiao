@@ -38,10 +38,10 @@ export function PostDiaoLogo({
 
   const emblem = (
     <span
-      className={`${ICON_DIM[size]} relative inline-flex items-center justify-center shrink-0 overflow-hidden shadow-[0_6px_16px_-4px_rgba(99,91,255,0.42)]`}
+      className={`${ICON_DIM[size]} relative inline-flex items-center justify-center shrink-0 overflow-hidden shadow-[0_6px_16px_-4px_rgba(124,58,237,0.42)]`}
       style={{
         boxShadow:
-          'inset 0 1px 1px rgba(255,255,255,0.45), 0 6px 16px -4px rgba(99,91,255,0.42)',
+          'inset 0 1px 1px rgba(255,255,255,0.45), 0 6px 16px -4px rgba(124,58,237,0.42)',
       }}
       aria-hidden="true"
     >
@@ -53,8 +53,8 @@ export function PostDiaoLogo({
       >
         <defs>
           <linearGradient id={bgGradId} x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#4338CA" />
-            <stop offset="52%" stopColor="#635BFF" />
+            <stop offset="0%" stopColor="#4F46E5" />
+            <stop offset="52%" stopColor="#7C3AED" />
             <stop offset="100%" stopColor="#7C3AED" />
           </linearGradient>
           <linearGradient id={bevelGradId} x1="32" y1="0" x2="32" y2="28" gradientUnits="userSpaceOnUse">
@@ -101,7 +101,7 @@ export function PostDiaoLogo({
         />
         <path
           d="M27.8 39.2L35.4 31.6L32.1 42.1L27.8 39.2Z"
-          fill="#635BFF"
+          fill="#7C3AED"
           fillOpacity="0.45"
         />
 
@@ -125,8 +125,8 @@ export function PostDiaoLogo({
 
   const wordmark = (
     <span className={`font-bold tracking-[-0.025em] leading-none ${TEXT_SIZE[size]}`}>
-      <span className="text-[#0A2540]">Post</span>
-      <span className="text-[#635BFF]">Diao</span>
+      <span className="text-[#0F172A]">Post</span>
+      <span className="text-[#7C3AED]">Diao</span>
     </span>
   );
 
