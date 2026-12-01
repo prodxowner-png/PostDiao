@@ -66,23 +66,23 @@ function TrendTooltip({ active, payload }: CustomTooltipProps) {
   return (
     <div className="stripe-popover px-3.5 py-2.5 text-xs space-y-1.5 min-w-[205px]">
       <div className="flex items-center justify-between gap-3 border-b border-[#EDF2F7] pb-1.5">
-        <p className="font-semibold text-[#0A2540]">{point.fullDateLabel}</p>
-        <span className="font-sans tabular-nums text-[11px] font-medium text-[#697386]">
+        <p className="font-semibold text-[#0F172A]">{point.fullDateLabel}</p>
+        <span className="font-sans tabular-nums text-[11px] font-medium text-[#64748B]">
           ฿{point.spend.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
         </span>
       </div>
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[#425466]">
-            <span className="h-2 w-2 rounded-full bg-[#635BFF] shrink-0" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 text-[#334155]">
+            <span className="h-2 w-2 rounded-full bg-[#7C3AED] shrink-0" aria-hidden="true" />
             CTR
           </span>
-          <span className="font-sans tabular-nums font-semibold text-[#635BFF]">
+          <span className="font-sans tabular-nums font-semibold text-[#7C3AED]">
             {point.ctr.toFixed(2)}%
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[#425466]">
+          <span className="inline-flex items-center gap-1.5 text-[#334155]">
             <span className="h-2 w-2 rounded-full bg-[#047857] shrink-0" aria-hidden="true" />
             Conversion Rate
           </span>
@@ -91,7 +91,7 @@ function TrendTooltip({ active, payload }: CustomTooltipProps) {
           </span>
         </div>
       </div>
-      <div className="pt-1.5 border-t border-[#EDF2F7] grid grid-cols-3 gap-1.5 text-[10.5px] text-[#697386] font-sans tabular-nums">
+      <div className="pt-1.5 border-t border-[#EDF2F7] grid grid-cols-3 gap-1.5 text-[10.5px] text-[#64748B] font-sans tabular-nums">
         <span>แสดง {point.impressions.toLocaleString()}</span>
         <span className="text-center">คลิก {point.clicks.toLocaleString()}</span>
         <span className="text-right">แชท {point.conversions.toLocaleString()}</span>
@@ -177,9 +177,9 @@ export function DashboardWidget({
       <div className="flex items-center justify-between gap-2">
         <h2
           id={`trend-heading-${gradientUid}`}
-          className="text-sm font-semibold text-[#0A2540] flex items-center gap-2 min-w-0"
+          className="text-sm font-semibold text-[#0F172A] flex items-center gap-2 min-w-0"
         >
-          <span className="h-7 w-7 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+          <span className="h-7 w-7 rounded-lg bg-[#7C3AED]/[0.08] text-[#7C3AED] flex items-center justify-center shrink-0">
             <TrendingUp strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="truncate">แนวโน้มประสิทธิภาพแคมเปญ</span>
@@ -189,7 +189,7 @@ export function DashboardWidget({
           <div
             role="group"
             aria-label="ช่วงเวลาย้อนหลัง"
-            className="inline-flex items-center gap-0.5 p-1 bg-[#EFF1F4] border border-[#E3E8EE]/70 rounded-lg shrink-0"
+            className="inline-flex items-center gap-0.5 p-1 bg-[#EFF1F4] border border-[#E7EAF0]/70 rounded-lg shrink-0"
           >
             {WINDOW_OPTIONS.map((opt) => {
               const active = days === opt.value;
@@ -201,8 +201,8 @@ export function DashboardWidget({
                   onClick={() => setInternalDays(opt.value)}
                   className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-medium transition-all duration-150 whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-white text-[#0A2540] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                      : 'text-[#425466] hover:text-[#0A2540]'
+                      ? 'bg-white text-[#0F172A] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                      : 'text-[#334155] hover:text-[#0F172A]'
                   }`}
                 >
                   {opt.label}
@@ -227,7 +227,7 @@ export function DashboardWidget({
             id={selectId}
             value={effectiveCampaignId}
             onChange={(e) => handleCampaignChange(e.target.value)}
-            className="w-full h-10 sm:h-9 truncate rounded-lg border border-[#E3E8EE] bg-[#EFF1F4]/60 hover:border-[#CBD5E1] px-3 text-xs font-medium text-[#0A2540] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#635BFF] focus-visible:ring-2 focus-visible:ring-[#635BFF]/20 transition-all cursor-pointer"
+            className="w-full h-10 sm:h-9 truncate rounded-lg border border-[#E7EAF0] bg-[#EFF1F4]/60 hover:border-[#CBD5E1] px-3 text-xs font-medium text-[#0F172A] focus-visible:outline-none focus-visible:bg-white focus-visible:border-[#7C3AED] focus-visible:ring-2 focus-visible:ring-[#7C3AED]/20 transition-all cursor-pointer"
           >
             <option value="all">ทุกแคมเปญ ({campaigns.length})</option>
             {campaigns.map((camp) => {
@@ -245,7 +245,7 @@ export function DashboardWidget({
         <div
           role="group"
           aria-label="เลือกตัวชี้วัดบนกราฟ"
-          className="shrink-0 bg-[#EFF1F4] border border-[#E3E8EE]/70 p-1 rounded-lg inline-flex text-[11px]"
+          className="shrink-0 bg-[#EFF1F4] border border-[#E7EAF0]/70 p-1 rounded-lg inline-flex text-[11px]"
         >
           {METRIC_TABS.map((tab) => {
             const active = metricView === tab.id;
@@ -257,8 +257,8 @@ export function DashboardWidget({
                 onClick={() => setMetricView(tab.id)}
                 className={`min-h-[30px] px-2.5 rounded-md font-medium transition-all duration-150 whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-white text-[#0A2540] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                    : 'text-[#425466] hover:text-[#0A2540]'
+                    ? 'bg-white text-[#0F172A] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                    : 'text-[#334155] hover:text-[#0F172A]'
                 }`}
               >
                 {tab.label}
@@ -272,22 +272,22 @@ export function DashboardWidget({
         <div aria-busy="true" aria-label="กำลังโหลดแนวโน้มประสิทธิภาพแคมเปญ" className="mt-3 space-y-2.5">
           <div className="grid grid-cols-2 gap-2.5">
             {[0, 1].map((idx) => (
-              <div key={idx} className="rounded-xl bg-[#EFF1F4]/70 border border-[#E3E8EE] p-3 space-y-2">
-                <div className="h-3 w-20 rounded bg-[#E3E8EE] animate-pulse" />
+              <div key={idx} className="rounded-xl bg-[#EFF1F4]/70 border border-[#E7EAF0] p-3 space-y-2">
+                <div className="h-3 w-20 rounded bg-[#E7EAF0] animate-pulse" />
                 <div className="h-6 w-24 rounded bg-[#CBD5E1]/70 animate-pulse" />
-                <div className="h-2.5 w-28 rounded bg-[#E3E8EE] animate-pulse" />
+                <div className="h-2.5 w-28 rounded bg-[#E7EAF0] animate-pulse" />
               </div>
             ))}
           </div>
           <div className="h-9 rounded-lg bg-[#EFF1F4] animate-pulse" />
-          <div className="w-full h-48 sm:h-56 rounded-xl bg-[#EFF1F4]/60 border border-[#E3E8EE] animate-pulse" />
+          <div className="w-full h-48 sm:h-56 rounded-xl bg-[#EFF1F4]/60 border border-[#E7EAF0] animate-pulse" />
         </div>
       ) : !trend.hasData ? (
-        <div className="py-8 px-4 text-center space-y-2.5 mt-3 rounded-xl bg-[#EFF1F4]/60 border border-[#E3E8EE]">
-          <p className="text-sm font-semibold text-[#0A2540]">
+        <div className="py-8 px-4 text-center space-y-2.5 mt-3 rounded-xl bg-[#EFF1F4]/60 border border-[#E7EAF0]">
+          <p className="text-sm font-semibold text-[#0F172A]">
             ยังไม่มีข้อมูลแนวโน้มแคมเปญโฆษณาในช่วง {badgeText}
           </p>
-          <p className="text-xs text-[#697386] max-w-md mx-auto">
+          <p className="text-xs text-[#64748B] max-w-md mx-auto">
             เมื่อเริ่มเปิดแคมเปญโฆษณา ระบบจะแสดงกราฟแนวโน้ม CTR และ Conversion Rate โดยอัตโนมัติ
           </p>
           {onCreateCampaign && (
@@ -302,13 +302,13 @@ export function DashboardWidget({
           {/* Side-by-Side 2-Column Metric Cards (CTR & Conversion Rate) */}
           <div className="grid grid-cols-2 gap-2.5 mt-3">
             {/* CTR Card */}
-            <div className="rounded-lg bg-[#EFF1F4]/60 border border-[#E3E8EE] p-3">
+            <div className="rounded-lg bg-[#EFF1F4]/60 border border-[#E7EAF0] p-3">
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#635BFF] shrink-0" aria-hidden="true" />
-                <span className="text-[11px] font-medium text-[#697386] truncate">CTR</span>
+                <span className="h-2 w-2 rounded-full bg-[#7C3AED] shrink-0" aria-hidden="true" />
+                <span className="text-[11px] font-medium text-[#64748B] truncate">CTR</span>
               </div>
               <div className="flex items-center justify-between gap-1.5 mt-1">
-                <span className="text-xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.02em]">
+                <span className="text-xl font-semibold text-[#0F172A] font-sans tabular-nums tracking-[-0.02em]">
                   {trend.avgCtr.toFixed(2)}%
                 </span>
                 <Badge
@@ -319,21 +319,21 @@ export function DashboardWidget({
                   {trend.ctrDeltaPct.toFixed(1)}%
                 </Badge>
               </div>
-              <p className="text-[10.5px] text-[#697386] font-sans tabular-nums mt-1 truncate">
+              <p className="text-[10.5px] text-[#64748B] font-sans tabular-nums mt-1 truncate">
                 สูงสุด {trend.peakCtrPoint?.ctr.toFixed(2)}% · {trend.peakCtrPoint?.label}
               </p>
             </div>
 
             {/* Conversion Rate Card */}
-            <div className="rounded-lg bg-[#EFF1F4]/60 border border-[#E3E8EE] p-3">
+            <div className="rounded-lg bg-[#EFF1F4]/60 border border-[#E7EAF0] p-3">
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-[#047857] shrink-0" aria-hidden="true" />
-                <span className="text-[11px] font-medium text-[#697386] truncate">
+                <span className="text-[11px] font-medium text-[#64748B] truncate">
                   Conversion Rate
                 </span>
               </div>
               <div className="flex items-center justify-between gap-1.5 mt-1">
-                <span className="text-xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.02em]">
+                <span className="text-xl font-semibold text-[#0F172A] font-sans tabular-nums tracking-[-0.02em]">
                   {trend.avgConversionRate.toFixed(2)}%
                 </span>
                 <Badge
@@ -344,7 +344,7 @@ export function DashboardWidget({
                   {trend.conversionDeltaPct.toFixed(1)}%
                 </Badge>
               </div>
-              <p className="text-[10.5px] text-[#697386] font-sans tabular-nums mt-1 truncate">
+              <p className="text-[10.5px] text-[#64748B] font-sans tabular-nums mt-1 truncate">
                 สูงสุด {trend.peakConversionPoint?.conversionRate.toFixed(2)}% ·{' '}
                 {trend.peakConversionPoint?.label}
               </p>
@@ -352,15 +352,15 @@ export function DashboardWidget({
           </div>
 
           {/* Compact Conversions Summary Strip */}
-          <div className="mt-2.5 rounded-lg bg-[#635BFF]/[0.06] border border-[#635BFF]/15 px-3 py-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#425466] truncate">
+          <div className="mt-2.5 rounded-lg bg-[#7C3AED]/[0.06] border border-[#7C3AED]/15 px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#334155] truncate">
               สรุปคลิกและการทักแชท
             </span>
             <div className="flex items-baseline gap-1.5 shrink-0 font-sans tabular-nums">
-              <span className="text-sm font-semibold text-[#635BFF]">
+              <span className="text-sm font-semibold text-[#7C3AED]">
                 {trend.totalConversions.toLocaleString()} คอนเวอร์ชัน
               </span>
-              <span className="text-[11px] text-[#697386]">
+              <span className="text-[11px] text-[#64748B]">
                 ({trend.totalClicks.toLocaleString()} คลิก)
               </span>
             </div>
@@ -384,8 +384,8 @@ export function DashboardWidget({
                 >
                   <defs>
                     <linearGradient id={ctrGradId} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#635BFF" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#635BFF" stopOpacity={0.01} />
+                      <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.01} />
                     </linearGradient>
                     <linearGradient id={convGradId} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#047857" stopOpacity={0.18} />
@@ -402,8 +402,8 @@ export function DashboardWidget({
                   <XAxis
                     dataKey="label"
                     tickLine={false}
-                    axisLine={{ stroke: '#E3E8EE' }}
-                    tick={{ fill: '#697386', fontSize: 10.5 }}
+                    axisLine={{ stroke: '#E7EAF0' }}
+                    tick={{ fill: '#64748B', fontSize: 10.5 }}
                     minTickGap={days === 30 ? 26 : 12}
                   />
 
@@ -411,7 +411,7 @@ export function DashboardWidget({
                     tickLine={false}
                     axisLine={false}
                     domain={[0, yDomainMax]}
-                    tick={{ fill: '#697386', fontSize: 10.5 }}
+                    tick={{ fill: '#64748B', fontSize: 10.5 }}
                     tickFormatter={(val: number) => `${val.toFixed(1)}%`}
                     width={42}
                   />
@@ -421,7 +421,7 @@ export function DashboardWidget({
                   {showCtr && (
                     <ReferenceLine
                       y={trend.avgCtr}
-                      stroke="#635BFF"
+                      stroke="#7C3AED"
                       strokeDasharray="4 4"
                       strokeOpacity={0.35}
                     />
@@ -441,10 +441,10 @@ export function DashboardWidget({
                       type="monotone"
                       dataKey="ctr"
                       name="CTR"
-                      stroke="#635BFF"
+                      stroke="#7C3AED"
                       strokeWidth={2}
                       fill={`url(#${ctrGradId})`}
-                      activeDot={{ r: 4.5, fill: '#635BFF', stroke: '#FFFFFF', strokeWidth: 2 }}
+                      activeDot={{ r: 4.5, fill: '#7C3AED', stroke: '#FFFFFF', strokeWidth: 2 }}
                       isAnimationActive={false}
                     />
                   )}
