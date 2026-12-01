@@ -2,31 +2,31 @@
 
 :root {
   /* === Surface Hierarchy (Stripe Crisp Modern) === */
-  --background: #f5f5f7;          /* Page Canvas (Soft Cool Off-White) */
-  --foreground: #0a2540;          /* Primary Ink (Deep Slate) */
+  --background: #F7F8FA;          /* Page Canvas (Soft Cool Off-White) */
+  --foreground: #0F172A;          /* Primary Ink (Deep Slate) */
 
   --card: #ffffff;                /* Elevated Surface */
-  --card-foreground: #0a2540;
+  --card-foreground: #0F172A;
 
   --popover: #ffffff;
-  --popover-foreground: #0a2540;
+  --popover-foreground: #0F172A;
 
   /* === Brand & Interactive === */
-  --primary: #635bff;             /* Stripe Indigo */
+  --primary: #0F172A;             /* Obsidian primary action */
   --primary-foreground: #ffffff;
-  --primary-hover: #5248e5;
-  --primary-active: #4338ca;
-  --primary-soft: rgba(99, 91, 255, 0.08);
+  --primary-hover: #1E293B;
+  --primary-active: #334155;
+  --primary-soft: rgba(124, 58, 237, 0.07);
 
   --secondary: #eff1f4;           /* Subtle / Recessed Surface */
-  --secondary-foreground: #0a2540;
+  --secondary-foreground: #0F172A;
 
   --muted: #eff1f4;
-  --muted-foreground: #697386;    /* Muted Ink */
-  --ink-secondary: #425466;       /* Body Copy Ink */
+  --muted-foreground: #64748B;    /* Muted Ink */
+  --ink-secondary: #334155;       /* Body Copy Ink */
 
   --accent: #eff1f4;
-  --accent-foreground: #0a2540;
+  --accent-foreground: #0F172A;
 
   /* === Semantic Status === */
   --destructive: #df1b41;
@@ -48,38 +48,36 @@
   --info-border: #bae6fd;
 
   /* === Borders & Inputs === */
-  --border: #e3e8ee;
-  --border-hover: #cbd5e1;
-  --divider: #edf2f7;
-  --input: #e3e8ee;
-  --ring: rgba(99, 91, 255, 0.22);
+  --border: #E7EAF0;
+  --border-hover: #CBD5E1;
+  --divider: #EEF1F5;
+  --input: #E2E7EF;
+  --ring: rgba(124, 58, 237, 0.18);
 
   /* === Sidebar === */
   --sidebar: #ffffff;
-  --sidebar-foreground: #425466;
-  --sidebar-primary: #635bff;
+  --sidebar-foreground: #334155;
+  --sidebar-primary: #7C3AED;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(99, 91, 255, 0.08);
-  --sidebar-accent-foreground: #635bff;
-  --sidebar-border: #e3e8ee;
-  --sidebar-ring: rgba(99, 91, 255, 0.22);
+  --sidebar-accent: rgba(124, 58, 237, 0.07);
+  --sidebar-accent-foreground: #7C3AED;
+  --sidebar-border: #E7EAF0;
+  --sidebar-ring: rgba(124, 58, 237, 0.18);
 
   /* === Radii === */
-  --radius: 0.5rem;               /* 8px: Buttons, Inputs, Dropdown items */
-  --radius-card: 0.75rem;         /* 12px: Cards, Modals, Panels */
+  --radius: 0.75rem;               /* Shared control radius token */
+  --radius-card: 1rem;         /* Quiet Luxury card and panel radius */
 
   /* === Layered Fintech Shadows === */
-  --shadow-stripe-xs: 0 1px 2px rgba(10, 37, 64, 0.04);
-  --shadow-stripe-card: 0 1px 2px rgba(10, 37, 64, 0.04),
-    0 4px 12px rgba(10, 37, 64, 0.04);
-  --shadow-stripe-card-hover: 0 2px 4px rgba(10, 37, 64, 0.05),
-    0 8px 20px -2px rgba(10, 37, 64, 0.07);
-  --shadow-stripe-popover: 0 2px 4px rgba(10, 37, 64, 0.05),
-    0 12px 24px -4px rgba(10, 37, 64, 0.09);
-  --shadow-stripe-btn: 0 1px 2px rgba(99, 91, 255, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --shadow-stripe-btn-hover: 0 2px 6px rgba(99, 91, 255, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-stripe-xs: 0 1px 2px rgba(15, 23, 42, 0.025);
+  --shadow-stripe-card: 0 1px 2px rgba(15, 23, 42, 0.025),
+    0 8px 24px -16px rgba(15, 23, 42, 0.16);
+  --shadow-stripe-card-hover: 0 2px 4px rgba(15, 23, 42, 0.035),
+    0 10px 28px -18px rgba(15, 23, 42, 0.18);
+  --shadow-stripe-popover: 0 12px 32px -14px rgba(15, 23, 42, 0.22),
+    0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-stripe-btn: 0 1px 2px rgba(15, 23, 42, 0.12);
+  --shadow-stripe-btn-hover: 0 2px 6px rgba(15, 23, 42, 0.16);
 }
 
 @theme inline {
@@ -127,7 +125,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: "Inter", "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --radius-sm: calc(var(--radius) - 2px);
@@ -219,7 +217,7 @@
   }
 
   .stripe-glass-header {
-    background-color: rgba(245, 245, 247, 0.85);
+    background-color: rgba(247, 248, 250, 0.86);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
@@ -228,7 +226,7 @@
   .stripe-auth-aura {
     background-image: radial-gradient(
       60% 45% at 50% 0%,
-      rgba(99, 91, 255, 0.08) 0%,
+      rgba(124, 58, 237, 0.07) 0%,
       rgba(245, 245, 247, 0) 100%
     );
   }
@@ -253,7 +251,7 @@
 
 /* Frosted Glass & Card Elevation Helpers for Owner Admin Console */
 .admin-glass {
-  background: rgba(245, 245, 247, 0.88);
+  background: rgba(247, 248, 250, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -269,4 +267,41 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+
+/* PostDiao v3.1 — Quiet Luxury global finishing layer */
+:root { color-scheme: light; }
+html { background: #F7F8FA; }
+body { min-width: 320px; background: #F7F8FA; }
+::selection { background: rgba(124, 58, 237, .14); color: #0F172A; }
+
+/* Consistent, quiet form controls across every workspace view */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, textarea {
+  accent-color: #7C3AED;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
+select:focus-visible, textarea:focus-visible {
+  outline: 0; border-color: #7C3AED; box-shadow: 0 0 0 3px rgba(124,58,237,.12);
+}
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 2px solid #7C3AED; outline-offset: 2px; }
+
+/* Surfaces: one quiet layer, hairline borders, restrained elevation */
+.stripe-card, .stripe-card-interactive {
+  border-radius: 16px; border-color: #E7EAF0;
+  box-shadow: 0 1px 2px rgba(15,23,42,.025), 0 8px 24px -16px rgba(15,23,42,.16);
+}
+.stripe-popover { border-color: #E7EAF0; border-radius: 16px;
+  box-shadow: 0 12px 32px -14px rgba(15,23,42,.22), 0 2px 6px rgba(15,23,42,.04); }
+
+/* Narrow screens: prevent content and action rows from creating horizontal scroll */
+@media (max-width: 639px) {
+  #root { overflow-x: clip; }
+  main { min-width: 0; }
+  main h1 { text-wrap: balance; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
