@@ -130,10 +130,10 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
       {/* 1. Compact Hero Header & Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-0.5">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0A2540]">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
             แดชบอร์ดยิงแอด
           </h1>
-          <p className="text-xs sm:text-sm text-[#697386] mt-0.5 truncate">
+          <p className="text-xs sm:text-sm text-[#64748B] mt-0.5 truncate">
             ติดตามผล เปิด-ปิดแคมเปญ และคุมงบอัตโนมัติ
           </p>
         </div>
@@ -145,7 +145,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
             onClick={() => onNavigate('rules')}
             className="font-semibold"
           >
-            <Bot strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
+            <Bot strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
             <span>กฎอัตโนมัติ</span>
           </Button>
           <Button
@@ -168,7 +168,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-[#B45309] shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#0A2540] truncate">
+              <p className="text-xs font-semibold text-[#0F172A] truncate">
                 บัญชี {shortExpiringAccountName} ใกล้หมดอายุ (&lt;7 วัน)
               </p>
               <p className="text-[11px] text-[#B45309] truncate">
@@ -191,7 +191,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
       <div
         role="group"
         aria-label="ช่วงเวลาสรุปผลโฆษณา"
-        className="bg-[#EFF1F4] border border-[#E3E8EE]/70 p-1 rounded-lg grid grid-cols-4 gap-1"
+        className="bg-[#EFF1F4] border border-[#E7EAF0]/70 p-1 rounded-lg grid grid-cols-4 gap-1"
       >
         {RANGE_OPTIONS.map((opt) => {
           const active = range === opt.key;
@@ -203,15 +203,15 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
               onClick={() => setRange(opt.key)}
               className={`relative min-h-[38px] sm:min-h-[34px] rounded-md text-xs transition-colors flex items-center justify-center whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'text-[#0A2540] font-semibold'
-                  : 'text-[#425466] font-medium hover:text-[#0A2540]'
+                  ? 'text-[#0F172A] font-semibold'
+                  : 'text-[#334155] font-medium hover:text-[#0F172A]'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="adsDateRange"
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E3E8EE]/60"
+                  className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(10,37,64,0.06)] border border-[#E7EAF0]/60"
                 />
               )}
               <span className="relative z-10">{opt.label}</span>
@@ -223,43 +223,43 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
       {/* 4. 2x2 Executive KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4">
-          <p className="text-xs font-medium text-[#697386]">ยอดใช้จ่ายรวม</p>
-          <p className="text-xl sm:text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.025em] mt-1">
+          <p className="text-xs font-medium text-[#64748B]">ยอดใช้จ่ายรวม</p>
+          <p className="text-xl sm:text-2xl font-semibold text-[#0F172A] font-sans tabular-nums tracking-[-0.025em] mt-1">
             ฿{metrics.totalSpend.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
           </p>
-          <p className="text-[11px] text-[#697386] mt-1 truncate">
+          <p className="text-[11px] text-[#64748B] mt-1 truncate">
             ทุกแคมเปญ · {activeRangeOpt.badgeLabel}
           </p>
         </Card>
 
         <Card className="p-4">
-          <p className="text-xs font-medium text-[#697386]">ยอดทักแชท</p>
-          <p className="text-xl sm:text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.025em] mt-1">
+          <p className="text-xs font-medium text-[#64748B]">ยอดทักแชท</p>
+          <p className="text-xl sm:text-2xl font-semibold text-[#0F172A] font-sans tabular-nums tracking-[-0.025em] mt-1">
             {metrics.totalMessages.toLocaleString()}
           </p>
-          <p className="text-[11px] text-[#697386] mt-1 truncate">
+          <p className="text-[11px] text-[#64748B] mt-1 truncate">
             การเริ่มสนทนาผ่านแชท
           </p>
         </Card>
 
         <Card className="p-4">
-          <p className="text-xs font-medium text-[#697386]">ต้นทุนเฉลี่ยต่อแชท</p>
-          <p className="text-xl sm:text-2xl font-semibold text-[#635BFF] font-sans tabular-nums tracking-[-0.025em] mt-1">
+          <p className="text-xs font-medium text-[#64748B]">ต้นทุนเฉลี่ยต่อแชท</p>
+          <p className="text-xl sm:text-2xl font-semibold text-[#7C3AED] font-sans tabular-nums tracking-[-0.025em] mt-1">
             {metrics.avgCostPerMessage !== null
               ? `฿${metrics.avgCostPerMessage.toFixed(2)}`
               : '—'}
           </p>
-          <p className="text-[11px] text-[#697386] mt-1 truncate">
+          <p className="text-[11px] text-[#64748B] mt-1 truncate">
             ต้นทุนต่อการทักแชท
           </p>
         </Card>
 
         <Card className="p-4">
-          <p className="text-xs font-medium text-[#697386]">ยอดเข้าถึง / CTR</p>
-          <p className="text-xl sm:text-2xl font-semibold text-[#0A2540] font-sans tabular-nums tracking-[-0.025em] mt-1">
+          <p className="text-xs font-medium text-[#64748B]">ยอดเข้าถึง / CTR</p>
+          <p className="text-xl sm:text-2xl font-semibold text-[#0F172A] font-sans tabular-nums tracking-[-0.025em] mt-1">
             {metrics.totalReach.toLocaleString()}
           </p>
-          <p className="text-[11px] text-[#697386] font-sans tabular-nums mt-1 truncate">
+          <p className="text-[11px] text-[#64748B] font-sans tabular-nums mt-1 truncate">
             CTR เฉลี่ย {metrics.avgCtr.toFixed(2)}%
           </p>
         </Card>
@@ -281,7 +281,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
       <section aria-label="รายการแคมเปญโฆษณา">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-sm font-semibold text-[#0A2540] whitespace-nowrap">
+            <h2 className="text-sm font-semibold text-[#0F172A] whitespace-nowrap">
               รายการแคมเปญโฆษณา
             </h2>
             <Badge variant="primary" className="px-2 py-0 text-[11px] tabular-nums shrink-0">
@@ -292,7 +292,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
           <div
             role="group"
             aria-label="กรองสถานะแคมเปญ"
-            className="bg-[#EFF1F4] border border-[#E3E8EE]/70 p-1 rounded-lg inline-flex text-[11px] shrink-0"
+            className="bg-[#EFF1F4] border border-[#E7EAF0]/70 p-1 rounded-lg inline-flex text-[11px] shrink-0"
           >
             {STATUS_FILTER_OPTIONS.map((opt) => {
               const active = statusFilter === opt.key;
@@ -304,8 +304,8 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                   onClick={() => setStatusFilter(opt.key)}
                   className={`min-h-[32px] px-2.5 py-1 rounded-md font-medium transition-all duration-150 whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-white text-[#0A2540] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                      : 'text-[#425466] hover:text-[#0A2540]'
+                      ? 'bg-white text-[#0F172A] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                      : 'text-[#334155] hover:text-[#0F172A]'
                   }`}
                 >
                   {opt.label}
@@ -344,7 +344,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                       }
                       className="text-left group focus-visible:outline-none cursor-pointer"
                     >
-                      <p className="text-sm font-semibold text-[#0A2540] leading-snug line-clamp-2 group-hover:text-[#635BFF] transition-colors">
+                      <p className="text-sm font-semibold text-[#0F172A] leading-snug line-clamp-2 group-hover:text-[#7C3AED] transition-colors">
                         {cleanName}
                       </p>
                     </button>
@@ -380,7 +380,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                     >
                       <span
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          isActive ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
+                          isActive ? 'bg-[#7C3AED]' : 'bg-[#CBD5E1]'
                         }`}
                       >
                         {togglingId === camp.id ? (
@@ -403,23 +403,23 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                 {/* Bottom 3-Column Metric Strip */}
                 <div className="mt-3 pt-3 border-t border-[#EDF2F7] grid grid-cols-3 gap-2">
                   <div>
-                    <p className="text-[10.5px] text-[#697386]">งบ/วัน</p>
-                    <p className="text-xs font-semibold text-[#0A2540] font-sans tabular-nums mt-0.5">
+                    <p className="text-[10.5px] text-[#64748B]">งบ/วัน</p>
+                    <p className="text-xs font-semibold text-[#0F172A] font-sans tabular-nums mt-0.5">
                       ฿{camp.dailyBudget.toLocaleString()}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-[10.5px] text-[#697386]">ใช้จ่ายแล้ว</p>
-                    <p className="text-xs font-semibold text-[#0A2540] font-sans tabular-nums mt-0.5">
+                    <p className="text-[10.5px] text-[#64748B]">ใช้จ่ายแล้ว</p>
+                    <p className="text-xs font-semibold text-[#0F172A] font-sans tabular-nums mt-0.5">
                       ฿{scaledSpend.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-[10.5px] text-[#697386]">ทักแชท / เฉลี่ย</p>
+                    <p className="text-[10.5px] text-[#64748B]">ทักแชท / เฉลี่ย</p>
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap font-sans tabular-nums">
-                      <span className="text-xs font-semibold text-[#0A2540]">
+                      <span className="text-xs font-semibold text-[#0F172A]">
                         {scaledMsgs.toLocaleString()}
                       </span>
                       {cpm !== null ? (
@@ -430,7 +430,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                           ฿{Math.round(cpm).toLocaleString()}/แชท
                         </Badge>
                       ) : (
-                        <span className="text-xs text-[#697386]">—</span>
+                        <span className="text-xs text-[#64748B]">—</span>
                       )}
                     </div>
                   </div>
@@ -440,7 +440,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
           })}
 
           {filteredCampaigns.length === 0 && (
-            <Card className="p-8 text-center text-xs text-[#697386]">
+            <Card className="p-8 text-center text-xs text-[#64748B]">
               ไม่มีแคมเปญในสถานะที่เลือก
             </Card>
           )}
@@ -451,7 +451,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E3E8EE] bg-[#EFF1F4]/70 text-xs font-medium text-[#425466]">
+                <tr className="border-b border-[#E7EAF0] bg-[#EFF1F4]/70 text-xs font-medium text-[#334155]">
                   <th className="py-3 px-5">แคมเปญ</th>
                   <th className="py-3 px-4 whitespace-nowrap">สถานะ</th>
                   <th className="py-3 px-4 text-right whitespace-nowrap">งบ/วัน</th>
@@ -476,7 +476,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                     <tr
                       key={camp.id}
                       className={`transition-colors ${
-                        isFocusedInChart ? 'bg-[#635BFF]/[0.05]' : 'hover:bg-[#F5F5F7]/60'
+                        isFocusedInChart ? 'bg-[#7C3AED]/[0.05]' : 'hover:bg-[#F7F8FA]/60'
                       }`}
                     >
                       <td className="py-3.5 px-5">
@@ -486,9 +486,9 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                             setSelectedTrendCampaignId((prev) => (prev === camp.id ? 'all' : camp.id))
                           }
                           aria-pressed={isFocusedInChart}
-                          className="text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 rounded-md cursor-pointer"
+                          className="text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25 rounded-md cursor-pointer"
                         >
-                          <p className="font-semibold text-[#0A2540] group-hover:text-[#635BFF] transition-colors">
+                          <p className="font-semibold text-[#0F172A] group-hover:text-[#7C3AED] transition-colors">
                             {cleanName}
                           </p>
                           <div className="flex items-center gap-1.5 mt-1">
@@ -496,10 +496,10 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                               {objectiveLabel}
                             </Badge>
                             {camp.triggeredByRuleId && (
-                              <span className="text-xs text-[#697386]">· เปิดโดยบอทอัตโนมัติ</span>
+                              <span className="text-xs text-[#64748B]">· เปิดโดยบอทอัตโนมัติ</span>
                             )}
                             {isFocusedInChart && (
-                              <span className="text-xs text-[#635BFF] font-medium">
+                              <span className="text-xs text-[#7C3AED] font-medium">
                                 · กำลังแสดงบนกราฟแนวโน้ม
                               </span>
                             )}
@@ -517,7 +517,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                             disabled={togglingId === camp.id || camp.status === 'completed'}
                             onClick={() => void handleToggle(camp.id, camp.status)}
                             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                              isActive ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
+                              isActive ? 'bg-[#7C3AED]' : 'bg-[#CBD5E1]'
                             }`}
                           >
                             {togglingId === camp.id ? (
@@ -538,13 +538,13 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                           </Badge>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-right font-sans tabular-nums text-[#0A2540] whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-right font-sans tabular-nums text-[#0F172A] whitespace-nowrap">
                         ฿{camp.dailyBudget.toLocaleString()}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-sans tabular-nums text-[#0A2540] whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-right font-sans tabular-nums text-[#0F172A] whitespace-nowrap">
                         ฿{scaledSpend.toLocaleString('th-TH', { maximumFractionDigits: 0 })}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-sans tabular-nums font-semibold text-[#0A2540] whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-right font-sans tabular-nums font-semibold text-[#0F172A] whitespace-nowrap">
                         {scaledMsgs.toLocaleString()}
                       </td>
                       <td className="py-3.5 px-5 text-right font-sans tabular-nums whitespace-nowrap">
@@ -556,7 +556,7 @@ export function AdsDashboardView({ onNavigate }: AdsDashboardViewProps) {
                             ฿{Math.round(cpm).toLocaleString()}/แชท
                           </Badge>
                         ) : (
-                          <span className="text-[#697386]">—</span>
+                          <span className="text-[#64748B]">—</span>
                         )}
                       </td>
                     </tr>
