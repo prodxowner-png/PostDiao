@@ -3,16 +3,18 @@ import { z } from 'zod';
 import type { GeneratedCaptionsResult } from '../types';
 import { getRuntimeSecretSync } from '../security/runtime-secrets';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+export const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const MODEL_ALIAS_MAP: Record<string, string> = {
-  'gemini flash': 'gemini-4-hydrogen',
-  'gemini 4 flash': 'gemini-4-hydrogen',
+  'gemini flash': 'gemini-3.8-flash',
+  'gemini 3.8 flash': 'gemini-3.8-flash',
+  'gemini 4 flash': 'gemini-3.8-flash',
   'gemini hydrogen': 'gemini-4-hydrogen',
   'gemini 4 hydrogen': 'gemini-4-hydrogen',
-  'gemini lite': 'gemini-3.1-flash-lite',
-  'flash lite': 'gemini-3.1-flash-lite',
-  'gemini 3.1 flash lite': 'gemini-3.1-flash-lite',
+  'gemini lite': 'gemini-3.5-flash-lite',
+  'flash lite': 'gemini-3.5-flash-lite',
+  'gemini 3.5 flash lite': 'gemini-3.5-flash-lite',
   'gemini pro': 'gemini-4-neon',
   'gemini 4': 'gemini-4-neon',
   'gemini neon': 'gemini-4-neon',
@@ -36,7 +38,7 @@ const DEPRECATED_OR_INVALID_MODELS = new Set([
   'gemini-2.0-flash',
   'gemini-2.0-pro',
   'gemini-2.0-flash-thinking',
-  'gemini-3.8-flash',
+  'gemini-3.1-flash-lite',
 ]);
 
 const VALID_MODEL_ID_REGEX = /^[a-z0-9][a-z0-9._-]{2,80}$/;
@@ -50,8 +52,8 @@ export function resolveGeminiModelName(envModel?: string | null): string {
   const normalizedAliasKey = trimmed.toLowerCase().replace(/[-_\s]+/g, ' ').trim();
   const candidate = (MODEL_ALIAS_MAP[normalizedAliasKey] ?? trimmed).toLowerCase();
 
-  // Basic text caption generation uses free-tier-compatible gemini-4-hydrogen
-  // rather than failing first on paid-only or deprecated/invalid model names.
+  // Keep generation on generally available Flash models; unknown/legacy IDs
+  // resolve to the stable primary model instead of failing at request time.
   if (
     DEPRECATED_OR_INVALID_MODELS.has(candidate) ||
     PAID_ONLY_MODELS.has(candidate) ||
@@ -482,7 +484,7 @@ async function callGeminiModel(
         responseSchema,
       };
 
-      if (modelName === 'gemini-4-hydrogen' || modelName === 'gemini-4-neon') {
+      if (modelName === 'gemini-3.8-flash' || modelName === 'gemini-3.5-flash-lite') {
         config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
       }
 
@@ -551,15 +553,12 @@ export async function generatePlatformCaptions(
     .join('\n\n');
 
   const preferredModel = resolveGeminiModelName(process.env.GEMINI_MODEL);
-  const candidateModels =
-    preferredModel === DEFAULT_GEMINI_MODEL
-      ? [DEFAULT_GEMINI_MODEL]
-      : [preferredModel, DEFAULT_GEMINI_MODEL];
+  const candidateModels = [...new Set([preferredModel, FALLBACK_GEMINI_MODEL])];
 
   let response;
   let lastError: unknown = null;
 
-  for (const modelName of candidateModels) {
+  for (const [modelIndex, modelName] of candidateModels.entries()) {
     try {
       response = await callGeminiModel(ai, modelName, userPrompt);
       lastError = null;
@@ -568,8 +567,8 @@ export async function generatePlatformCaptions(
       lastError = err;
       const classified = classifyGeminiError(err);
 
-      // If a custom GEMINI_MODEL override fails, silently fall back to default gemini-4-hydrogen
-      const canFallbackModel = modelName !== DEFAULT_GEMINI_MODEL;
+      // If the configured primary model fails, fall back to the lower-cost Flash-Lite model
+      const canFallbackModel = modelIndex < candidateModels.length - 1;
       if (canFallbackModel) {
         continue;
       }
@@ -762,15 +761,12 @@ export async function generateTrendingHashtags(
   ].join('\n\n');
 
   const preferredModel = resolveGeminiModelName(process.env.GEMINI_MODEL);
-  const candidateModels =
-    preferredModel === DEFAULT_GEMINI_MODEL
-      ? [DEFAULT_GEMINI_MODEL]
-      : [preferredModel, DEFAULT_GEMINI_MODEL];
+  const candidateModels = [...new Set([preferredModel, FALLBACK_GEMINI_MODEL])];
 
   let response;
   let lastError: unknown = null;
 
-  for (const modelName of candidateModels) {
+  for (const [modelIndex, modelName] of candidateModels.entries()) {
     try {
       const maxAttempts = 3;
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
@@ -786,7 +782,7 @@ export async function generateTrendingHashtags(
             responseSchema: trendingHashtagsResponseSchema,
           };
 
-          if (modelName === 'gemini-4-hydrogen' || modelName === 'gemini-4-neon') {
+          if (modelName === 'gemini-3.8-flash' || modelName === 'gemini-3.5-flash-lite') {
             config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
           }
 
@@ -812,7 +808,7 @@ export async function generateTrendingHashtags(
       if (!lastError) break;
     } catch (err) {
       lastError = err;
-      const canFallbackModel = modelName !== DEFAULT_GEMINI_MODEL;
+      const canFallbackModel = modelIndex < candidateModels.length - 1;
       if (canFallbackModel) {
         continue;
       }
