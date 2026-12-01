@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { decryptSecret } from './crypto';
+import { formatSecretTestFailure } from './secret-test-errors';
 import { getInternalSecretById, recordSecretTestResult, type AdminSystemSecretPublic } from '../admin/store';
 
 export interface SecretConnectionTestOutcome {
@@ -7,20 +8,6 @@ export interface SecretConnectionTestOutcome {
   status: 'passed' | 'failed';
   message: string;
   secret: AdminSystemSecretPublic;
-}
-
-export type SecretTestProvider = 'Gemini' | 'OpenAI' | 'LINE Messaging API';
-
-/** Provider and crypto errors can contain echoed credentials. Persist only fixed safe messages. */
-export function formatSecretTestFailure(provider: SecretTestProvider, _error?: unknown): string {
-  switch (provider) {
-    case 'Gemini':
-      return 'เชื่อมต่อ Gemini API ไม่สำเร็จ กรุณาตรวจสอบ Secret และสิทธิ์การใช้งาน';
-    case 'OpenAI':
-      return 'ทดสอบ OpenAI API ไม่ผ่าน กรุณาตรวจสอบ Secret และสิทธิ์การใช้งาน';
-    case 'LINE Messaging API':
-      return 'เชื่อมต่อ LINE Messaging API ไม่สำเร็จ กรุณาตรวจสอบ Secret และสิทธิ์การใช้งาน';
-  }
 }
 
 /** Executes a real connection or integrity test for a stored secret in system_secrets. */

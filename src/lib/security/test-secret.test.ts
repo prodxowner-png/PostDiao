@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatSecretTestFailure } from './test-secret';
+import { formatSecretTestFailure } from './secret-test-errors';
 
 test('secret test failures never include raw provider error details', () => {
   const marker = 'sk-live-DO_NOT_LOG_THIS_SECRET';
