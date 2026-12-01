@@ -809,9 +809,9 @@ export function OwnerAdminConsoleView({
 
   if (loading && !data) {
     return (
-      <div className="py-16 flex flex-col items-center justify-center gap-3 text-[#697386]">
-        <Loader2 className="h-6 w-6 animate-spin text-[#635BFF]" />
-        <p className="text-sm font-medium text-[#425466]">
+      <div className="py-16 flex flex-col items-center justify-center gap-3 text-[#64748B]">
+        <Loader2 className="h-6 w-6 animate-spin text-[#7C3AED]" />
+        <p className="text-sm font-medium text-[#334155]">
           กำลังโหลดศูนย์ควบคุมเจ้าของระบบ (Owner Admin Console)...
         </p>
       </div>
@@ -825,14 +825,14 @@ export function OwnerAdminConsoleView({
           <ShieldAlert strokeWidth={1.75} className="h-6 w-6" />
         </div>
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold text-[#0A2540]">ไม่มีสิทธิ์เข้าถึงศูนย์ควบคุมเจ้าของระบบ</h1>
-          <p className="text-xs sm:text-sm text-[#425466] max-w-md mx-auto">{errorMsg}</p>
+          <h1 className="text-lg font-semibold text-[#0F172A]">ไม่มีสิทธิ์เข้าถึงศูนย์ควบคุมเจ้าของระบบ</h1>
+          <p className="text-xs sm:text-sm text-[#334155] max-w-md mx-auto">{errorMsg}</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
             onClick={() => onNavigate('overview')}
-            className="min-h-[44px] px-4 rounded-lg bg-[#0A2540] hover:bg-[#1E3A5F] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 rounded-lg bg-[#0F172A] hover:bg-[#1E3A5F] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <ArrowLeft strokeWidth={1.75} className="h-4 w-4" />
             กลับหน้าภาพรวมร้านค้า
@@ -840,7 +840,7 @@ export function OwnerAdminConsoleView({
           <button
             type="button"
             onClick={() => void handleClaimInitialOwner()}
-            className="min-h-[44px] px-4 rounded-lg border border-[#635BFF]/25 bg-[#635BFF]/[0.08] hover:bg-[#635BFF]/15 text-[#5248E5] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 rounded-lg border border-[#7C3AED]/25 bg-[#7C3AED]/[0.08] hover:bg-[#7C3AED]/15 text-[#6D28D9] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Crown strokeWidth={1.75} className="h-4 w-4" />
             เคลมสิทธิ์ Owner Admin ครั้งแรก
@@ -937,21 +937,21 @@ export function OwnerAdminConsoleView({
     adminNavItems.find((item) => item.key === activeTab) ?? adminNavItems[0];
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#0A2540] flex flex-col lg:flex-row overflow-x-hidden">
+    <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A] flex flex-col lg:flex-row overflow-x-hidden">
       {/* =====================================================================
           DESKTOP LEFT SIDEBAR (w-64 on lg:)
       ===================================================================== */}
       <aside
         aria-label="เมนูผู้ดูแลระบบ"
-        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-[#E3E8EE] z-30"
+        className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-white border-r border-[#E7EAF0] z-30"
       >
         <div className="h-14 px-4 border-b border-[#EDF2F7] flex items-center gap-2.5">
-          <span className="h-8 w-8 rounded-lg bg-[#635BFF] text-white flex items-center justify-center shadow-xs shrink-0">
+          <span className="h-8 w-8 rounded-lg bg-[#7C3AED] text-white flex items-center justify-center shadow-xs shrink-0">
             <ShieldCheck strokeWidth={1.75} className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#0A2540] leading-tight">PostDiao Admin</p>
-            <p className="text-[10.5px] text-[#697386] leading-tight">ศูนย์ควบคุมระบบสูงสุด</p>
+            <p className="text-sm font-semibold text-[#0F172A] leading-tight">PostDiao Admin</p>
+            <p className="text-[10.5px] text-[#64748B] leading-tight">ศูนย์ควบคุมระบบสูงสุด</p>
           </div>
         </div>
 
@@ -967,15 +967,15 @@ export function OwnerAdminConsoleView({
                 aria-current={isSelected ? 'page' : undefined}
                 className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[#635BFF]/[0.08] text-[#5248E5] font-semibold'
-                    : 'text-[#425466] font-medium hover:bg-[#EFF1F4]/70 hover:text-[#0A2540]'
+                    ? 'bg-[#7C3AED]/[0.08] text-[#6D28D9] font-semibold'
+                    : 'text-[#334155] font-medium hover:bg-[#EFF1F4]/70 hover:text-[#0F172A]'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon
                     strokeWidth={1.75}
                     className={`h-[18px] w-[18px] shrink-0 ${
-                      isSelected ? 'text-[#635BFF]' : 'text-[#697386]'
+                      isSelected ? 'text-[#7C3AED]' : 'text-[#64748B]'
                     }`}
                   />
                   <span className="truncate">{item.desktopLabel}</span>
@@ -990,15 +990,15 @@ export function OwnerAdminConsoleView({
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#EDF2F7] bg-[#F5F5F7]/60 space-y-1">
+        <div className="p-4 border-t border-[#EDF2F7] bg-[#F7F8FA]/60 space-y-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-[#5248E5]">Owner Admin</span>
+            <span className="text-[11px] font-semibold text-[#6D28D9]">Owner Admin</span>
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 rounded-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" />
               ออนไลน์
             </span>
           </div>
-          <p className="text-xs font-medium text-[#425466] truncate" title={adminEmail}>
+          <p className="text-xs font-medium text-[#334155] truncate" title={adminEmail}>
             {adminEmail}
           </p>
         </div>
@@ -1007,17 +1007,17 @@ export function OwnerAdminConsoleView({
       {/* =====================================================================
           MAIN ADMIN COLUMN (Slim 56px Top Bar + Content + Mobile Bottom Nav)
       ===================================================================== */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-[248px] flex flex-col min-w-0">
         {/* SLIM SINGLE-ROW ADMIN TOP BAR (h-14 / 56px MAX) */}
         <header
           data-testid="admin-slim-topbar"
-          className="sticky top-0 z-30 h-14 px-3 sm:px-6 stripe-glass-header border-b border-[#E3E8EE] flex items-center justify-between gap-2"
+          className="sticky top-0 z-30 h-14 px-3 sm:px-6 stripe-glass-header border-b border-[#E7EAF0] flex items-center justify-between gap-2"
         >
           {/* Left: Compact back-to-store pill button */}
           <button
             type="button"
             onClick={() => onNavigate('overview')}
-            className="min-h-[38px] px-2.5 rounded-lg bg-[#635BFF]/[0.08] text-[#5248E5] hover:bg-[#635BFF]/15 text-xs font-semibold inline-flex items-center gap-1.5 active:scale-[0.985] transition-all shrink-0 cursor-pointer"
+            className="min-h-[38px] px-2.5 rounded-lg bg-[#7C3AED]/[0.08] text-[#6D28D9] hover:bg-[#7C3AED]/15 text-xs font-semibold inline-flex items-center gap-1.5 active:scale-[0.985] transition-all shrink-0 cursor-pointer"
           >
             <ArrowLeft strokeWidth={1.75} className="h-3.5 w-3.5" />
             <span>หน้าร้าน</span>
@@ -1025,12 +1025,12 @@ export function OwnerAdminConsoleView({
 
           {/* Center: Current Tab Title + Tiny Admin Pill */}
           <div className="flex items-center justify-center gap-1.5 min-w-0">
-            <h1 className="text-sm sm:text-base font-semibold text-[#0A2540] tracking-tight truncate">
+            <h1 className="text-sm sm:text-base font-semibold text-[#0F172A] tracking-tight truncate">
               {currentTabMeta.headerTitle}
             </h1>
             <span
               title={`ผู้ดูแลระบบ: ${adminEmail}`}
-              className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/20 font-semibold shrink-0"
+              className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/20 font-semibold shrink-0"
             >
               Admin
             </span>
@@ -1043,22 +1043,22 @@ export function OwnerAdminConsoleView({
             disabled={refreshing}
             aria-label="รีเฟรชข้อมูล"
             title="รีเฟรชข้อมูล"
-            className="h-9 w-9 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#425466] flex items-center justify-center active:scale-[0.985] transition-all shrink-0 cursor-pointer"
+            className="h-9 w-9 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#334155] flex items-center justify-center active:scale-[0.985] transition-all shrink-0 cursor-pointer"
           >
             <RefreshCw
               strokeWidth={1.75}
-              className={`h-4 w-4 ${refreshing ? 'animate-spin text-[#635BFF]' : ''}`}
+              className={`h-4 w-4 ${refreshing ? 'animate-spin text-[#7C3AED]' : ''}`}
             />
           </button>
         </header>
 
         {/* CRISP MOBILE WORKSPACE MAIN CONTAINER */}
-        <main className="px-3.5 pt-3.5 pb-24 lg:pb-10 space-y-3.5 bg-[#F5F5F7] min-h-[calc(100dvh-3.5rem)] max-w-6xl mx-auto w-full min-w-0">
+        <main className="px-3.5 pt-3.5 pb-24 lg:pb-10 space-y-3.5 bg-[#F7F8FA] min-h-[calc(100dvh-3.5rem)] max-w-6xl mx-auto w-full min-w-0">
           {/* COMPACT SINGLE-ROW FIRST-OWNER BOOTSTRAP BANNER */}
           {data && !data.adminInfo.hasOwnerAdmin && (
             <div
               data-testid="compact-bootstrap-banner"
-              className="rounded-xl bg-[#635BFF] text-white px-3.5 py-3 shadow-xs flex items-center justify-between gap-3"
+              className="rounded-xl bg-[#7C3AED] text-white px-3.5 py-3 shadow-xs flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <Crown strokeWidth={1.75} className="h-5 w-5 shrink-0 text-[#FDE68A]" />
@@ -1075,7 +1075,7 @@ export function OwnerAdminConsoleView({
                 type="button"
                 onClick={() => void handleClaimInitialOwner()}
                 disabled={busyKey === 'claim-owner'}
-                className="shrink-0 min-h-[40px] px-3.5 rounded-lg bg-white text-[#5248E5] hover:bg-[#F5F5F7] text-xs font-semibold shadow-xs active:scale-[0.985] transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="shrink-0 min-h-[40px] px-3.5 rounded-lg bg-white text-[#6D28D9] hover:bg-[#F7F8FA] text-xs font-semibold shadow-xs active:scale-[0.985] transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {busyKey === 'claim-owner' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>เคลมสิทธิ์</span>
@@ -1093,17 +1093,17 @@ export function OwnerAdminConsoleView({
                 {/* KPI 1: ยอดขายวันนี้ */}
                 <div className="stripe-card p-2.5 sm:p-4 flex flex-col justify-between gap-1.5 min-w-0">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] sm:text-xs font-medium text-[#425466] truncate">
+                    <span className="text-[11px] sm:text-xs font-medium text-[#334155] truncate">
                       ยอดขาย
                     </span>
                     <span className="h-6 w-6 sm:h-8 sm:w-8 rounded-lg bg-[#ECFDF5] text-[#047857] flex items-center justify-center shrink-0">
                       <CreditCard strokeWidth={1.75} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                   </div>
-                  <p className="text-base sm:text-2xl font-semibold text-[#0A2540] tabular-nums tracking-tight truncate">
+                  <p className="text-base sm:text-2xl font-semibold text-[#0F172A] tabular-nums tracking-tight truncate">
                     ฿{stats.salesTodayThb.toLocaleString()}
                   </p>
-                  <p className="text-[10px] sm:text-xs text-[#697386] truncate">
+                  <p className="text-[10px] sm:text-xs text-[#64748B] truncate">
                     รอตรวจ{' '}
                     <span className="font-semibold text-[#B45309] tabular-nums">
                       {pendingSlips.length} สลิป
@@ -1114,20 +1114,20 @@ export function OwnerAdminConsoleView({
                 {/* KPI 2: Founder Pass Seats Progress */}
                 <div className="stripe-card p-2.5 sm:p-4 flex flex-col justify-between gap-1.5 min-w-0">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] sm:text-xs font-medium text-[#425466] truncate">
+                    <span className="text-[11px] sm:text-xs font-medium text-[#334155] truncate">
                       Founder
                     </span>
-                    <span className="h-6 w-6 sm:h-8 sm:w-8 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+                    <span className="h-6 w-6 sm:h-8 sm:w-8 rounded-lg bg-[#7C3AED]/[0.08] text-[#7C3AED] flex items-center justify-center shrink-0">
                       <Crown strokeWidth={1.75} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                   </div>
-                  <p className="text-base sm:text-2xl font-semibold text-[#0A2540] tabular-nums tracking-tight truncate">
+                  <p className="text-base sm:text-2xl font-semibold text-[#0F172A] tabular-nums tracking-tight truncate">
                     {stats.founderSeatsClaimed}/{stats.founderMaxSeats}
                   </p>
                   <div className="space-y-1">
                     <div className="h-1.5 w-full rounded-full bg-[#EFF1F4] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#635BFF] transition-all"
+                        className="h-full rounded-full bg-[#7C3AED] transition-all"
                         style={{
                           width: `${Math.min(
                             100,
@@ -1138,7 +1138,7 @@ export function OwnerAdminConsoleView({
                         }}
                       />
                     </div>
-                    <p className="text-[10px] sm:text-xs font-medium text-[#5248E5] tabular-nums truncate">
+                    <p className="text-[10px] sm:text-xs font-medium text-[#6D28D9] tabular-nums truncate">
                       เหลือ {Math.max(0, stats.founderMaxSeats - stats.founderSeatsClaimed)} ที่นั่ง
                     </p>
                   </div>
@@ -1147,7 +1147,7 @@ export function OwnerAdminConsoleView({
                 {/* KPI 3: คิวโพสต์มีปัญหา */}
                 <div className="stripe-card p-2.5 sm:p-4 flex flex-col justify-between gap-1.5 min-w-0">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] sm:text-xs font-medium text-[#425466] truncate">
+                    <span className="text-[11px] sm:text-xs font-medium text-[#334155] truncate">
                       คิวปัญหา
                     </span>
                     <span
@@ -1160,12 +1160,12 @@ export function OwnerAdminConsoleView({
                       <AlertTriangle strokeWidth={1.75} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </span>
                   </div>
-                  <p className="text-base sm:text-2xl font-semibold text-[#0A2540] tabular-nums tracking-tight truncate">
+                  <p className="text-base sm:text-2xl font-semibold text-[#0F172A] tabular-nums tracking-tight truncate">
                     {failedJobs.length} รายการ
                   </p>
-                  <p className="text-[10px] sm:text-xs text-[#697386] truncate">
+                  <p className="text-[10px] sm:text-xs text-[#64748B] truncate">
                     รวม{' '}
-                    <span className="font-semibold text-[#0A2540] tabular-nums">
+                    <span className="font-semibold text-[#0F172A] tabular-nums">
                       {(data?.postJobs ?? []).length} โพสต์
                     </span>
                   </p>
@@ -1177,11 +1177,11 @@ export function OwnerAdminConsoleView({
             <div className="px-4 sm:px-5 py-3.5 border-b border-[#EDF2F7] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#B45309] shrink-0" />
-                <h2 className="text-sm sm:text-base font-semibold text-[#0A2540] tabular-nums">
+                <h2 className="text-sm sm:text-base font-semibold text-[#0F172A] tabular-nums">
                   สลิป PromptPay รอตรวจสอบ ({pendingSlips.length})
                 </h2>
               </div>
-              <span className="text-xs text-[#697386]">
+              <span className="text-xs text-[#64748B]">
                 อนุมัติ 1 คลิก อัปเกรดแพ็กเกจ + เติมเครดิต AI อัตโนมัติ
               </span>
             </div>
@@ -1189,8 +1189,8 @@ export function OwnerAdminConsoleView({
             {pendingSlips.length === 0 ? (
               <div className="p-8 text-center space-y-2">
                 <CheckCircle2 strokeWidth={1.75} className="h-8 w-8 text-[#047857] mx-auto" />
-                <p className="text-sm font-semibold text-[#0A2540]">ตรวจสลิปครบทุกรายการแล้ว</p>
-                <p className="text-xs text-[#697386]">ไม่มีรายการโอนเงินค้างตรวจสอบในขณะนี้</p>
+                <p className="text-sm font-semibold text-[#0F172A]">ตรวจสลิปครบทุกรายการแล้ว</p>
+                <p className="text-xs text-[#64748B]">ไม่มีรายการโอนเงินค้างตรวจสอบในขณะนี้</p>
               </div>
             ) : (
               <div className="divide-y divide-[#EDF2F7]">
@@ -1199,13 +1199,13 @@ export function OwnerAdminConsoleView({
                   return (
                     <div
                       key={slip.id}
-                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F5F5F7]/60 transition-colors"
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F7F8FA]/60 transition-colors"
                     >
                       <div className="flex items-start gap-3.5 min-w-0">
                         <button
                           type="button"
                           onClick={() => setZoomSlip(slip)}
-                          className="group relative h-20 w-16 rounded-lg border border-[#E3E8EE] overflow-hidden bg-[#EFF1F4] shrink-0 cursor-pointer"
+                          className="group relative h-20 w-16 rounded-lg border border-[#E7EAF0] overflow-hidden bg-[#EFF1F4] shrink-0 cursor-pointer"
                           aria-label="ขยายดูรูปสลิป"
                         >
                           <img
@@ -1213,33 +1213,33 @@ export function OwnerAdminConsoleView({
                             alt="สลิปโอนเงิน"
                             className="h-full w-full object-cover"
                           />
-                          <span className="absolute inset-0 bg-[#0A2540]/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
+                          <span className="absolute inset-0 bg-[#0F172A]/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
                             <ZoomIn className="h-4 w-4" />
                           </span>
                         </button>
 
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-[#0A2540] break-words">
+                            <span className="text-sm font-semibold text-[#0F172A] break-words">
                               {slip.user_name || slip.user_email}
                             </span>
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/20">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/20">
                               {slip.plan_name || slip.plan_id}
                             </span>
                             <span className="text-sm font-semibold text-[#047857] tabular-nums">
                               ฿{slip.amount_thb.toLocaleString()}
                             </span>
                           </div>
-                          <p className="text-xs text-[#697386] break-all">
+                          <p className="text-xs text-[#64748B] break-all">
                             อีเมล: {slip.user_email} · แจ้งเมื่อ {formatBangkokDateTime(slip.created_at)}
                           </p>
                           {slip.transfer_ref && (
-                            <p className="text-[11px] font-mono text-[#697386] break-all">
+                            <p className="text-[11px] font-mono text-[#64748B] break-all">
                               Ref: {slip.transfer_ref}
                             </p>
                           )}
                           {slip.note && (
-                            <p className="text-xs text-[#425466] bg-[#EFF1F4] px-2.5 py-1 rounded-md break-words">
+                            <p className="text-xs text-[#334155] bg-[#EFF1F4] px-2.5 py-1 rounded-md break-words">
                               หมายเหตุ: {slip.note}
                             </p>
                           )}
@@ -1250,7 +1250,7 @@ export function OwnerAdminConsoleView({
                         <button
                           type="button"
                           onClick={() => setZoomSlip(slip)}
-                          className="min-h-[44px] px-2.5 sm:px-3 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#425466] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          className="min-h-[44px] px-2.5 sm:px-3 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#334155] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <Eye strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
                           <span>ดูสลิป</span>
@@ -1259,7 +1259,7 @@ export function OwnerAdminConsoleView({
                           type="button"
                           onClick={() => void handleApproveSlip(slip)}
                           disabled={isApproving}
-                          className="min-h-[44px] px-3 sm:px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer disabled:opacity-60"
+                          className="min-h-[44px] px-3 sm:px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer disabled:opacity-60"
                         >
                           {isApproving ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
@@ -1292,7 +1292,7 @@ export function OwnerAdminConsoleView({
             <div className="px-4 sm:px-5 py-3.5 border-b border-[#EDF2F7] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#DF1B41] shrink-0" />
-                <h2 className="text-sm sm:text-base font-semibold text-[#0A2540] tabular-nums">
+                <h2 className="text-sm sm:text-base font-semibold text-[#0F172A] tabular-nums">
                   คิวโพสต์ที่ส่งไม่ผ่าน ({failedJobs.length})
                 </h2>
               </div>
@@ -1302,7 +1302,7 @@ export function OwnerAdminConsoleView({
                   handleSelectTab('studio');
                   setStudioSubTab('jobs');
                 }}
-                className="text-xs font-semibold text-[#635BFF] hover:text-[#5248E5] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 ดูคิวทั้งหมด
                 <ChevronRight strokeWidth={1.75} className="h-3.5 w-3.5" />
@@ -1312,8 +1312,8 @@ export function OwnerAdminConsoleView({
             {failedJobs.length === 0 ? (
               <div className="p-8 text-center space-y-1.5">
                 <CheckCircle2 strokeWidth={1.75} className="h-8 w-8 text-[#047857] mx-auto" />
-                <p className="text-sm font-semibold text-[#0A2540]">ไม่มีคิวโพสต์ตกหล่น</p>
-                <p className="text-xs text-[#697386]">ทุกแคมเปญและโพสต์ทำงานได้ตามปกติ</p>
+                <p className="text-sm font-semibold text-[#0F172A]">ไม่มีคิวโพสต์ตกหล่น</p>
+                <p className="text-xs text-[#64748B]">ทุกแคมเปญและโพสต์ทำงานได้ตามปกติ</p>
               </div>
             ) : (
               <div className="divide-y divide-[#EDF2F7]">
@@ -1330,16 +1330,16 @@ export function OwnerAdminConsoleView({
                         {job.platforms.map((plat) => (
                           <span
                             key={plat}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#EFF1F4] text-[#425466] uppercase"
+                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#EFF1F4] text-[#334155] uppercase"
                           >
                             {plat}
                           </span>
                         ))}
-                        <span className="text-xs text-[#697386] break-all">
+                        <span className="text-xs text-[#64748B] break-all">
                           โดย {job.user_name || job.user_email}
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm font-medium text-[#0A2540] line-clamp-2">
+                      <p className="text-xs sm:text-sm font-medium text-[#0F172A] line-clamp-2">
                         {job.content_text}
                       </p>
                       {job.error_message && (
@@ -1354,7 +1354,7 @@ export function OwnerAdminConsoleView({
                         type="button"
                         onClick={() => void handleRetryJob(job)}
                         disabled={busyKey === `job-retry-${job.id}`}
-                        className="min-h-[44px] px-3.5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="min-h-[44px] px-3.5 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <RotateCcw strokeWidth={1.75} className="h-3.5 w-3.5" />
                         Retry ทันที
@@ -1363,7 +1363,7 @@ export function OwnerAdminConsoleView({
                         type="button"
                         onClick={() => void handleCancelJob(job)}
                         disabled={busyKey === `job-cancel-${job.id}`}
-                        className="min-h-[44px] px-3 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#425466] text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                        className="min-h-[44px] px-3 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#334155] text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                       >
                         <XCircle strokeWidth={1.75} className="h-3.5 w-3.5" />
                         ยกเลิก
@@ -1384,7 +1384,7 @@ export function OwnerAdminConsoleView({
         <div className="space-y-4">
           {/* Segmented Control */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex p-1 rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] max-w-full overflow-x-auto no-scrollbar">
+            <div className="inline-flex p-1 rounded-lg bg-[#EFF1F4] border border-[#E7EAF0] max-w-full overflow-x-auto no-scrollbar">
               {(
                 [
                   { id: 'users' as const, label: `ผู้ใช้งาน (${(data?.profiles ?? []).length})` },
@@ -1398,8 +1398,8 @@ export function OwnerAdminConsoleView({
                   onClick={() => setUsersSubTab(seg.id)}
                   className={`h-9 px-3 sm:px-3.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer tabular-nums shrink-0 ${
                     usersSubTab === seg.id
-                      ? 'bg-white text-[#635BFF] shadow-2xs'
-                      : 'text-[#425466] hover:text-[#0A2540]'
+                      ? 'bg-white text-[#7C3AED] shadow-2xs'
+                      : 'text-[#334155] hover:text-[#0F172A]'
                   }`}
                 >
                   {seg.label}
@@ -1425,7 +1425,7 @@ export function OwnerAdminConsoleView({
                     },
                   })
                 }
-                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
               >
                 <Plus strokeWidth={1.75} className="h-4 w-4" />
                 เพิ่มผู้ใช้งาน
@@ -1452,7 +1452,7 @@ export function OwnerAdminConsoleView({
                     },
                   })
                 }
-                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
               >
                 <Plus strokeWidth={1.75} className="h-4 w-4" />
                 สร้างแพ็กเกจใหม่
@@ -1474,7 +1474,7 @@ export function OwnerAdminConsoleView({
                     },
                   })
                 }
-                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
               >
                 <Plus strokeWidth={1.75} className="h-4 w-4" />
                 สร้างโค้ดส่วนลด
@@ -1487,13 +1487,13 @@ export function OwnerAdminConsoleView({
             <div className="space-y-3.5">
               <div className="stripe-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative flex-1 min-w-0">
-                  <Search strokeWidth={1.75} className="h-4 w-4 text-[#697386] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search strokeWidth={1.75} className="h-4 w-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="ค้นหาชื่อ, อีเมล หรือเบอร์โทร..."
-                    className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#E3E8EE] bg-[#F5F5F7]/70 text-xs text-[#0A2540] placeholder:text-[#697386] focus:bg-white focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 pl-9 pr-3 rounded-lg border border-[#E7EAF0] bg-[#F7F8FA]/70 text-xs text-[#0F172A] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   />
                 </div>
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
@@ -1511,8 +1511,8 @@ export function OwnerAdminConsoleView({
                       onClick={() => setUserFilter(chip.id)}
                       className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                         userFilter === chip.id
-                          ? 'bg-[#635BFF] text-white'
-                          : 'bg-[#EFF1F4] text-[#425466] hover:text-[#0A2540]'
+                          ? 'bg-[#7C3AED] text-white'
+                          : 'bg-[#EFF1F4] text-[#334155] hover:text-[#0F172A]'
                       }`}
                     >
                       {chip.label}
@@ -1529,15 +1529,15 @@ export function OwnerAdminConsoleView({
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-[#0A2540] break-words">
+                        <span className="text-sm font-semibold text-[#0F172A] break-words">
                           {p.full_name}
                         </span>
                         {p.role === 'owner_admin' && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#635BFF] text-white">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#7C3AED] text-white">
                             OWNER ADMIN
                           </span>
                         )}
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EFF1F4] text-[#425466]">
+                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EFF1F4] text-[#334155]">
                           แพ็กเกจ: {p.plan_id}
                         </span>
                         {p.is_suspended && (
@@ -1546,22 +1546,22 @@ export function OwnerAdminConsoleView({
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[#697386] break-all">
+                      <p className="text-xs text-[#64748B] break-all">
                         {p.email} {p.phone ? `· ${p.phone}` : ''}
                       </p>
-                      <p className="text-xs font-semibold text-[#5248E5] tabular-nums">
+                      <p className="text-xs font-semibold text-[#6D28D9] tabular-nums">
                         เครดิต AI คงเหลือ: {p.ai_credits.toLocaleString()} เครดิต
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {/* Quick AI Credit Stepper (-10 / +10 / +50) */}
-                      <div className="inline-flex items-center rounded-lg border border-[#E3E8EE] bg-[#EFF1F4] p-1 gap-1">
+                      <div className="inline-flex items-center rounded-lg border border-[#E7EAF0] bg-[#EFF1F4] p-1 gap-1">
                         <button
                           type="button"
                           onClick={() => void handleQuickCreditAdjust(p, -10)}
                           disabled={busyKey === `credit-${p.id}`}
-                          className="h-8 px-2.5 rounded-md bg-white hover:bg-[#F5F5F7] text-[#425466] text-[11px] font-semibold tabular-nums cursor-pointer"
+                          className="h-8 px-2.5 rounded-md bg-white hover:bg-[#F7F8FA] text-[#334155] text-[11px] font-semibold tabular-nums cursor-pointer"
                         >
                           -10
                         </button>
@@ -1569,7 +1569,7 @@ export function OwnerAdminConsoleView({
                           type="button"
                           onClick={() => void handleQuickCreditAdjust(p, 10)}
                           disabled={busyKey === `credit-${p.id}`}
-                          className="h-8 px-2.5 rounded-md bg-white hover:bg-[#635BFF]/[0.08] text-[#5248E5] text-[11px] font-semibold tabular-nums cursor-pointer"
+                          className="h-8 px-2.5 rounded-md bg-white hover:bg-[#7C3AED]/[0.08] text-[#6D28D9] text-[11px] font-semibold tabular-nums cursor-pointer"
                         >
                           +10
                         </button>
@@ -1577,7 +1577,7 @@ export function OwnerAdminConsoleView({
                           type="button"
                           onClick={() => void handleQuickCreditAdjust(p, 50)}
                           disabled={busyKey === `credit-${p.id}`}
-                          className="h-8 px-2.5 rounded-md bg-[#635BFF] hover:bg-[#5248E5] text-white text-[11px] font-semibold tabular-nums cursor-pointer"
+                          className="h-8 px-2.5 rounded-md bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[11px] font-semibold tabular-nums cursor-pointer"
                         >
                           +50
                         </button>
@@ -1586,7 +1586,7 @@ export function OwnerAdminConsoleView({
                       <button
                         type="button"
                         onClick={() => setUserDrawer({ mode: 'edit', record: { ...p } })}
-                        className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#0A2540] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
                         จัดการ
@@ -1638,51 +1638,51 @@ export function OwnerAdminConsoleView({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-semibold text-[#0A2540]">{plan.name}</h3>
+                          <h3 className="text-base font-semibold text-[#0F172A]">{plan.name}</h3>
                           <span
                             className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                               plan.is_active
                                 ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
-                                : 'bg-[#EFF1F4] text-[#697386]'
+                                : 'bg-[#EFF1F4] text-[#64748B]'
                             }`}
                           >
                             {plan.is_active ? 'เปิดขาย' : 'ปิดชั่วคราว'}
                           </span>
                         </div>
-                        <p className="text-xs font-mono text-[#697386]">ID: {plan.id}</p>
+                        <p className="text-xs font-mono text-[#64748B]">ID: {plan.id}</p>
                       </div>
-                      <p className="text-xl font-semibold text-[#0A2540] tabular-nums shrink-0">
+                      <p className="text-xl font-semibold text-[#0F172A] tabular-nums shrink-0">
                         ฿{plan.price_thb.toLocaleString()}
-                        <span className="text-xs font-normal text-[#697386]">
+                        <span className="text-xs font-normal text-[#64748B]">
                           /{plan.billing_cycle}
                         </span>
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs bg-[#F5F5F7] rounded-lg p-3 border border-[#EDF2F7]">
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-[#F7F8FA] rounded-lg p-3 border border-[#EDF2F7]">
                       <div>
-                        <span className="text-[#697386]">เครดิต AI/เดือน:</span>{' '}
-                        <span className="font-semibold text-[#0A2540] tabular-nums">
+                        <span className="text-[#64748B]">เครดิต AI/เดือน:</span>{' '}
+                        <span className="font-semibold text-[#0F172A] tabular-nums">
                           {plan.ai_credits_monthly.toLocaleString()}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[#697386]">โควตาโพสต์:</span>{' '}
-                        <span className="font-semibold text-[#0A2540] tabular-nums">
+                        <span className="text-[#64748B]">โควตาโพสต์:</span>{' '}
+                        <span className="font-semibold text-[#0F172A] tabular-nums">
                           {plan.max_posts_monthly.toLocaleString()}
                         </span>
                       </div>
                       {plan.max_seats !== null && (
                         <div className="col-span-2">
-                          <span className="text-[#697386]">จำกัดจำนวนสิทธิ์:</span>{' '}
-                          <span className="font-semibold text-[#5248E5] tabular-nums">
+                          <span className="text-[#64748B]">จำกัดจำนวนสิทธิ์:</span>{' '}
+                          <span className="font-semibold text-[#6D28D9] tabular-nums">
                             ใช้ไปแล้ว {plan.seats_claimed} / {plan.max_seats} ที่นั่ง
                           </span>
                         </div>
                       )}
                     </div>
 
-                    <ul className="space-y-1 text-xs text-[#425466]">
+                    <ul className="space-y-1 text-xs text-[#334155]">
                       {plan.features.map((feat, i) => (
                         <li key={i} className="flex items-center gap-1.5">
                           <Check strokeWidth={2} className="h-3.5 w-3.5 text-[#047857] shrink-0" />
@@ -1704,7 +1704,7 @@ export function OwnerAdminConsoleView({
                           },
                         })
                       }
-                      className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#0A2540] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[38px] px-3.5 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
                       แก้ไขแพ็กเกจ
@@ -1752,26 +1752,26 @@ export function OwnerAdminConsoleView({
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-md font-mono text-sm font-semibold bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/20">
+                      <span className="px-2.5 py-1 rounded-md font-mono text-sm font-semibold bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/20">
                         {promo.code}
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                           promo.is_active
                             ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
-                            : 'bg-[#EFF1F4] text-[#697386]'
+                            : 'bg-[#EFF1F4] text-[#64748B]'
                         }`}
                       >
                         {promo.is_active ? 'ใช้งานได้' : 'ปิดใช้งาน'}
                       </span>
                     </div>
-                    <p className="text-xs font-semibold text-[#0A2540] tabular-nums">
+                    <p className="text-xs font-semibold text-[#0F172A] tabular-nums">
                       ส่วนลด:{' '}
                       {promo.discount_type === 'percent'
                         ? `${promo.discount_value}%`
                         : `฿${promo.discount_value.toLocaleString()}`}
                     </p>
-                    <p className="text-xs text-[#697386] tabular-nums">
+                    <p className="text-xs text-[#64748B] tabular-nums">
                       ใช้ไปแล้ว {promo.used_count} / {promo.max_uses ?? 'ไม่จำกัด'} ครั้ง
                     </p>
                   </div>
@@ -1780,7 +1780,7 @@ export function OwnerAdminConsoleView({
                     <button
                       type="button"
                       onClick={() => setPromoDrawer({ mode: 'edit', record: { ...promo } })}
-                      className="min-h-[44px] sm:min-h-[38px] px-3 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#0A2540] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[38px] px-3 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
                       แก้ไข
@@ -1824,14 +1824,14 @@ export function OwnerAdminConsoleView({
       {activeTab === 'studio' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex p-1 rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] max-w-full overflow-x-auto no-scrollbar">
+            <div className="inline-flex p-1 rounded-lg bg-[#EFF1F4] border border-[#E7EAF0] max-w-full overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setStudioSubTab('jobs')}
                 className={`h-9 px-3.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer tabular-nums shrink-0 ${
                   studioSubTab === 'jobs'
-                    ? 'bg-white text-[#635BFF] shadow-2xs'
-                    : 'text-[#425466] hover:text-[#0A2540]'
+                    ? 'bg-white text-[#7C3AED] shadow-2xs'
+                    : 'text-[#334155] hover:text-[#0F172A]'
                 }`}
               >
                 คิวโพสต์ ({(data?.postJobs ?? []).length})
@@ -1841,8 +1841,8 @@ export function OwnerAdminConsoleView({
                 onClick={() => setStudioSubTab('prompts')}
                 className={`h-9 px-3.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer tabular-nums shrink-0 ${
                   studioSubTab === 'prompts'
-                    ? 'bg-white text-[#635BFF] shadow-2xs'
-                    : 'text-[#425466] hover:text-[#0A2540]'
+                    ? 'bg-white text-[#7C3AED] shadow-2xs'
+                    : 'text-[#334155] hover:text-[#0F172A]'
                 }`}
               >
                 AI Prompts ({(data?.aiPrompts ?? []).length})
@@ -1863,7 +1863,7 @@ export function OwnerAdminConsoleView({
                     },
                   })
                 }
-                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
               >
                 <Plus strokeWidth={1.75} className="h-4 w-4" />
                 เพิ่มคิวโพสต์
@@ -1887,7 +1887,7 @@ export function OwnerAdminConsoleView({
                     },
                   })
                 }
-                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs active:scale-[0.985] transition-all cursor-pointer"
               >
                 <Plus strokeWidth={1.75} className="h-4 w-4" />
                 สร้าง AI Prompt
@@ -1914,8 +1914,8 @@ export function OwnerAdminConsoleView({
                     onClick={() => setJobFilter(chip.id)}
                     className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                       jobFilter === chip.id
-                        ? 'bg-[#635BFF] text-white'
-                        : 'bg-white border border-[#E3E8EE] text-[#425466] hover:border-[#CBD5E1] hover:text-[#0A2540]'
+                        ? 'bg-[#7C3AED] text-white'
+                        : 'bg-white border border-[#E7EAF0] text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]'
                     }`}
                   >
                     {chip.label}
@@ -1938,8 +1938,8 @@ export function OwnerAdminConsoleView({
                               : job.status === 'published'
                                 ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
                                 : job.status === 'scheduled'
-                                  ? 'bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/20'
-                                  : 'bg-[#EFF1F4] text-[#425466]'
+                                  ? 'bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/20'
+                                  : 'bg-[#EFF1F4] text-[#334155]'
                           }`}
                         >
                           {job.status}
@@ -1947,16 +1947,16 @@ export function OwnerAdminConsoleView({
                         {job.platforms.map((plat) => (
                           <span
                             key={plat}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#EFF1F4] text-[#425466] uppercase"
+                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#EFF1F4] text-[#334155] uppercase"
                           >
                             {plat}
                           </span>
                         ))}
-                        <span className="text-xs text-[#697386] break-all tabular-nums">
+                        <span className="text-xs text-[#64748B] break-all tabular-nums">
                           {job.user_name || job.user_email} · {formatBangkokDateTime(job.scheduled_at || job.created_at)}
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm font-medium text-[#0A2540] line-clamp-2">
+                      <p className="text-xs sm:text-sm font-medium text-[#0F172A] line-clamp-2">
                         {job.content_text}
                       </p>
                       {job.error_message && (
@@ -1970,7 +1970,7 @@ export function OwnerAdminConsoleView({
                       <button
                         type="button"
                         onClick={() => void handleRetryJob(job)}
-                        className="min-h-[40px] px-3 rounded-lg bg-[#635BFF]/[0.08] hover:bg-[#635BFF]/15 text-[#5248E5] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="min-h-[40px] px-3 rounded-lg bg-[#7C3AED]/[0.08] hover:bg-[#7C3AED]/15 text-[#6D28D9] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <RotateCcw strokeWidth={1.75} className="h-3.5 w-3.5" />
                         Retry
@@ -1978,7 +1978,7 @@ export function OwnerAdminConsoleView({
                       <button
                         type="button"
                         onClick={() => setJobDrawer({ mode: 'edit', record: { ...job } })}
-                        className="min-h-[40px] px-3 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#0A2540] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="min-h-[40px] px-3 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
                         แก้ไข
@@ -2027,12 +2027,12 @@ export function OwnerAdminConsoleView({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-[#0A2540]">{prompt.name}</h3>
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/20">
+                          <h3 className="text-sm font-semibold text-[#0F172A]">{prompt.name}</h3>
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/20">
                             {prompt.platform}
                           </span>
                         </div>
-                        <p className="text-[11px] font-mono text-[#697386]">slug: {prompt.slug}</p>
+                        <p className="text-[11px] font-mono text-[#64748B]">slug: {prompt.slug}</p>
                       </div>
 
                       <button
@@ -2041,7 +2041,7 @@ export function OwnerAdminConsoleView({
                         aria-checked={prompt.is_active}
                         onClick={() => void handleTogglePromptActive(prompt)}
                         className={`h-6 w-11 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
-                          prompt.is_active ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
+                          prompt.is_active ? 'bg-[#7C3AED]' : 'bg-[#CBD5E1]'
                         }`}
                       >
                         <span
@@ -2052,11 +2052,11 @@ export function OwnerAdminConsoleView({
                       </button>
                     </div>
 
-                    <p className="text-xs text-[#425466] bg-[#F5F5F7] border border-[#EDF2F7] rounded-lg p-3 line-clamp-3 leading-relaxed">
+                    <p className="text-xs text-[#334155] bg-[#F7F8FA] border border-[#EDF2F7] rounded-lg p-3 line-clamp-3 leading-relaxed">
                       {prompt.system_prompt}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#425466]">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#334155]">
                       <span className="px-2 py-0.5 rounded-md bg-[#EFF1F4] font-mono">
                         Primary: {prompt.model_primary}
                       </span>
@@ -2076,7 +2076,7 @@ export function OwnerAdminConsoleView({
                     <button
                       type="button"
                       onClick={() => setPromptDrawer({ mode: 'edit', record: { ...prompt } })}
-                      className="min-h-[40px] px-3.5 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#0A2540] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="min-h-[40px] px-3.5 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
                       แก้ไข Prompt
@@ -2122,12 +2122,12 @@ export function OwnerAdminConsoleView({
           {/* Admin Account Info Bar (Moved out of the 56px Top Header) */}
           <div className="stripe-card px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="h-9 w-9 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+              <span className="h-9 w-9 rounded-lg bg-[#7C3AED]/[0.08] text-[#7C3AED] flex items-center justify-center shrink-0">
                 <ShieldCheck strokeWidth={1.75} className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#0A2540] truncate">{adminEmail}</p>
-                <p className="text-[11px] text-[#697386] truncate">
+                <p className="text-xs font-semibold text-[#0F172A] truncate">{adminEmail}</p>
+                <p className="text-[11px] text-[#64748B] truncate">
                   บัญชีผู้ดูแลระบบสูงสุด (Owner Admin)
                 </p>
               </div>
@@ -2142,11 +2142,11 @@ export function OwnerAdminConsoleView({
             {/* Section A: Feature Flags */}
             <section className="stripe-card p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-2">
-                  <Zap strokeWidth={1.75} className="h-4 w-4 text-[#635BFF]" />
+                <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
+                  <Zap strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED]" />
                   ฟีเจอร์หลักของระบบ
                 </h2>
-                <span className="text-[11px] font-semibold text-[#5248E5] bg-[#635BFF]/[0.08] border border-[#635BFF]/20 px-2 py-0.5 rounded-md shrink-0">
+                <span className="text-[11px] font-semibold text-[#6D28D9] bg-[#7C3AED]/[0.08] border border-[#7C3AED]/20 px-2 py-0.5 rounded-md shrink-0">
                   บันทึกอัตโนมัติ
                 </span>
               </div>
@@ -2182,8 +2182,8 @@ export function OwnerAdminConsoleView({
                       className="py-3 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-[#0A2540]">{item.label}</p>
-                        <p className="text-xs text-[#697386] mt-0.5 leading-snug">
+                        <p className="text-xs font-semibold text-[#0F172A]">{item.label}</p>
+                        <p className="text-xs text-[#64748B] mt-0.5 leading-snug">
                           {item.description}
                         </p>
                       </div>
@@ -2200,7 +2200,7 @@ export function OwnerAdminConsoleView({
                           )
                         }
                         className={`h-6 w-11 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
-                          checked ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
+                          checked ? 'bg-[#7C3AED]' : 'bg-[#CBD5E1]'
                         }`}
                       >
                         <span
@@ -2218,7 +2218,7 @@ export function OwnerAdminConsoleView({
             {/* Section B: Platform Toggles */}
             <section className="stripe-card p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
                   <Activity strokeWidth={1.75} className="h-4 w-4 text-[#047857]" />
                   เปิด/ปิดช่องทางโซเชียล
                 </h2>
@@ -2258,8 +2258,8 @@ export function OwnerAdminConsoleView({
                       className="py-3 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-[#0A2540]">{item.label}</p>
-                        <p className="text-xs text-[#697386] mt-0.5 leading-snug">
+                        <p className="text-xs font-semibold text-[#0F172A]">{item.label}</p>
+                        <p className="text-xs text-[#64748B] mt-0.5 leading-snug">
                           {item.description}
                         </p>
                       </div>
@@ -2296,7 +2296,7 @@ export function OwnerAdminConsoleView({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <section className="stripe-card p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
                   <AlertTriangle strokeWidth={1.75} className="h-4 w-4 text-[#B45309] shrink-0" />
                   <span>โหมดปิดปรับปรุงระบบ (Maintenance Mode)</span>
                 </h2>
@@ -2322,7 +2322,7 @@ export function OwnerAdminConsoleView({
                   />
                 </button>
               </div>
-              <p className="text-xs text-[#697386]">
+              <p className="text-xs text-[#64748B]">
                 เมื่อเปิดใช้งาน ผู้ใช้ทั่วไปจะเห็นหน้าปิดปรับปรุงชั่วคราว (Owner Admin ยังเข้าใช้งานได้ทุกหน้า)
               </p>
               <div className="flex gap-2">
@@ -2338,15 +2338,15 @@ export function OwnerAdminConsoleView({
                       );
                     }
                   }}
-                  className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
             </section>
 
             <section className="stripe-card p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-2">
-                  <Megaphone strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
+                <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
+                  <Megaphone strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
                   <span>แบนเนอร์ประกาศทั้งระบบ (Global Announcement)</span>
                 </h2>
                 <button
@@ -2361,7 +2361,7 @@ export function OwnerAdminConsoleView({
                     )
                   }
                   className={`h-6 w-11 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
-                    announcementConfig.enabled ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
+                    announcementConfig.enabled ? 'bg-[#7C3AED]' : 'bg-[#CBD5E1]'
                   }`}
                 >
                   <span
@@ -2371,7 +2371,7 @@ export function OwnerAdminConsoleView({
                   />
                 </button>
               </div>
-              <p className="text-xs text-[#697386]">
+              <p className="text-xs text-[#64748B]">
                 แสดงแถบข่าวสารหรือโปรโมชันด้านบนสุดของแอปให้ผู้ใช้ทุกคนเห็นทันที
               </p>
               <div className="flex gap-2">
@@ -2387,7 +2387,7 @@ export function OwnerAdminConsoleView({
                       );
                     }
                   }}
-                  className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
             </section>
@@ -2396,13 +2396,13 @@ export function OwnerAdminConsoleView({
           {/* Section D: PromptPay & Branding Config */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <section className="stripe-card p-5 space-y-3">
-              <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
                 <CreditCard strokeWidth={1.75} className="h-4 w-4 text-[#047857]" />
                 บัญชีรับเงิน PromptPay QR
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#425466] mb-1">
+                  <label className="block text-[11px] font-medium text-[#334155] mb-1">
                     หมายเลข PromptPay (เบอร์โทร / เลขนิติบุคคล)
                   </label>
                   <input
@@ -2417,11 +2417,11 @@ export function OwnerAdminConsoleView({
                         );
                       }
                     }}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs font-mono text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#425466] mb-1">
+                  <label className="block text-[11px] font-medium text-[#334155] mb-1">
                     ชื่อบัญชีรับเงิน
                   </label>
                   <input
@@ -2436,20 +2436,20 @@ export function OwnerAdminConsoleView({
                         );
                       }
                     }}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   />
                 </div>
               </div>
             </section>
 
             <section className="stripe-card p-5 space-y-3">
-              <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-2">
-                <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#635BFF]" />
+              <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
+                <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED]" />
                 ข้อมูลแบรนด์และช่องทางติดต่อ (Branding)
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#425466] mb-1">
+                  <label className="block text-[11px] font-medium text-[#334155] mb-1">
                     ชื่อแอปพลิเคชัน
                   </label>
                   <input
@@ -2464,11 +2464,11 @@ export function OwnerAdminConsoleView({
                         );
                       }
                     }}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#425466] mb-1">
+                  <label className="block text-[11px] font-medium text-[#334155] mb-1">
                     LINE Support Official
                   </label>
                   <input
@@ -2483,7 +2483,7 @@ export function OwnerAdminConsoleView({
                         );
                       }
                     }}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   />
                 </div>
               </div>
@@ -2495,12 +2495,12 @@ export function OwnerAdminConsoleView({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <KeyRound strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
-                  <h2 className="text-sm sm:text-base font-semibold text-[#0A2540]">
+                  <KeyRound strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
+                  <h2 className="text-sm sm:text-base font-semibold text-[#0F172A]">
                     ตู้นิรภัย API Keys & Environment Secrets (AES-256-GCM Vault)
                   </h2>
                 </div>
-                <p className="text-xs text-[#697386]">
+                <p className="text-xs text-[#64748B]">
                   เข้ารหัสทุกคีย์ด้วย Master Key 256-bit มีผลกับระบบทันทีโดยไม่ต้องแก้ไฟล์ .env หรือรีสตาร์ทเซิร์ฟเวอร์
                 </p>
               </div>
@@ -2521,7 +2521,7 @@ export function OwnerAdminConsoleView({
                     },
                   })
                 }
-                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs active:scale-[0.985] transition-all shrink-0 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs active:scale-[0.985] transition-all shrink-0 cursor-pointer"
               >
                 <Plus strokeWidth={1.75} className="h-4 w-4" />
                 เพิ่ม Environment Secret ใหม่
@@ -2547,8 +2547,8 @@ export function OwnerAdminConsoleView({
                   onClick={() => setSecretCategoryFilter(cat.id)}
                   className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                     secretCategoryFilter === cat.id
-                      ? 'bg-[#635BFF] text-white'
-                      : 'bg-[#EFF1F4] text-[#425466] hover:text-[#0A2540]'
+                      ? 'bg-[#7C3AED] text-white'
+                      : 'bg-[#EFF1F4] text-[#334155] hover:text-[#0F172A]'
                   }`}
                 >
                   {cat.label}
@@ -2566,13 +2566,13 @@ export function OwnerAdminConsoleView({
                 return (
                   <div
                     key={sec.id}
-                    className="rounded-xl border border-[#E3E8EE] bg-[#F5F5F7]/70 p-4 flex flex-col justify-between gap-3.5 min-w-0"
+                    className="rounded-xl border border-[#E7EAF0] bg-[#F7F8FA]/70 p-4 flex flex-col justify-between gap-3.5 min-w-0"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-xs font-semibold text-[#0A2540] break-all">
+                            <span className="font-mono text-xs font-semibold text-[#0F172A] break-all">
                               {sec.key_name}
                             </span>
                             <span
@@ -2580,7 +2580,7 @@ export function OwnerAdminConsoleView({
                                 sec.is_configured
                                   ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
                                   : sec.env_fallback_present
-                                    ? 'bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/20'
+                                    ? 'bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/20'
                                     : 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]'
                               }`}
                             >
@@ -2602,8 +2602,8 @@ export function OwnerAdminConsoleView({
                               </span>
                             )}
                           </div>
-                          <p className="text-xs font-semibold text-[#0A2540] mt-0.5">{sec.label}</p>
-                          <p className="text-[11px] text-[#697386]">{sec.description}</p>
+                          <p className="text-xs font-semibold text-[#0F172A] mt-0.5">{sec.label}</p>
+                          <p className="text-[11px] text-[#64748B]">{sec.description}</p>
                         </div>
 
                         <button
@@ -2625,7 +2625,7 @@ export function OwnerAdminConsoleView({
                             await loadBootstrap(true);
                           }}
                           className={`h-6 w-11 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
-                            sec.is_active ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
+                            sec.is_active ? 'bg-[#7C3AED]' : 'bg-[#CBD5E1]'
                           }`}
                         >
                           <span
@@ -2637,8 +2637,8 @@ export function OwnerAdminConsoleView({
                       </div>
 
                       {/* Masked or 15s Revealed Value Display */}
-                      <div className="rounded-lg bg-white border border-[#E3E8EE] px-3 py-2 flex items-center justify-between gap-2 min-w-0">
-                        <code className="text-xs font-mono text-[#0A2540] truncate">
+                      <div className="rounded-lg bg-white border border-[#E7EAF0] px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+                        <code className="text-xs font-mono text-[#0F172A] truncate">
                           {revealed
                             ? revealed.plaintext
                             : sec.masked_value || (sec.env_fallback_present ? '•••• (จาก .env)' : '— ยังไม่ได้กำหนดค่า —')}
@@ -2650,7 +2650,7 @@ export function OwnerAdminConsoleView({
                               void navigator.clipboard?.writeText(revealed.plaintext);
                               pushToast('success', `คัดลอกค่า ${sec.key_name} แล้ว`);
                             }}
-                            className="h-7 px-2 rounded-md bg-[#EFF1F4] hover:bg-[#E3E8EE] text-[#0A2540] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                            className="h-7 px-2 rounded-md bg-[#EFF1F4] hover:bg-[#E7EAF0] text-[#0F172A] text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
                           >
                             <Copy strokeWidth={1.75} className="h-3 w-3" />
                             คัดลอก
@@ -2672,7 +2672,7 @@ export function OwnerAdminConsoleView({
                     </div>
 
                     {/* Secret Card Action Buttons */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[#E3E8EE]">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[#E7EAF0]">
                       <button
                         type="button"
                         onClick={() =>
@@ -2681,7 +2681,7 @@ export function OwnerAdminConsoleView({
                             record: { ...sec, plaintext_value: '' },
                           })
                         }
-                        className="min-h-[38px] px-3 rounded-lg bg-[#0A2540] hover:bg-[#1E3A5F] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="min-h-[38px] px-3 rounded-lg bg-[#0F172A] hover:bg-[#1E3A5F] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
                         ตั้งค่า / แก้ไข
@@ -2693,7 +2693,7 @@ export function OwnerAdminConsoleView({
                             type="button"
                             onClick={() => void handleRevealSecret(sec)}
                             disabled={isRevealing}
-                            className="min-h-[38px] px-2.5 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] hover:bg-[#F5F5F7] text-[#0A2540] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="min-h-[38px] px-2.5 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] hover:bg-[#F7F8FA] text-[#0F172A] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                           >
                             {revealed ? (
                               <>
@@ -2712,7 +2712,7 @@ export function OwnerAdminConsoleView({
                             type="button"
                             onClick={() => void handleTestSecretConnection(sec)}
                             disabled={isTesting}
-                            className="min-h-[38px] px-2.5 rounded-lg border border-[#635BFF]/25 bg-[#635BFF]/[0.08] hover:bg-[#635BFF]/15 text-[#5248E5] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="min-h-[38px] px-2.5 rounded-lg border border-[#7C3AED]/25 bg-[#7C3AED]/[0.08] hover:bg-[#7C3AED]/15 text-[#6D28D9] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                           >
                             {isTesting ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2763,15 +2763,15 @@ export function OwnerAdminConsoleView({
           <section className="stripe-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-0.5 min-w-0">
-                <h2 className="text-sm sm:text-base font-semibold text-[#0A2540] flex items-center gap-2">
-                  <Terminal strokeWidth={1.75} className="h-4 w-4 text-[#425466] shrink-0" />
+                <h2 className="text-sm sm:text-base font-semibold text-[#0F172A] flex items-center gap-2">
+                  <Terminal strokeWidth={1.75} className="h-4 w-4 text-[#334155] shrink-0" />
                   ประวัติการจัดการระบบ (Immutable Audit Logs)
                 </h2>
-                <p className="text-xs text-[#697386]">
+                <p className="text-xs text-[#64748B]">
                   บันทึกทุกคำสั่งแก้ไขของผู้ดูแลระบบแบบ Append-Only พร้อมซ่อนค่ารหัสลับอัตโนมัติ
                 </p>
               </div>
-              <span className="text-xs font-mono text-[#697386] tabular-nums">
+              <span className="text-xs font-mono text-[#64748B] tabular-nums">
                 {(data?.auditLogs ?? []).length} รายการล่าสุด
               </span>
             </div>
@@ -2783,23 +2783,23 @@ export function OwnerAdminConsoleView({
                   <div key={log.id} className="py-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-[#0A2540] text-white">
+                        <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-[#0F172A] text-white">
                           {log.action}
                         </span>
-                        <span className="text-xs font-semibold text-[#0A2540] break-all">
+                        <span className="text-xs font-semibold text-[#0F172A] break-all">
                           {log.target_table}
                           {log.target_id ? ` (${log.target_id})` : ''}
                         </span>
-                        <span className="text-xs text-[#697386] break-all">โดย {log.admin_email}</span>
+                        <span className="text-xs text-[#64748B] break-all">โดย {log.admin_email}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[11px] text-[#697386] tabular-nums">
+                        <span className="text-[11px] text-[#64748B] tabular-nums">
                           {formatBangkokDateTime(log.created_at)}
                         </span>
                         <button
                           type="button"
                           onClick={() => setExpandedAuditId(isExpanded ? null : log.id)}
-                          className="text-xs font-semibold text-[#635BFF] hover:text-[#5248E5] inline-flex items-center gap-0.5 cursor-pointer"
+                          className="text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] inline-flex items-center gap-0.5 cursor-pointer"
                         >
                           <span>Diff</span>
                           <ChevronDown
@@ -2813,7 +2813,7 @@ export function OwnerAdminConsoleView({
                     </div>
 
                     {isExpanded && (
-                      <pre className="p-3 rounded-lg bg-[#0A2540] text-[#EFF1F4] text-[11px] font-mono max-w-full overflow-x-auto">
+                      <pre className="p-3 rounded-lg bg-[#0F172A] text-[#EFF1F4] text-[11px] font-mono max-w-full overflow-x-auto">
                         {JSON.stringify(log.details, null, 2)}
                       </pre>
                     )}
@@ -2836,18 +2836,18 @@ export function OwnerAdminConsoleView({
           aria-modal="true"
           aria-label="ตรวจสอบสลิปโอนเงิน"
           onClick={() => setZoomSlip(null)}
-          className="fixed inset-0 z-50 bg-[#0A2540]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90dvh] flex flex-col bg-white rounded-xl border border-[#E3E8EE] overflow-hidden stripe-popover space-y-4 p-4 sm:p-5 my-auto"
+            className="w-full max-w-md max-h-[90dvh] flex flex-col bg-white rounded-xl border border-[#E7EAF0] overflow-hidden stripe-popover space-y-4 p-4 sm:p-5 my-auto"
           >
             <div className="flex items-center justify-between gap-2 shrink-0">
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-[#0A2540] truncate">
+                <h3 className="text-sm font-semibold text-[#0F172A] truncate">
                   สลิปโอนเงิน — {zoomSlip.user_name || zoomSlip.user_email}
                 </h3>
-                <p className="text-xs text-[#697386] tabular-nums">
+                <p className="text-xs text-[#64748B] tabular-nums">
                   แพ็กเกจ {zoomSlip.plan_name || zoomSlip.plan_id} · ฿
                   {zoomSlip.amount_thb.toLocaleString()}
                 </p>
@@ -2856,13 +2856,13 @@ export function OwnerAdminConsoleView({
                 type="button"
                 onClick={() => setZoomSlip(null)}
                 aria-label="ปิดหน้าต่างสลิป"
-                className="min-h-[40px] min-w-[40px] rounded-lg bg-[#EFF1F4] hover:bg-[#E3E8EE] flex items-center justify-center text-[#425466] transition-colors cursor-pointer shrink-0"
+                className="min-h-[40px] min-w-[40px] rounded-lg bg-[#EFF1F4] hover:bg-[#E7EAF0] flex items-center justify-center text-[#334155] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="max-h-[55vh] overflow-auto rounded-lg bg-[#F5F5F7] border border-[#E3E8EE] flex items-center justify-center p-2">
+            <div className="max-h-[55vh] overflow-auto rounded-lg bg-[#F7F8FA] border border-[#E7EAF0] flex items-center justify-center p-2">
               <img
                 src={zoomSlip.slip_image_url}
                 alt="สลิปโอนเงิน"
@@ -2879,7 +2879,7 @@ export function OwnerAdminConsoleView({
                     setZoomSlip(null);
                     void handleApproveSlip(target);
                   }}
-                  className="min-h-[44px] px-3 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.985] transition-all cursor-pointer"
+                  className="min-h-[44px] px-3 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.985] transition-all cursor-pointer"
                 >
                   <Check strokeWidth={2} className="h-4 w-4 shrink-0" />
                   <span>อนุมัติสลิปนี้ทันที</span>
@@ -2908,34 +2908,34 @@ export function OwnerAdminConsoleView({
           role="dialog"
           aria-modal="true"
           aria-label="ระบุเหตุผลการปฏิเสธสลิป"
-          className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-xl border border-[#E3E8EE] p-5 space-y-4 stripe-popover pb-safe">
+          <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-xl border border-[#E7EAF0] p-5 space-y-4 stripe-popover pb-safe">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-[#0A2540]">ระบุเหตุผลที่ปฏิเสธสลิป</h3>
+              <h3 className="text-base font-semibold text-[#0F172A]">ระบุเหตุผลที่ปฏิเสธสลิป</h3>
               <button
                 type="button"
                 onClick={() => setRejectSlipTarget(null)}
-                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E3E8EE] flex items-center justify-center text-[#425466] transition-colors cursor-pointer shrink-0"
+                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E7EAF0] flex items-center justify-center text-[#334155] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-xs text-[#697386] break-all tabular-nums">
+            <p className="text-xs text-[#64748B] break-all tabular-nums">
               ผู้โอน: {rejectSlipTarget.user_email} (฿{rejectSlipTarget.amount_thb.toLocaleString()})
             </p>
             <textarea
               rows={3}
               value={rejectReasonInput}
               onChange={(e) => setRejectReasonInput(e.target.value)}
-              className="w-full rounded-lg border border-[#E3E8EE] bg-white p-3 text-xs text-[#0A2540] placeholder:text-[#697386] focus:outline-none focus:border-[#DF1B41] focus:ring-3 focus:ring-[#DF1B41]/20 transition-colors"
+              className="w-full rounded-lg border border-[#E7EAF0] bg-white p-3 text-xs text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:border-[#DF1B41] focus:ring-3 focus:ring-[#DF1B41]/20 transition-colors"
               placeholder="ระบุเหตุผลเพื่อแจ้งให้ลูกค้าทราบ..."
             />
             <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRejectSlipTarget(null)}
-                className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#425466] transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
               >
                 ยกเลิก
               </button>
@@ -2957,17 +2957,17 @@ export function OwnerAdminConsoleView({
           role="dialog"
           aria-modal="true"
           aria-label="จัดการข้อมูลผู้ใช้งาน"
-          className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E3E8EE] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
+          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E7EAF0] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-[#0A2540]">
+              <h3 className="text-base font-semibold text-[#0F172A]">
                 {userDrawer.mode === 'create' ? 'เพิ่มผู้ใช้งานใหม่' : 'จัดการข้อมูลผู้ใช้งาน'}
               </h3>
               <button
                 type="button"
                 onClick={() => setUserDrawer(null)}
-                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E3E8EE] flex items-center justify-center text-[#425466] transition-colors cursor-pointer shrink-0"
+                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E7EAF0] flex items-center justify-center text-[#334155] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
@@ -2975,7 +2975,7 @@ export function OwnerAdminConsoleView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#425466] mb-1">อีเมล</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">อีเมล</label>
                 <input
                   type="email"
                   value={userDrawer.record.email || ''}
@@ -2985,13 +2985,13 @@ export function OwnerAdminConsoleView({
                       record: { ...userDrawer.record, email: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   placeholder="user@example.com"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">ชื่อ-นามสกุล / ชื่อร้าน</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">ชื่อ-นามสกุล / ชื่อร้าน</label>
                 <input
                   type="text"
                   value={userDrawer.record.full_name || ''}
@@ -3001,12 +3001,12 @@ export function OwnerAdminConsoleView({
                       record: { ...userDrawer.record, full_name: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">เบอร์โทรศัพท์</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">เบอร์โทรศัพท์</label>
                 <input
                   type="text"
                   value={userDrawer.record.phone || ''}
@@ -3016,12 +3016,12 @@ export function OwnerAdminConsoleView({
                       record: { ...userDrawer.record, phone: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">แพ็กเกจ (Plan)</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">แพ็กเกจ (Plan)</label>
                 <select
                   value={userDrawer.record.plan_id || 'free'}
                   onChange={(e) =>
@@ -3030,7 +3030,7 @@ export function OwnerAdminConsoleView({
                       record: { ...userDrawer.record, plan_id: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 >
                   {(data?.plans ?? []).map((pl) => (
                     <option key={pl.id} value={pl.id}>
@@ -3041,7 +3041,7 @@ export function OwnerAdminConsoleView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">สิทธิ์ในระบบ (Role)</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">สิทธิ์ในระบบ (Role)</label>
                 <select
                   value={userDrawer.record.role || 'user'}
                   onChange={(e) =>
@@ -3053,7 +3053,7 @@ export function OwnerAdminConsoleView({
                       },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 >
                   <option value="user">ผู้ใช้งานทั่วไป (user)</option>
                   <option value="owner_admin">เจ้าของระบบ (owner_admin)</option>
@@ -3061,7 +3061,7 @@ export function OwnerAdminConsoleView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">
+                <label className="block text-xs font-medium text-[#334155] mb-1">
                   เครดิต AI คงเหลือ
                 </label>
                 <input
@@ -3074,12 +3074,12 @@ export function OwnerAdminConsoleView({
                       record: { ...userDrawer.record, ai_credits: Number(e.target.value) },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] tabular-nums focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] tabular-nums focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
 
               <div className="flex items-center justify-between pt-5">
-                <span className="text-xs font-medium text-[#425466]">ระงับการใช้งาน (Suspend)</span>
+                <span className="text-xs font-medium text-[#334155]">ระงับการใช้งาน (Suspend)</span>
                 <button
                   type="button"
                   role="switch"
@@ -3111,7 +3111,7 @@ export function OwnerAdminConsoleView({
               <button
                 type="button"
                 onClick={() => setUserDrawer(null)}
-                className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#425466] transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
               >
                 ยกเลิก
               </button>
@@ -3119,7 +3119,7 @@ export function OwnerAdminConsoleView({
                 type="button"
                 onClick={() => void handleSaveUserDrawer()}
                 disabled={busyKey === 'save-user-drawer'}
-                className="min-h-[44px] px-5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] px-5 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
               >
                 บันทึกข้อมูลผู้ใช้งาน
               </button>
@@ -3134,17 +3134,17 @@ export function OwnerAdminConsoleView({
           role="dialog"
           aria-modal="true"
           aria-label="จัดการแพ็กเกจราคา"
-          className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E3E8EE] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
+          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E7EAF0] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-[#0A2540]">
+              <h3 className="text-base font-semibold text-[#0F172A]">
                 {planDrawer.mode === 'create' ? 'สร้างแพ็กเกจใหม่' : `แก้ไขแพ็กเกจ ${planDrawer.record.name}`}
               </h3>
               <button
                 type="button"
                 onClick={() => setPlanDrawer(null)}
-                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E3E8EE] flex items-center justify-center text-[#425466] transition-colors cursor-pointer shrink-0"
+                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E7EAF0] flex items-center justify-center text-[#334155] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
@@ -3152,7 +3152,7 @@ export function OwnerAdminConsoleView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">รหัสแพ็กเกจ (ID)</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">รหัสแพ็กเกจ (ID)</label>
                 <input
                   type="text"
                   disabled={planDrawer.mode === 'edit'}
@@ -3163,12 +3163,12 @@ export function OwnerAdminConsoleView({
                       record: { ...planDrawer.record, id: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs font-mono text-[#0A2540] disabled:bg-[#EFF1F4] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs font-mono text-[#0F172A] disabled:bg-[#EFF1F4] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   placeholder="agency_monthly"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">ชื่อแพ็กเกจ</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">ชื่อแพ็กเกจ</label>
                 <input
                   type="text"
                   value={planDrawer.record.name || ''}
@@ -3178,11 +3178,11 @@ export function OwnerAdminConsoleView({
                       record: { ...planDrawer.record, name: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">ราคา (บาท)</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">ราคา (บาท)</label>
                 <input
                   type="number"
                   min={0}
@@ -3193,11 +3193,11 @@ export function OwnerAdminConsoleView({
                       record: { ...planDrawer.record, price_thb: Number(e.target.value) },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] tabular-nums focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] tabular-nums focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">รอบบิล</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">รอบบิล</label>
                 <select
                   value={planDrawer.record.billing_cycle || 'monthly'}
                   onChange={(e) =>
@@ -3209,7 +3209,7 @@ export function OwnerAdminConsoleView({
                       },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 >
                   <option value="monthly">รายเดือน (monthly)</option>
                   <option value="yearly">รายปี (yearly)</option>
@@ -3218,7 +3218,7 @@ export function OwnerAdminConsoleView({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">เครดิต AI / เดือน</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">เครดิต AI / เดือน</label>
                 <input
                   type="number"
                   min={0}
@@ -3232,11 +3232,11 @@ export function OwnerAdminConsoleView({
                       },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] tabular-nums focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] tabular-nums focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">โควตาโพสต์ / เดือน</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">โควตาโพสต์ / เดือน</label>
                 <input
                   type="number"
                   min={0}
@@ -3250,11 +3250,11 @@ export function OwnerAdminConsoleView({
                       },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] tabular-nums focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] tabular-nums focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#425466] mb-1">
+                <label className="block text-xs font-medium text-[#334155] mb-1">
                   จุดเด่นแพ็กเกจ (บรรทัดละ 1 ข้อ)
                 </label>
                 <textarea
@@ -3266,7 +3266,7 @@ export function OwnerAdminConsoleView({
                       record: { ...planDrawer.record, featuresText: e.target.value },
                     })
                   }
-                  className="w-full rounded-lg border border-[#E3E8EE] bg-white p-3 text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full rounded-lg border border-[#E7EAF0] bg-white p-3 text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
             </div>
@@ -3275,14 +3275,14 @@ export function OwnerAdminConsoleView({
               <button
                 type="button"
                 onClick={() => setPlanDrawer(null)}
-                className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#425466] transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
               >
                 ยกเลิก
               </button>
               <button
                 type="button"
                 onClick={() => void handleSavePlanDrawer()}
-                className="min-h-[44px] px-5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] px-5 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
               >
                 บันทึกแพ็กเกจ
               </button>
@@ -3297,17 +3297,17 @@ export function OwnerAdminConsoleView({
           role="dialog"
           aria-modal="true"
           aria-label="จัดการโค้ดส่วนลด"
-          className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-xl border border-[#E3E8EE] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
+          <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-xl border border-[#E7EAF0] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-[#0A2540]">
+              <h3 className="text-base font-semibold text-[#0F172A]">
                 {promoDrawer.mode === 'create' ? 'สร้างโค้ดส่วนลดใหม่' : 'แก้ไขโค้ดส่วนลด'}
               </h3>
               <button
                 type="button"
                 onClick={() => setPromoDrawer(null)}
-                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E3E8EE] flex items-center justify-center text-[#425466] transition-colors cursor-pointer shrink-0"
+                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E7EAF0] flex items-center justify-center text-[#334155] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
@@ -3315,7 +3315,7 @@ export function OwnerAdminConsoleView({
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">รหัสโค้ดส่วนลด</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">รหัสโค้ดส่วนลด</label>
                 <input
                   type="text"
                   value={promoDrawer.record.code || ''}
@@ -3325,14 +3325,14 @@ export function OwnerAdminConsoleView({
                       record: { ...promoDrawer.record, code: e.target.value.toUpperCase() },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs font-mono uppercase text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs font-mono uppercase text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   placeholder="FOUNDER200"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-[#425466] mb-1">รูปแบบส่วนลด</label>
+                  <label className="block text-xs font-medium text-[#334155] mb-1">รูปแบบส่วนลด</label>
                   <select
                     value={promoDrawer.record.discount_type || 'percent'}
                     onChange={(e) =>
@@ -3344,14 +3344,14 @@ export function OwnerAdminConsoleView({
                         },
                       })
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   >
                     <option value="percent">เปอร์เซ็นต์ (%)</option>
                     <option value="fixed">ลดจำนวนเงิน (บาท)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#425466] mb-1">มูลค่าส่วนลด</label>
+                  <label className="block text-xs font-medium text-[#334155] mb-1">มูลค่าส่วนลด</label>
                   <input
                     type="number"
                     min={1}
@@ -3365,13 +3365,13 @@ export function OwnerAdminConsoleView({
                         },
                       })
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] tabular-nums focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] tabular-nums focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">
+                <label className="block text-xs font-medium text-[#334155] mb-1">
                   จำนวนสิทธิ์สูงสุด (Max Uses)
                 </label>
                 <input
@@ -3384,7 +3384,7 @@ export function OwnerAdminConsoleView({
                       record: { ...promoDrawer.record, max_uses: Number(e.target.value) },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] tabular-nums focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] tabular-nums focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
             </div>
@@ -3393,14 +3393,14 @@ export function OwnerAdminConsoleView({
               <button
                 type="button"
                 onClick={() => setPromoDrawer(null)}
-                className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#425466] transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
               >
                 ยกเลิก
               </button>
               <button
                 type="button"
                 onClick={() => void handleSavePromoDrawer()}
-                className="min-h-[44px] px-5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] px-5 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
               >
                 บันทึกโค้ดส่วนลด
               </button>
@@ -3415,17 +3415,17 @@ export function OwnerAdminConsoleView({
           role="dialog"
           aria-modal="true"
           aria-label="จัดการคิวโพสต์"
-          className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E3E8EE] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
+          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E7EAF0] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-[#0A2540]">
+              <h3 className="text-base font-semibold text-[#0F172A]">
                 {jobDrawer.mode === 'create' ? 'สร้างคิวโพสต์ใหม่' : 'แก้ไขคิวโพสต์'}
               </h3>
               <button
                 type="button"
                 onClick={() => setJobDrawer(null)}
-                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E3E8EE] flex items-center justify-center text-[#425466] transition-colors cursor-pointer shrink-0"
+                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E7EAF0] flex items-center justify-center text-[#334155] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
@@ -3433,7 +3433,7 @@ export function OwnerAdminConsoleView({
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">ข้อความแคปชัน</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">ข้อความแคปชัน</label>
                 <textarea
                   rows={4}
                   value={jobDrawer.record.content_text || ''}
@@ -3443,13 +3443,13 @@ export function OwnerAdminConsoleView({
                       record: { ...jobDrawer.record, content_text: e.target.value },
                     })
                   }
-                  className="w-full rounded-lg border border-[#E3E8EE] bg-white p-3 text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full rounded-lg border border-[#E7EAF0] bg-white p-3 text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-[#425466] mb-1">สถานะคิว</label>
+                  <label className="block text-xs font-medium text-[#334155] mb-1">สถานะคิว</label>
                   <select
                     value={jobDrawer.record.status || 'scheduled'}
                     onChange={(e) =>
@@ -3458,7 +3458,7 @@ export function OwnerAdminConsoleView({
                         record: { ...jobDrawer.record, status: e.target.value as any },
                       })
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   >
                     <option value="draft">แบบร่าง (draft)</option>
                     <option value="scheduled">ตั้งเวลา (scheduled)</option>
@@ -3469,7 +3469,7 @@ export function OwnerAdminConsoleView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#425466] mb-1">
+                  <label className="block text-xs font-medium text-[#334155] mb-1">
                     แพลตฟอร์ม (คั่นด้วยลูกน้ำ)
                   </label>
                   <input
@@ -3487,7 +3487,7 @@ export function OwnerAdminConsoleView({
                         },
                       })
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   />
                 </div>
               </div>
@@ -3497,14 +3497,14 @@ export function OwnerAdminConsoleView({
               <button
                 type="button"
                 onClick={() => setJobDrawer(null)}
-                className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#425466] transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
               >
                 ยกเลิก
               </button>
               <button
                 type="button"
                 onClick={() => void handleSaveJobDrawer()}
-                className="min-h-[44px] px-5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] px-5 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
               >
                 บันทึกคิวโพสต์
               </button>
@@ -3519,17 +3519,17 @@ export function OwnerAdminConsoleView({
           role="dialog"
           aria-modal="true"
           aria-label="จัดการเทมเพลต AI Prompt"
-          className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E3E8EE] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
+          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E7EAF0] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-[#0A2540]">
+              <h3 className="text-base font-semibold text-[#0F172A]">
                 {promptDrawer.mode === 'create' ? 'สร้าง AI Prompt ใหม่' : 'แก้ไข AI Prompt'}
               </h3>
               <button
                 type="button"
                 onClick={() => setPromptDrawer(null)}
-                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E3E8EE] flex items-center justify-center text-[#425466] transition-colors cursor-pointer shrink-0"
+                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E7EAF0] flex items-center justify-center text-[#334155] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
@@ -3537,7 +3537,7 @@ export function OwnerAdminConsoleView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">Slug อ้างอิง</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">Slug อ้างอิง</label>
                 <input
                   type="text"
                   value={promptDrawer.record.slug || ''}
@@ -3547,12 +3547,12 @@ export function OwnerAdminConsoleView({
                       record: { ...promptDrawer.record, slug: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs font-mono text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   placeholder="hard-sell-caption"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">ชื่อเทมเพลต</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">ชื่อเทมเพลต</label>
                 <input
                   type="text"
                   value={promptDrawer.record.name || ''}
@@ -3562,11 +3562,11 @@ export function OwnerAdminConsoleView({
                       record: { ...promptDrawer.record, name: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">Primary Model</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">Primary Model</label>
                 <input
                   type="text"
                   value={promptDrawer.record.model_primary || 'gemini-2.5-flash'}
@@ -3576,11 +3576,11 @@ export function OwnerAdminConsoleView({
                       record: { ...promptDrawer.record, model_primary: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs font-mono text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">Fallback Model</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">Fallback Model</label>
                 <input
                   type="text"
                   value={promptDrawer.record.model_fallback || 'gpt-4o-mini'}
@@ -3590,11 +3590,11 @@ export function OwnerAdminConsoleView({
                       record: { ...promptDrawer.record, model_fallback: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs font-mono text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs font-mono text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1 tabular-nums">
+                <label className="block text-xs font-medium text-[#334155] mb-1 tabular-nums">
                   Temperature ({promptDrawer.record.temperature ?? 0.7})
                 </label>
                 <input
@@ -3609,11 +3609,11 @@ export function OwnerAdminConsoleView({
                       record: { ...promptDrawer.record, temperature: Number(e.target.value) },
                     })
                   }
-                  className="w-full accent-[#635BFF]"
+                  className="w-full accent-[#7C3AED]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">Max Tokens</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">Max Tokens</label>
                 <input
                   type="number"
                   min={128}
@@ -3625,11 +3625,11 @@ export function OwnerAdminConsoleView({
                       record: { ...promptDrawer.record, max_tokens: Number(e.target.value) },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] tabular-nums focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] tabular-nums focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#425466] mb-1">
+                <label className="block text-xs font-medium text-[#334155] mb-1">
                   System Prompt Instruction
                 </label>
                 <textarea
@@ -3641,7 +3641,7 @@ export function OwnerAdminConsoleView({
                       record: { ...promptDrawer.record, system_prompt: e.target.value },
                     })
                   }
-                  className="w-full rounded-lg border border-[#E3E8EE] bg-white p-3 text-xs text-[#0A2540] leading-relaxed focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full rounded-lg border border-[#E7EAF0] bg-white p-3 text-xs text-[#0F172A] leading-relaxed focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
             </div>
@@ -3650,14 +3650,14 @@ export function OwnerAdminConsoleView({
               <button
                 type="button"
                 onClick={() => setPromptDrawer(null)}
-                className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#425466] transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
               >
                 ยกเลิก
               </button>
               <button
                 type="button"
                 onClick={() => void handleSavePromptDrawer()}
-                className="min-h-[44px] px-5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] px-5 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer"
               >
                 บันทึก AI Prompt
               </button>
@@ -3672,13 +3672,13 @@ export function OwnerAdminConsoleView({
           role="dialog"
           aria-modal="true"
           aria-label="ตั้งค่า Environment Secret"
-          className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E3E8EE] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
+          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl border border-[#E7EAF0] p-5 sm:p-6 space-y-4 stripe-popover max-h-[90dvh] overflow-y-auto pb-safe">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Lock strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
-                <h3 className="text-base font-semibold text-[#0A2540] truncate">
+                <Lock strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
+                <h3 className="text-base font-semibold text-[#0F172A] truncate">
                   {secretDrawer.mode === 'create'
                     ? 'เพิ่ม Environment Secret ใหม่'
                     : `ตั้งค่า ${secretDrawer.record.key_name}`}
@@ -3687,7 +3687,7 @@ export function OwnerAdminConsoleView({
               <button
                 type="button"
                 onClick={() => setSecretDrawer(null)}
-                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E3E8EE] flex items-center justify-center text-[#425466] transition-colors cursor-pointer shrink-0"
+                className="h-9 w-9 rounded-lg bg-[#EFF1F4] hover:bg-[#E7EAF0] flex items-center justify-center text-[#334155] transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
@@ -3696,7 +3696,7 @@ export function OwnerAdminConsoleView({
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#425466] mb-1">
+                  <label className="block text-xs font-medium text-[#334155] mb-1">
                     ชื่อตัวแปร (KEY_NAME)
                   </label>
                   <input
@@ -3712,12 +3712,12 @@ export function OwnerAdminConsoleView({
                         },
                       })
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs font-mono uppercase text-[#0A2540] disabled:bg-[#EFF1F4] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs font-mono uppercase text-[#0F172A] disabled:bg-[#EFF1F4] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                     placeholder="GEMINI_API_KEY"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#425466] mb-1">หมวดหมู่</label>
+                  <label className="block text-xs font-medium text-[#334155] mb-1">หมวดหมู่</label>
                   <select
                     value={secretDrawer.record.category || 'other'}
                     onChange={(e) =>
@@ -3729,7 +3729,7 @@ export function OwnerAdminConsoleView({
                         },
                       })
                     }
-                    className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                    className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   >
                     <option value="ai">AI Providers</option>
                     <option value="line">LINE OA</option>
@@ -3742,7 +3742,7 @@ export function OwnerAdminConsoleView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">ชื่อเรียก (Label)</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">ชื่อเรียก (Label)</label>
                 <input
                   type="text"
                   value={secretDrawer.record.label || ''}
@@ -3752,13 +3752,13 @@ export function OwnerAdminConsoleView({
                       record: { ...secretDrawer.record, label: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   placeholder="Google Gemini API Key"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">คำอธิบาย</label>
+                <label className="block text-xs font-medium text-[#334155] mb-1">คำอธิบาย</label>
                 <input
                   type="text"
                   value={secretDrawer.record.description || ''}
@@ -3768,12 +3768,12 @@ export function OwnerAdminConsoleView({
                       record: { ...secretDrawer.record, description: e.target.value },
                     })
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-[#E3E8EE] bg-white text-xs text-[#0A2540] focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-10 px-3 rounded-lg border border-[#E7EAF0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#425466] mb-1">
+                <label className="block text-xs font-medium text-[#334155] mb-1">
                   ค่าจริงที่ต้องการเข้ารหัส AES-256-GCM (Plaintext Secret Value)
                 </label>
                 <input
@@ -3785,14 +3785,14 @@ export function OwnerAdminConsoleView({
                       record: { ...secretDrawer.record, plaintext_value: e.target.value },
                     })
                   }
-                  className="w-full h-11 px-3 rounded-lg border border-[#635BFF]/40 bg-[#635BFF]/[0.04] text-xs font-mono text-[#0A2540] focus:bg-white focus:outline-none focus:border-[#635BFF] focus:ring-3 focus:ring-[#635BFF]/20 transition-colors"
+                  className="w-full h-11 px-3 rounded-lg border border-[#7C3AED]/40 bg-[#7C3AED]/[0.04] text-xs font-mono text-[#0F172A] focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-3 focus:ring-[#7C3AED]/20 transition-colors"
                   placeholder={
                     secretDrawer.record.masked_value
                       ? `ค่าปัจจุบัน: ${secretDrawer.record.masked_value} (พิมพ์ค่าใหม่เพื่อทับ)`
                       : 'วาง API Key หรือ Token ที่นี่...'
                   }
                 />
-                <p className="text-[11px] text-[#697386] mt-1">
+                <p className="text-[11px] text-[#64748B] mt-1">
                   ระบบจะเข้ารหัสด้วย AES-256-GCM บนเซิร์ฟเวอร์ทันที และล้าง Cache ภายใน 0 วินาที
                 </p>
               </div>
@@ -3802,7 +3802,7 @@ export function OwnerAdminConsoleView({
               <button
                 type="button"
                 onClick={() => setSecretDrawer(null)}
-                className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#425466] transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
               >
                 ยกเลิก
               </button>
@@ -3810,7 +3810,7 @@ export function OwnerAdminConsoleView({
                 type="button"
                 onClick={() => void handleSaveSecretDrawer()}
                 disabled={busyKey === 'save-secret-drawer'}
-                className="min-h-[44px] px-5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 active:scale-[0.985] transition-all cursor-pointer"
+                className="min-h-[44px] px-5 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold inline-flex items-center gap-1.5 active:scale-[0.985] transition-all cursor-pointer"
               >
                 <Lock strokeWidth={1.75} className="h-3.5 w-3.5" />
                 เข้ารหัสและบันทึก
@@ -3826,18 +3826,18 @@ export function OwnerAdminConsoleView({
           role="alertdialog"
           aria-modal="true"
           aria-label={confirmDialog.title}
-          className="fixed inset-0 z-50 bg-[#0A2540]/55 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-sm bg-white rounded-xl border border-[#E3E8EE] p-5 space-y-4 stripe-popover">
+          <div className="w-full max-w-sm bg-white rounded-xl border border-[#E7EAF0] p-5 space-y-4 stripe-popover">
             <div className="space-y-1.5">
-              <h3 className="text-base font-semibold text-[#0A2540]">{confirmDialog.title}</h3>
-              <p className="text-xs text-[#697386] leading-relaxed">{confirmDialog.description}</p>
+              <h3 className="text-base font-semibold text-[#0F172A]">{confirmDialog.title}</h3>
+              <p className="text-xs text-[#64748B] leading-relaxed">{confirmDialog.description}</p>
             </div>
             <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDialog(null)}
-                className="min-h-[44px] px-4 rounded-lg border border-[#E3E8EE] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#425466] transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-lg border border-[#E7EAF0] bg-white hover:border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
               >
                 ยกเลิก
               </button>
@@ -3855,7 +3855,7 @@ export function OwnerAdminConsoleView({
                 className={`min-h-[44px] px-4 rounded-lg text-white text-xs font-semibold active:scale-[0.985] transition-all cursor-pointer ${
                   confirmDialog.tone === 'danger'
                     ? 'bg-[#DF1B41] hover:bg-[#BE123C]'
-                    : 'bg-[#635BFF] hover:bg-[#5248E5]'
+                    : 'bg-[#7C3AED] hover:bg-[#6D28D9]'
                 }`}
               >
                 {confirmDialog.confirmLabel}
@@ -3872,7 +3872,7 @@ export function OwnerAdminConsoleView({
         <nav
           aria-label="แท็บศูนย์ควบคุมเจ้าของระบบ"
           data-testid="admin-bottom-nav"
-          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E3E8EE] pb-safe lg:hidden"
+          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E7EAF0] pb-safe lg:hidden"
         >
           <div role="tablist" className="grid grid-cols-4 h-16 px-1.5">
             {adminNavItems.map((item) => {
@@ -3887,20 +3887,20 @@ export function OwnerAdminConsoleView({
                   onClick={() => handleSelectTab(item.key)}
                   className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] active:scale-[0.97] transition-all cursor-pointer ${
                     isSelected
-                      ? 'text-[#635BFF] font-semibold'
-                      : 'text-[#697386] hover:text-[#0A2540] font-medium'
+                      ? 'text-[#7C3AED] font-semibold'
+                      : 'text-[#64748B] hover:text-[#0F172A] font-medium'
                   }`}
                 >
                   {isSelected && (
                     <motion.span
                       layoutId="adminBottomNavIndicator"
                       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute top-0 inset-x-6 h-[2.5px] rounded-full bg-[#635BFF]"
+                      className="absolute top-0 inset-x-6 h-[2.5px] rounded-full bg-[#7C3AED]"
                     />
                   )}
                   <span
                     className={`relative h-7 w-11 rounded-lg flex items-center justify-center transition-colors ${
-                      isSelected ? 'bg-[#635BFF]/[0.08] text-[#635BFF]' : 'text-[#697386]'
+                      isSelected ? 'bg-[#7C3AED]/[0.08] text-[#7C3AED]' : 'text-[#64748B]'
                     }`}
                   >
                     <Icon strokeWidth={1.75} className="h-[19px] w-[19px]" />

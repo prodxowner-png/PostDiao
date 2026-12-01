@@ -114,10 +114,10 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
       {/* Clean Header (No redundant full-width Create button on mobile) */}
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0A2540]">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
             ปฏิทินโพสต์
           </h1>
-          <p className="text-xs sm:text-sm text-[#697386] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
             ติดตามสถานะทุกช่องทาง ลองใหม่เฉพาะช่องทางที่ล้มเหลว หรือกดยิงแอดได้ทันที
           </p>
         </div>
@@ -137,7 +137,7 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
         <div
           role="group"
           aria-label="ตัวกรองสถานะโพสต์"
-          className="inline-flex items-center gap-1 rounded-lg bg-[#EFF1F4] p-1 border border-[#E3E8EE]/70"
+          className="inline-flex items-center gap-1 rounded-lg bg-[#EFF1F4] p-1 border border-[#E7EAF0]/70"
         >
           {FILTER_TABS.map((tab) => {
             const active = filter === tab.key;
@@ -147,10 +147,10 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(tab.key)}
-                className={`shrink-0 whitespace-nowrap min-h-[38px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 ${
+                className={`shrink-0 whitespace-nowrap min-h-[38px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25 ${
                   active
-                    ? 'bg-white text-[#0A2540] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                    : 'text-[#425466] hover:text-[#0A2540]'
+                    ? 'bg-white text-[#0F172A] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                    : 'text-[#334155] hover:text-[#0F172A]'
                 }`}
               >
                 {tab.label}
@@ -175,10 +175,10 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
                     src={thumb}
                     alt="ภาพประกอบโพสต์"
                     referrerPolicy="no-referrer"
-                    className="w-full aspect-[16/10] sm:aspect-auto sm:h-24 sm:w-32 rounded-lg object-cover border border-[#E3E8EE] shrink-0"
+                    className="w-full aspect-[16/10] sm:aspect-auto sm:h-24 sm:w-32 rounded-lg object-cover border border-[#E7EAF0] shrink-0"
                   />
                 ) : (
-                  <div className="w-full h-24 sm:w-32 rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] flex items-center justify-center text-xs text-[#697386] shrink-0">
+                  <div className="w-full h-24 sm:w-32 rounded-lg bg-[#EFF1F4] border border-[#E7EAF0] flex items-center justify-center text-xs text-[#64748B] shrink-0">
                     โพสต์ข้อความ
                   </div>
                 )}
@@ -189,21 +189,21 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
                       <StatusIcon strokeWidth={1.75} className="h-3 w-3" />
                       {meta.label}
                     </Badge>
-                    <span className="text-[#697386] font-sans tabular-nums whitespace-nowrap">
+                    <span className="text-[#64748B] font-sans tabular-nums whitespace-nowrap">
                       {post.scheduledAt
                         ? formatBangkok(post.scheduledAt)
                         : formatBangkok(post.createdAt)}
                     </span>
                   </div>
 
-                  <p className="text-sm text-[#0A2540] leading-relaxed whitespace-pre-line line-clamp-3">
+                  <p className="text-sm text-[#0F172A] leading-relaxed whitespace-pre-line line-clamp-3">
                     {post.baseCaption || post.targets[0]?.customCaption || '(ไม่มีแคปชัน)'}
                   </p>
                 </div>
               </div>
 
               {/* Per-Platform Target Rows with clean hairline dividers */}
-              <div className="border-t border-[#EDF2F7] divide-y divide-[#EDF2F7] bg-[#F5F5F7]/30">
+              <div className="border-t border-[#EDF2F7] divide-y divide-[#EDF2F7] bg-[#F7F8FA]/30">
                 {post.targets.map((target) => {
                   const isRetrying = retryingKey === `${post.id}:${target.id}`;
                   const canBoost = target.platform === 'facebook' && target.status === 'published';
@@ -218,7 +218,7 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
                           <Badge variant="outline" className="uppercase text-[11px] px-2 py-0.5">
                             {target.platform === 'line' ? 'LINE OA' : target.platform}
                           </Badge>
-                          <span className="text-[#425466] font-medium truncate">
+                          <span className="text-[#334155] font-medium truncate">
                             {target.accountName}
                           </span>
                           <Badge
@@ -241,7 +241,7 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
                           {target.platform === 'facebook' &&
                             target.status === 'published' &&
                             target.organicLikes !== undefined && (
-                              <span className="text-[#697386] font-sans tabular-nums whitespace-nowrap">
+                              <span className="text-[#64748B] font-sans tabular-nums whitespace-nowrap">
                                 ถูกใจ {target.organicLikes} · คอมเมนต์ {target.organicComments ?? 0}
                               </span>
                             )}
@@ -277,7 +277,7 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
                             size="sm"
                             onClick={() => onNavigate('boost', { postTargetId: target.id })}
                           >
-                            <Rocket strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF]" />
+                            <Rocket strokeWidth={1.75} className="h-3.5 w-3.5 text-[#7C3AED]" />
                             ยิงแอด (Boost)
                           </Button>
                         )}
@@ -292,7 +292,7 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
 
         {filteredPosts.length === 0 && (
           <Card className="p-10 text-center space-y-3.5">
-            <p className="text-sm text-[#425466]">ไม่พบโพสต์ในหมวดหมู่นี้</p>
+            <p className="text-sm text-[#334155]">ไม่พบโพสต์ในหมวดหมู่นี้</p>
             <Button type="button" onClick={() => onNavigate('composer')}>
               <PenSquare strokeWidth={1.75} className="h-4 w-4" />
               สร้างโพสต์ใหม่

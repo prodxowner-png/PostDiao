@@ -188,30 +188,30 @@ export function LoginView() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F5F5F7] stripe-auth-aura flex flex-col items-center justify-center px-4 py-10 overflow-x-hidden">
+    <div className="min-h-dvh bg-[#F7F8FA] stripe-auth-aura flex flex-col items-center justify-center px-4 py-10 overflow-x-hidden">
       <Card className="w-full max-w-md p-6 sm:p-8 space-y-6">
         {/* Official 3D Vertical Lockup */}
         <div className="flex flex-col items-center text-center space-y-3">
           <PostDiaoLogo variant="vertical" size="lg" />
           <div className="space-y-1.5 pt-1">
-            <h1 className="text-lg font-semibold tracking-[-0.015em] text-[#0A2540]">
+            <h1 className="text-lg font-semibold tracking-[-0.015em] text-[#0F172A]">
               โพสต์เดียว ครบทุกโซเชียล ยิงแอดอัตโนมัติด้วย AI
             </h1>
-            <p className="text-xs sm:text-sm text-[#697386] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
               จัดการ Facebook, Instagram, LINE OA และโฆษณาในหน้าจอเดียวแบบเรียลไทม์
             </p>
           </div>
         </div>
 
         {mfaHints.length > 0 && (
-          <section className="space-y-3 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-4" aria-label="ยืนยันตัวตนหลายขั้นตอน">
+          <section className="space-y-3 rounded-xl border border-[#E7EAF0] bg-[#F7F8FA] p-4" aria-label="ยืนยันตัวตนหลายขั้นตอน">
             <div className="space-y-1">
-              <h2 className="text-sm font-semibold text-[#1E1B4B]">ยืนยันตัวตนอีกขั้น</h2>
-              <p className="text-xs leading-relaxed text-[#4338CA]">บัญชีนี้เปิดใช้การยืนยันตัวตนหลายขั้นตอน กรุณาเลือกวิธีที่ลงทะเบียนไว้เพื่อดำเนินการต่อ</p>
+              <h2 className="text-sm font-semibold text-[#0F172A]">ยืนยันตัวตนอีกขั้น</h2>
+              <p className="text-xs leading-relaxed text-[#64748B]">บัญชีนี้เปิดใช้การยืนยันตัวตนหลายขั้นตอน กรุณาเลือกวิธีที่ลงทะเบียนไว้เพื่อดำเนินการต่อ</p>
             </div>
-            <label className="block space-y-1 text-xs font-medium text-[#312E81]">
+            <label className="block space-y-1 text-xs font-medium text-[#334155]">
               วิธีการยืนยัน
-              <select value={selectedMfaHint?.uid ?? ''} onChange={(e) => { setMfaFactorUid(e.target.value); setMfaVerificationId(null); setMfaCode(''); }} className="w-full rounded-lg border border-[#C7D2FE] bg-white px-3 py-2.5 text-sm" disabled={isBusy}>
+              <select value={selectedMfaHint?.uid ?? ''} onChange={(e) => { setMfaFactorUid(e.target.value); setMfaVerificationId(null); setMfaCode(''); }} className="w-full rounded-lg border border-[#E7EAF0] bg-white px-3 py-2.5 text-sm" disabled={isBusy}>
                 {mfaHints.map((hint) => (
                   <option key={hint.uid} value={hint.uid}>
                     {hint.factorId === 'phone' ? `SMS ${'phoneNumber' in hint ? hint.phoneNumber : 'เบอร์ที่ลงทะเบียน'}` : hint.factorId === 'totp' ? 'Authenticator app (TOTP)' : 'วิธี MFA ที่ไม่รองรับ'}
@@ -228,7 +228,7 @@ export function LoginView() {
               </>
             ) : selectedMfaHint?.factorId === 'totp' || mfaVerificationId ? (
               <form onSubmit={handleVerifyMfa} className="space-y-2">
-                <label htmlFor="google-mfa-code" className="block text-xs font-medium text-[#312E81]">
+                <label htmlFor="google-mfa-code" className="block text-xs font-medium text-[#334155]">
                   {selectedMfaHint.factorId === 'totp' ? 'รหัส 6 หลักจาก Authenticator app' : 'รหัส SMS 6 หลัก'}
                 </label>
                 <Input id="google-mfa-code" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={6} disabled={isBusy} />
@@ -239,7 +239,7 @@ export function LoginView() {
             ) : (
               <p className="text-xs text-[#92400E]">วิธี MFA นี้ยังไม่รองรับ กรุณาเลือก SMS หรือ Authenticator app ที่มีในรายการ</p>
             )}
-            <button type="button" onClick={() => { cancelGoogleMfa(); setMfaVerificationId(null); setMfaCode(''); setError(null); }} disabled={isBusy} className="text-xs text-[#4338CA] underline disabled:opacity-50">ยกเลิกการยืนยัน</button>
+            <button type="button" onClick={() => { cancelGoogleMfa(); setMfaVerificationId(null); setMfaCode(''); setError(null); }} disabled={isBusy} className="text-xs text-[#64748B] underline disabled:opacity-50">ยกเลิกการยืนยัน</button>
           </section>
         )}
 
@@ -301,7 +301,7 @@ export function LoginView() {
                 type="button"
                 onClick={() => void handleGoogleRedirectLogin()}
                 disabled={isBusy}
-                className="text-[11px] font-semibold text-[#635BFF] hover:text-[#5248E5] underline cursor-pointer disabled:opacity-60"
+                className="text-[11px] font-semibold text-[#7C3AED] hover:text-[#5248E5] underline cursor-pointer disabled:opacity-60"
               >
                 {busyAction === 'google-redirect'
                   ? 'กำลังเปลี่ยนเส้นทางไป Google...'
@@ -310,15 +310,15 @@ export function LoginView() {
             </div>
 
             {showDiagnostics && (
-              <div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-[#FDE68A] bg-white/80 p-2 font-mono text-[10px] leading-relaxed text-[#425466] space-y-1">
+              <div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-[#FDE68A] bg-white/80 p-2 font-mono text-[10px] leading-relaxed text-[#334155] space-y-1">
                 {authDiagnosticEvents.slice(-12).map((ev, idx) => (
                   <div key={`${ev.timestamp}-${idx}`} className="break-all">
-                    <span className="text-[#697386]">{ev.timestamp.slice(11, 19)}</span>{' '}
-                    <span className="font-semibold text-[#0A2540]">{ev.stage}</span>
+                    <span className="text-[#64748B]">{ev.timestamp.slice(11, 19)}</span>{' '}
+                    <span className="font-semibold text-[#0F172A]">{ev.stage}</span>
                     {ev.errorCode ? (
                       <span className="text-[#BE123C]"> [{ev.errorCode}]</span>
                     ) : null}{' '}
-                    <span className="text-[#697386]">
+                    <span className="text-[#64748B]">
                       ({ev.platform} · auth:{ev.authenticated ? '1' : '0'})
                     </span>
                   </div>
@@ -341,7 +341,7 @@ export function LoginView() {
           <form onSubmit={handleEmailSubmit} className="space-y-3.5">
             {emailMode === 'signup' && (
               <div className="space-y-1.5">
-                <label htmlFor="auth-display-name" className="block text-xs font-medium text-[#425466]">
+                <label htmlFor="auth-display-name" className="block text-xs font-medium text-[#334155]">
                   ชื่อร้านหรือชื่อผู้ใช้งาน (ไม่บังคับ)
                 </label>
                 <Input
@@ -357,7 +357,7 @@ export function LoginView() {
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="auth-email" className="block text-xs font-medium text-[#425466]">
+              <label htmlFor="auth-email" className="block text-xs font-medium text-[#334155]">
                 อีเมล
               </label>
               <Input
@@ -374,7 +374,7 @@ export function LoginView() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="auth-password" className="block text-xs font-medium text-[#425466]">
+                <label htmlFor="auth-password" className="block text-xs font-medium text-[#334155]">
                   รหัสผ่าน
                 </label>
                 {emailMode === 'signin' && (
@@ -382,7 +382,7 @@ export function LoginView() {
                     type="button"
                     onClick={handlePasswordReset}
                     disabled={isBusy}
-                    className="text-xs font-medium text-[#635BFF] hover:text-[#5248E5] transition-colors cursor-pointer"
+                    className="text-xs font-medium text-[#7C3AED] hover:text-[#6D28D9] transition-colors cursor-pointer"
                   >
                     {busyAction === 'reset' ? 'กำลังส่งอีเมล...' : 'ลืมรหัสผ่าน?'}
                   </button>
@@ -412,7 +412,7 @@ export function LoginView() {
               {emailMode === 'signup' ? 'สมัครสมาชิกด้วยอีเมล' : 'เข้าสู่ระบบด้วยอีเมล'}
             </Button>
 
-            <div className="text-center text-xs text-[#697386] pt-0.5">
+            <div className="text-center text-xs text-[#64748B] pt-0.5">
               {emailMode === 'signin' ? (
                 <>
                   ยังไม่มีบัญชีใช่ไหม?{' '}
@@ -423,7 +423,7 @@ export function LoginView() {
                       setError(null);
                       setInfoMessage(null);
                     }}
-                    className="font-semibold text-[#635BFF] hover:text-[#5248E5] hover:underline cursor-pointer"
+                    className="font-semibold text-[#7C3AED] hover:text-[#6D28D9] hover:underline cursor-pointer"
                   >
                     สมัครสมาชิกใหม่
                   </button>
@@ -438,7 +438,7 @@ export function LoginView() {
                       setError(null);
                       setInfoMessage(null);
                     }}
-                    className="font-semibold text-[#635BFF] hover:text-[#5248E5] hover:underline cursor-pointer"
+                    className="font-semibold text-[#7C3AED] hover:text-[#6D28D9] hover:underline cursor-pointer"
                   >
                     กลับไปเข้าสู่ระบบ
                   </button>
@@ -451,10 +451,10 @@ export function LoginView() {
         <div className="space-y-3">
           <div className="relative py-1">
             <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-[#EDF2F7]" />
+              <div className="w-full border-t border-[#EEF1F5]" />
             </div>
             <div className="relative flex justify-center text-[11px]">
-              <span className="bg-white px-3 text-[#697386]">หรือดำเนินการต่อด้วย</span>
+              <span className="bg-white px-3 text-[#64748B]">หรือดำเนินการต่อด้วย</span>
             </div>
           </div>
 
@@ -493,24 +493,24 @@ export function LoginView() {
         </div>
 
         {/* Calm Value Strip */}
-        <div className="pt-5 border-t border-[#EDF2F7] space-y-2.5 text-xs text-[#425466]">
+        <div className="pt-5 border-t border-[#EEF1F5] space-y-2.5 text-xs text-[#334155]">
           <div className="flex items-center gap-2.5">
-            <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
+            <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
             <span>ปรับแคปชันแยกสไตล์ด้วย Gemini AI ให้ครบทั้ง 3 ช่องทาง</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <TrendingUp strokeWidth={1.75} className="h-4 w-4 text-[#697386] shrink-0" />
+            <TrendingUp strokeWidth={1.75} className="h-4 w-4 text-[#64748B] shrink-0" />
             <span>ซิงก์สถานะโพสต์และโฆษณาแบบเรียลไทม์ผ่าน Cloud Firestore</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <ShieldCheck strokeWidth={1.75} className="h-4 w-4 text-[#697386] shrink-0" />
+            <ShieldCheck strokeWidth={1.75} className="h-4 w-4 text-[#64748B] shrink-0" />
             <span>มาตรฐานความปลอดภัยเข้ารหัสระดับองค์กร พร้อมเพดานงบรายวัน</span>
           </div>
         </div>
 
         {/* Refined Developer Credit Footer */}
-        <footer className="pt-4 border-t border-[#EDF2F7] text-center">
-          <p className="text-[11px] font-medium tracking-[0.2em] text-[#697386] uppercase">
+        <footer className="pt-4 border-t border-[#EEF1F5] text-center">
+          <p className="text-[11px] font-medium tracking-[0.2em] text-[#64748B] uppercase">
             — DEVELOPED BY THODSAWAT —
           </p>
         </footer>

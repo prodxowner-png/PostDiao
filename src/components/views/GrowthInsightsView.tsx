@@ -54,15 +54,15 @@ const PLATFORM_META: Record<
 > = {
   facebook: {
     label: 'Facebook',
-    color: '#635BFF',
-    badgeClass: 'bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/20',
-    dotClass: 'bg-[#635BFF]',
+    color: '#7C3AED',
+    badgeClass: 'bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/20',
+    dotClass: 'bg-[#7C3AED]',
   },
   instagram: {
     label: 'Instagram',
-    color: '#0A2540',
-    badgeClass: 'bg-[#EFF1F4] text-[#0A2540] border border-[#E3E8EE]',
-    dotClass: 'bg-[#0A2540]',
+    color: '#0F172A',
+    badgeClass: 'bg-[#EFF1F4] text-[#0F172A] border border-[#E7EAF0]',
+    dotClass: 'bg-[#0F172A]',
   },
   line: {
     label: 'LINE OA',
@@ -88,13 +88,13 @@ function PlatformIcon({ platform }: { platform: SocialPlatform }) {
   }
   if (platform === 'instagram') {
     return (
-      <span className="h-8 w-8 rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] text-[#0A2540] flex items-center justify-center shrink-0">
+      <span className="h-8 w-8 rounded-lg bg-[#EFF1F4] border border-[#E7EAF0] text-[#0F172A] flex items-center justify-center shrink-0">
         <Camera strokeWidth={1.75} className="h-4 w-4" />
       </span>
     );
   }
   return (
-    <span className="h-8 w-8 rounded-lg bg-[#635BFF]/[0.08] border border-[#635BFF]/15 text-[#635BFF] flex items-center justify-center shrink-0">
+    <span className="h-8 w-8 rounded-lg bg-[#7C3AED]/[0.08] border border-[#7C3AED]/15 text-[#7C3AED] flex items-center justify-center shrink-0">
       <Share2 strokeWidth={1.75} className="h-4 w-4" />
     </span>
   );
@@ -112,9 +112,9 @@ function FollowerTooltip({ active, payload, mode = 'total' }: ChartTooltipProps)
   if (!point) return null;
 
   return (
-    <div className="bg-white border border-[#E3E8EE] rounded-xl stripe-popover px-3 py-2.5 text-xs space-y-1.5 min-w-[205px]">
+    <div className="bg-white border border-[#E7EAF0] rounded-xl stripe-popover px-3 py-2.5 text-xs space-y-1.5 min-w-[205px]">
       <div className="flex items-center justify-between gap-3 border-b border-[#EDF2F7] pb-1.5">
-        <p className="font-semibold text-[#0A2540]">{point.fullDateLabel}</p>
+        <p className="font-semibold text-[#0F172A]">{point.fullDateLabel}</p>
         <span className="px-1.5 py-0.5 rounded-md bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] font-sans tabular-nums text-[10.5px] font-semibold">
           +{point.netNewFollowers.toLocaleString('th-TH')} ใหม่
         </span>
@@ -122,11 +122,11 @@ function FollowerTooltip({ active, payload, mode = 'total' }: ChartTooltipProps)
 
       {mode === 'total' ? (
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[#425466]">
-            <span className="h-2 w-2 rounded-full bg-[#635BFF] shrink-0" />
+          <span className="inline-flex items-center gap-1.5 text-[#334155]">
+            <span className="h-2 w-2 rounded-full bg-[#7C3AED] shrink-0" />
             ผู้ติดตามรวม
           </span>
-          <span className="font-sans tabular-nums font-bold text-[#0A2540]">
+          <span className="font-sans tabular-nums font-bold text-[#0F172A]">
             {point.totalFollowers.toLocaleString('th-TH')}
           </span>
         </div>
@@ -134,33 +134,33 @@ function FollowerTooltip({ active, payload, mode = 'total' }: ChartTooltipProps)
         <div className="space-y-1">
           {point.facebookFollowers > 0 && (
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-[#425466]">
-                <span className="h-2 w-2 rounded-full bg-[#635BFF] shrink-0" />
+              <span className="inline-flex items-center gap-1.5 text-[#334155]">
+                <span className="h-2 w-2 rounded-full bg-[#7C3AED] shrink-0" />
                 Facebook
               </span>
-              <span className="font-sans tabular-nums font-semibold text-[#0A2540]">
+              <span className="font-sans tabular-nums font-semibold text-[#0F172A]">
                 {point.facebookFollowers.toLocaleString('th-TH')}
               </span>
             </div>
           )}
           {point.instagramFollowers > 0 && (
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-[#425466]">
-                <span className="h-2 w-2 rounded-full bg-[#0A2540] shrink-0" />
+              <span className="inline-flex items-center gap-1.5 text-[#334155]">
+                <span className="h-2 w-2 rounded-full bg-[#0F172A] shrink-0" />
                 Instagram
               </span>
-              <span className="font-sans tabular-nums font-semibold text-[#0A2540]">
+              <span className="font-sans tabular-nums font-semibold text-[#0F172A]">
                 {point.instagramFollowers.toLocaleString('th-TH')}
               </span>
             </div>
           )}
           {point.lineFollowers > 0 && (
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-[#425466]">
+              <span className="inline-flex items-center gap-1.5 text-[#334155]">
                 <span className="h-2 w-2 rounded-full bg-[#047857] shrink-0" />
                 LINE OA
               </span>
-              <span className="font-sans tabular-nums font-semibold text-[#0A2540]">
+              <span className="font-sans tabular-nums font-semibold text-[#0F172A]">
                 {point.lineFollowers.toLocaleString('th-TH')}
               </span>
             </div>
@@ -177,23 +177,23 @@ function EngagementTooltip({ active, payload }: ChartTooltipProps) {
   if (!point) return null;
 
   return (
-    <div className="bg-white border border-[#E3E8EE] rounded-xl stripe-popover px-3 py-2.5 text-xs space-y-1.5 min-w-[215px]">
+    <div className="bg-white border border-[#E7EAF0] rounded-xl stripe-popover px-3 py-2.5 text-xs space-y-1.5 min-w-[215px]">
       <div className="flex items-center justify-between gap-3 border-b border-[#EDF2F7] pb-1.5">
-        <p className="font-semibold text-[#0A2540]">{point.fullDateLabel}</p>
+        <p className="font-semibold text-[#0F172A]">{point.fullDateLabel}</p>
         <span className="font-sans tabular-nums font-semibold text-[#047857]">
           ER {point.engagementRate.toFixed(2)}%
         </span>
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[#425466] font-medium">
-          <span className="h-2 w-2 rounded-xs bg-[#635BFF] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 text-[#334155] font-medium">
+          <span className="h-2 w-2 rounded-xs bg-[#7C3AED] shrink-0" />
           การมีส่วนร่วมรวม
         </span>
-        <span className="font-sans tabular-nums font-bold text-[#0A2540]">
+        <span className="font-sans tabular-nums font-bold text-[#0F172A]">
           {point.engagements.toLocaleString('th-TH')} ครั้ง
         </span>
       </div>
-      <div className="pt-1.5 border-t border-[#EDF2F7] grid grid-cols-3 gap-1.5 text-[10.5px] text-[#697386] font-sans tabular-nums">
+      <div className="pt-1.5 border-t border-[#EDF2F7] grid grid-cols-3 gap-1.5 text-[10.5px] text-[#64748B] font-sans tabular-nums">
         <span>ถูกใจ {point.likes.toLocaleString('th-TH')}</span>
         <span className="text-center">เม้นต์ {point.comments.toLocaleString('th-TH')}</span>
         <span className="text-right">แชร์ {point.shares.toLocaleString('th-TH')}</span>
@@ -257,14 +257,14 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-[#0A2540]">
+              <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-[#0F172A]">
                 Growth Insights
               </h1>
               <Badge variant="primary" className="tabular-nums">
                 {activeAccounts.length} ช่องทาง
               </Badge>
             </div>
-            <p className="text-xs sm:text-sm text-[#425466] mt-0.5">
+            <p className="text-xs sm:text-sm text-[#334155] mt-0.5">
               ติดตามการเติบโตของผู้ติดตามและแนวโน้ม Engagement ทุกแพลตฟอร์มในหน้าเดียว
             </p>
           </div>
@@ -298,14 +298,14 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                   aria-pressed={active}
                   onClick={() => setDays(opt.value)}
                   className={`relative min-h-[36px] sm:min-h-[32px] px-3 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    active ? 'text-white' : 'text-[#425466] hover:text-[#0A2540]'
+                    active ? 'text-white' : 'text-[#334155] hover:text-[#0F172A]'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="growthDateRange"
                       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 rounded-md bg-[#635BFF] shadow-xs"
+                      className="absolute inset-0 rounded-md bg-[#7C3AED] shadow-xs"
                     />
                   )}
                   <span className="relative z-10">{opt.label}</span>
@@ -327,8 +327,8 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                 onClick={() => setChannelFilter('all')}
                 className={`min-h-[32px] px-2.5 sm:px-3 rounded-md text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   channelFilter === 'all'
-                    ? 'bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/30 font-semibold'
-                    : 'bg-[#EFF1F4]/70 text-[#425466] border border-[#E3E8EE] hover:bg-[#EFF1F4] hover:text-[#0A2540]'
+                    ? 'bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/30 font-semibold'
+                    : 'bg-[#EFF1F4]/70 text-[#334155] border border-[#E7EAF0] hover:bg-[#EFF1F4] hover:text-[#0F172A]'
                 }`}
               >
                 ทุกช่องทาง ({activeAccounts.length})
@@ -345,8 +345,8 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                     onClick={() => setChannelFilter(acc.id)}
                     className={`min-h-[32px] px-2.5 sm:px-3 rounded-md text-[11px] sm:text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                       active
-                        ? 'bg-[#635BFF]/[0.08] text-[#5248E5] border border-[#635BFF]/30 font-semibold'
-                        : 'bg-white text-[#425466] border border-[#E3E8EE] hover:border-[#CBD5E1] hover:text-[#0A2540]'
+                        ? 'bg-[#7C3AED]/[0.08] text-[#6D28D9] border border-[#7C3AED]/30 font-semibold'
+                        : 'bg-white text-[#334155] border border-[#E7EAF0] hover:border-[#CBD5E1] hover:text-[#0F172A]'
                     }`}
                   >
                     <span className={`h-2 w-2 rounded-full ${meta.dotClass} shrink-0`} />
@@ -364,14 +364,14 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
           data-testid="growth-insights-empty"
           className="stripe-card p-8 text-center space-y-3"
         >
-          <div className="h-12 w-12 rounded-xl bg-[#635BFF]/[0.08] border border-[#635BFF]/15 text-[#635BFF] flex items-center justify-center mx-auto">
+          <div className="h-12 w-12 rounded-xl bg-[#7C3AED]/[0.08] border border-[#7C3AED]/15 text-[#7C3AED] flex items-center justify-center mx-auto">
             <Link2 strokeWidth={1.75} className="h-6 w-6" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-base font-semibold text-[#0A2540]">
+            <h2 className="text-base font-semibold text-[#0F172A]">
               ยังไม่มีช่องทางโซเชียลที่เชื่อมต่ออยู่
             </h2>
-            <p className="text-xs text-[#425466] max-w-md mx-auto">
+            <p className="text-xs text-[#334155] max-w-md mx-auto">
               เชื่อมต่อ Facebook Page, Instagram หรือ LINE OA เพื่อเริ่มติดตามแนวโน้มผู้ติดตามและ Engagement แบบเรียลไทม์
             </p>
           </div>
@@ -395,7 +395,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
               {/* KPI 1: Total Followers */}
               <div className="stripe-card p-3.5 sm:p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="h-8 w-8 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+                  <span className="h-8 w-8 rounded-lg bg-[#7C3AED]/[0.08] text-[#7C3AED] flex items-center justify-center shrink-0">
                     <Users strokeWidth={1.75} className="h-4 w-4" />
                   </span>
                   <Badge variant="success" className="tabular-nums text-[10.5px]">
@@ -403,14 +403,14 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                   </Badge>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#425466] truncate">ผู้ติดตามรวม</p>
+                  <p className="text-xs font-medium text-[#334155] truncate">ผู้ติดตามรวม</p>
                   <p
                     data-testid="growth-kpi-followers"
-                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0A2540] font-sans tabular-nums mt-0.5"
+                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0F172A] font-sans tabular-nums mt-0.5"
                   >
                     {insights.totalFollowers.toLocaleString('th-TH')}
                   </p>
-                  <p className="text-[11px] text-[#697386] truncate mt-0.5">
+                  <p className="text-[11px] text-[#64748B] truncate mt-0.5">
                     จาก {insights.channels.length} ช่องทางที่เลือก
                   </p>
                 </div>
@@ -419,7 +419,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
               {/* KPI 2: Net New Followers */}
               <div className="stripe-card p-3.5 sm:p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="h-8 w-8 rounded-lg bg-[#EFF1F4] text-[#0A2540] flex items-center justify-center shrink-0">
+                  <span className="h-8 w-8 rounded-lg bg-[#EFF1F4] text-[#0F172A] flex items-center justify-center shrink-0">
                     <TrendingUp strokeWidth={1.75} className="h-4 w-4" />
                   </span>
                   <Badge variant="primary" className="tabular-nums text-[10.5px]">
@@ -427,14 +427,14 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                   </Badge>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#425466] truncate">เติบโตสุทธิ</p>
+                  <p className="text-xs font-medium text-[#334155] truncate">เติบโตสุทธิ</p>
                   <p
                     data-testid="growth-kpi-net-growth"
-                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0A2540] font-sans tabular-nums mt-0.5"
+                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0F172A] font-sans tabular-nums mt-0.5"
                   >
                     +{insights.totalNetGrowth.toLocaleString('th-TH')}
                   </p>
-                  <p className="text-[11px] text-[#697386] truncate mt-0.5 font-sans tabular-nums">
+                  <p className="text-[11px] text-[#64748B] truncate mt-0.5 font-sans tabular-nums">
                     เฉลี่ย +{Math.round(insights.totalNetGrowth / days).toLocaleString('th-TH')} คน/วัน
                   </p>
                 </div>
@@ -443,7 +443,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
               {/* KPI 3: Total Engagements */}
               <div className="stripe-card p-3.5 sm:p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="h-8 w-8 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+                  <span className="h-8 w-8 rounded-lg bg-[#7C3AED]/[0.08] text-[#7C3AED] flex items-center justify-center shrink-0">
                     <Heart strokeWidth={1.75} className="h-4 w-4" />
                   </span>
                   <Badge
@@ -455,14 +455,14 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                   </Badge>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#425466] truncate">การมีส่วนร่วมรวม</p>
+                  <p className="text-xs font-medium text-[#334155] truncate">การมีส่วนร่วมรวม</p>
                   <p
                     data-testid="growth-kpi-engagements"
-                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0A2540] font-sans tabular-nums mt-0.5"
+                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0F172A] font-sans tabular-nums mt-0.5"
                   >
                     {insights.totalEngagements.toLocaleString('th-TH')}
                   </p>
-                  <p className="text-[11px] text-[#697386] truncate mt-0.5">
+                  <p className="text-[11px] text-[#64748B] truncate mt-0.5">
                     ถูกใจ คอมเมนต์ และแชร์
                   </p>
                 </div>
@@ -479,16 +479,16 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                   </Badge>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#425466] truncate">
+                  <p className="text-xs font-medium text-[#334155] truncate">
                     Engagement Rate เฉลี่ย
                   </p>
                   <p
                     data-testid="growth-kpi-er"
-                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0A2540] font-sans tabular-nums mt-0.5"
+                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0F172A] font-sans tabular-nums mt-0.5"
                   >
                     {insights.avgEngagementRate.toFixed(2)}%
                   </p>
-                  <p className="text-[11px] text-[#697386] truncate mt-0.5 font-sans tabular-nums">
+                  <p className="text-[11px] text-[#64748B] truncate mt-0.5 font-sans tabular-nums">
                     สูงสุด {insights.peakEngagementPoint?.engagements.toLocaleString('th-TH') ?? 0} ครั้ง/วัน
                   </p>
                 </div>
@@ -508,11 +508,11 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-1.5">
-                    <Users strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
+                  <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-1.5">
+                    <Users strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
                     <span>กราฟแนวโน้มผู้ติดตาม</span>
                   </h2>
-                  <p className="text-[11px] text-[#697386] mt-0.5 font-sans tabular-nums">
+                  <p className="text-[11px] text-[#64748B] mt-0.5 font-sans tabular-nums">
                     ย้อนหลัง {days} วัน · เพิ่มขึ้น +{insights.totalNetGrowth.toLocaleString('th-TH')} คน
                   </p>
                 </div>
@@ -529,8 +529,8 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                     onClick={() => setFollowerMode('total')}
                     className={`h-7 px-2.5 rounded-md font-medium transition-all whitespace-nowrap cursor-pointer ${
                       followerMode === 'total'
-                        ? 'bg-white text-[#635BFF] font-semibold shadow-2xs'
-                        : 'text-[#425466] hover:text-[#0A2540]'
+                        ? 'bg-white text-[#7C3AED] font-semibold shadow-2xs'
+                        : 'text-[#334155] hover:text-[#0F172A]'
                     }`}
                   >
                     ภาพรวมรวม
@@ -541,8 +541,8 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                     onClick={() => setFollowerMode('by_platform')}
                     className={`h-7 px-2.5 rounded-md font-medium transition-all whitespace-nowrap cursor-pointer ${
                       followerMode === 'by_platform'
-                        ? 'bg-white text-[#635BFF] font-semibold shadow-2xs'
-                        : 'text-[#425466] hover:text-[#0A2540]'
+                        ? 'bg-white text-[#7C3AED] font-semibold shadow-2xs'
+                        : 'text-[#334155] hover:text-[#0F172A]'
                     }`}
                   >
                     แยกตามแพลตฟอร์ม
@@ -551,23 +551,23 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
               </div>
 
               {/* Custom Legend */}
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#425466]">
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#334155]">
                 {followerMode === 'total' ? (
                   <span className="inline-flex items-center gap-1.5 font-medium">
-                    <span className="h-2 w-2 rounded-full bg-[#635BFF]" />
+                    <span className="h-2 w-2 rounded-full bg-[#7C3AED]" />
                     ผู้ติดตามรวมทุกช่องทางที่เลือก
                   </span>
                 ) : (
                   <>
                     {showFbSeries && (
                       <span className="inline-flex items-center gap-1.5 font-medium">
-                        <span className="h-2 w-2 rounded-full bg-[#635BFF]" />
+                        <span className="h-2 w-2 rounded-full bg-[#7C3AED]" />
                         Facebook
                       </span>
                     )}
                     {showIgSeries && (
                       <span className="inline-flex items-center gap-1.5 font-medium">
-                        <span className="h-2 w-2 rounded-full bg-[#0A2540]" />
+                        <span className="h-2 w-2 rounded-full bg-[#0F172A]" />
                         Instagram
                       </span>
                     )}
@@ -593,16 +593,16 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                   >
                     <defs>
                       <linearGradient id={totalGradId} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#635BFF" stopOpacity={0.22} />
-                        <stop offset="95%" stopColor="#635BFF" stopOpacity={0.01} />
+                        <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.22} />
+                        <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.01} />
                       </linearGradient>
                       <linearGradient id={fbGradId} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#635BFF" stopOpacity={0.2} />
-                        <stop offset="95%" stopColor="#635BFF" stopOpacity={0.01} />
+                        <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.01} />
                       </linearGradient>
                       <linearGradient id={igGradId} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#0A2540" stopOpacity={0.16} />
-                        <stop offset="95%" stopColor="#0A2540" stopOpacity={0.01} />
+                        <stop offset="5%" stopColor="#0F172A" stopOpacity={0.16} />
+                        <stop offset="95%" stopColor="#0F172A" stopOpacity={0.01} />
                       </linearGradient>
                       <linearGradient id={lineGradId} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#047857" stopOpacity={0.18} />
@@ -616,7 +616,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                       dataKey="label"
                       tickLine={false}
                       axisLine={{ stroke: '#EDF2F7' }}
-                      tick={{ fill: '#697386', fontSize: 10.5 }}
+                      tick={{ fill: '#64748B', fontSize: 10.5 }}
                       minTickGap={xMinTickGap}
                     />
 
@@ -624,7 +624,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                       tickLine={false}
                       axisLine={false}
                       domain={['auto', 'auto']}
-                      tick={{ fill: '#697386', fontSize: 10.5 }}
+                      tick={{ fill: '#64748B', fontSize: 10.5 }}
                       tickFormatter={(val: number) => formatCompactCount(val)}
                       width={48}
                     />
@@ -636,10 +636,10 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                         type="monotone"
                         dataKey="totalFollowers"
                         name="ผู้ติดตามรวม"
-                        stroke="#635BFF"
+                        stroke="#7C3AED"
                         strokeWidth={2.25}
                         fill={`url(#${totalGradId})`}
-                        activeDot={{ r: 4.5, fill: '#635BFF', stroke: '#FFFFFF', strokeWidth: 2 }}
+                        activeDot={{ r: 4.5, fill: '#7C3AED', stroke: '#FFFFFF', strokeWidth: 2 }}
                         isAnimationActive={false}
                       />
                     ) : (
@@ -649,10 +649,10 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                             type="monotone"
                             dataKey="facebookFollowers"
                             name="Facebook"
-                            stroke="#635BFF"
+                            stroke="#7C3AED"
                             strokeWidth={2}
                             fill={`url(#${fbGradId})`}
-                            activeDot={{ r: 4, fill: '#635BFF', stroke: '#FFFFFF', strokeWidth: 2 }}
+                            activeDot={{ r: 4, fill: '#7C3AED', stroke: '#FFFFFF', strokeWidth: 2 }}
                             isAnimationActive={false}
                           />
                         )}
@@ -661,10 +661,10 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                             type="monotone"
                             dataKey="instagramFollowers"
                             name="Instagram"
-                            stroke="#0A2540"
+                            stroke="#0F172A"
                             strokeWidth={2}
                             fill={`url(#${igGradId})`}
-                            activeDot={{ r: 4, fill: '#0A2540', stroke: '#FFFFFF', strokeWidth: 2 }}
+                            activeDot={{ r: 4, fill: '#0F172A', stroke: '#FFFFFF', strokeWidth: 2 }}
                             isAnimationActive={false}
                           />
                         )}
@@ -695,11 +695,11 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h2 className="text-sm font-semibold text-[#0A2540] flex items-center gap-1.5">
-                    <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#635BFF] shrink-0" />
+                  <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-1.5">
+                    <Sparkles strokeWidth={1.75} className="h-4 w-4 text-[#7C3AED] shrink-0" />
                     <span>แนวโน้ม Engagement &amp; อัตรามีส่วนร่วม</span>
                   </h2>
-                  <p className="text-[11px] text-[#697386] mt-0.5 font-sans tabular-nums">
+                  <p className="text-[11px] text-[#64748B] mt-0.5 font-sans tabular-nums">
                     รวม {insights.totalEngagements.toLocaleString('th-TH')} ครั้ง · เฉลี่ย{' '}
                     {insights.avgEngagementRate.toFixed(2)}%
                   </p>
@@ -710,9 +710,9 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                 </Badge>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#425466]">
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#334155]">
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span className="h-2.5 w-2.5 rounded-xs bg-[#635BFF]" />
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[#7C3AED]" />
                   จำนวน Engagement (แท่ง)
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-medium">
@@ -737,7 +737,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                       dataKey="label"
                       tickLine={false}
                       axisLine={{ stroke: '#EDF2F7' }}
-                      tick={{ fill: '#697386', fontSize: 10.5 }}
+                      tick={{ fill: '#64748B', fontSize: 10.5 }}
                       minTickGap={xMinTickGap}
                     />
 
@@ -745,7 +745,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                       yAxisId="left"
                       tickLine={false}
                       axisLine={false}
-                      tick={{ fill: '#697386', fontSize: 10.5 }}
+                      tick={{ fill: '#64748B', fontSize: 10.5 }}
                       tickFormatter={(val: number) => formatCompactCount(val)}
                       width={44}
                     />
@@ -767,7 +767,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                       yAxisId="left"
                       dataKey="engagements"
                       name="Engagement"
-                      fill="#635BFF"
+                      fill="#7C3AED"
                       fillOpacity={0.85}
                       radius={[4, 4, 0, 0]}
                       maxBarSize={22}
@@ -800,10 +800,10 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
           >
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-[#0A2540]">
+                <h2 className="text-sm font-semibold text-[#0F172A]">
                   เปรียบเทียบประสิทธิภาพรายช่องทาง ({days} วันล่าสุด)
                 </h2>
-                <p className="text-[11px] text-[#697386] mt-0.5">
+                <p className="text-[11px] text-[#64748B] mt-0.5">
                   แตะที่การ์ดเพื่อดูแนวโน้มเฉพาะช่องทางนั้น หรือกลับไปดูภาพรวมทั้งหมด
                 </p>
               </div>
@@ -811,7 +811,7 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                 <button
                   type="button"
                   onClick={() => setChannelFilter('all')}
-                  className="text-xs font-semibold text-[#635BFF] hover:text-[#5248E5] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   ดูครบทุกช่องทาง →
                 </button>
@@ -831,15 +831,15 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                     }
                     className={`text-left rounded-xl p-3.5 border transition-all space-y-2.5 cursor-pointer active:scale-[0.985] ${
                       isSelected
-                        ? 'bg-[#635BFF]/[0.05] border-[#635BFF] ring-1 ring-[#635BFF]/20'
-                        : 'bg-[#F5F5F7]/60 border-[#E3E8EE] hover:border-[#CBD5E1] hover:bg-white'
+                        ? 'bg-[#7C3AED]/[0.05] border-[#7C3AED] ring-1 ring-[#7C3AED]/20'
+                        : 'bg-[#F7F8FA]/60 border-[#E7EAF0] hover:border-[#CBD5E1] hover:bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <PlatformIcon platform={ch.platform} />
                         <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-semibold text-[#0A2540] truncate">
+                          <p className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate">
                             {ch.accountName}
                           </p>
                           <span
@@ -849,25 +849,25 @@ export function GrowthInsightsView({ onNavigate }: GrowthInsightsViewProps) {
                           </span>
                         </div>
                       </div>
-                      <ArrowUpRight strokeWidth={1.75} className="h-4 w-4 text-[#697386] shrink-0" />
+                      <ArrowUpRight strokeWidth={1.75} className="h-4 w-4 text-[#64748B] shrink-0" />
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#EDF2F7] font-sans tabular-nums">
                       <div>
-                        <p className="text-[10.5px] text-[#697386]">ผู้ติดตาม</p>
-                        <p className="text-sm font-semibold text-[#0A2540]">
+                        <p className="text-[10.5px] text-[#64748B]">ผู้ติดตาม</p>
+                        <p className="text-sm font-semibold text-[#0F172A]">
                           {ch.currentFollowers.toLocaleString('th-TH')}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[10.5px] text-[#697386]">เติบโต ({days} วัน)</p>
+                        <p className="text-[10.5px] text-[#64748B]">เติบโต ({days} วัน)</p>
                         <p className="text-sm font-semibold text-[#047857]">
                           +{ch.netGrowth.toLocaleString('th-TH')}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[10.5px] text-[#697386]">Avg. ER</p>
-                        <p className="text-sm font-semibold text-[#635BFF]">
+                        <p className="text-[10.5px] text-[#64748B]">Avg. ER</p>
+                        <p className="text-sm font-semibold text-[#7C3AED]">
                           {ch.avgEngagementRate.toFixed(2)}%
                         </p>
                       </div>
