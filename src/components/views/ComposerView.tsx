@@ -824,7 +824,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
           1. COMPACT SINGLE-ROW PAGE HEADER (NO PROMO CLUTTER)
       ===================================================================== */}
       <div className="flex items-center justify-between pt-0.5 pb-0.5">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0A2540]">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
           สร้างโพสต์ใหม่
         </h1>
 
@@ -840,7 +840,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             }
           }}
         >
-          <FileClock strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF]" />
+          <FileClock strokeWidth={1.75} className="h-3.5 w-3.5 text-[#7C3AED]" />
           <span>ฉบับร่าง</span>
           {draftPosts.length > 0 && (
             <Badge variant="primary" className="px-1.5 py-0 text-[10px] tabular-nums">
@@ -860,15 +860,15 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <Card className="border-[#635BFF]/30 p-4 space-y-2.5">
+            <Card className="border-[#7C3AED]/30 p-4 space-y-2.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-[#0A2540]">
+                <p className="text-xs font-semibold text-[#0F172A]">
                   เลือกฉบับร่างที่บันทึกไว้ ({draftPosts.length} รายการ)
                 </p>
                 <button
                   type="button"
                   onClick={() => setDraftDrawerOpen(false)}
-                  className="h-8 w-8 -mr-1 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] cursor-pointer"
+                  className="h-8 w-8 -mr-1 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#EFF1F4] cursor-pointer"
                 >
                   <X strokeWidth={1.75} className="h-4 w-4" />
                 </button>
@@ -881,10 +881,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     onClick={() => handleLoadDraft(d)}
                     className="w-full min-h-[40px] py-2 text-left flex items-center justify-between gap-2 hover:bg-[#EFF1F4]/70 px-2.5 rounded-lg transition-colors cursor-pointer"
                   >
-                    <span className="text-xs text-[#0A2540] truncate">
+                    <span className="text-xs text-[#0F172A] truncate">
                       {d.baseCaption || '(ฉบับร่างไม่มีข้อความ)'}
                     </span>
-                    <span className="text-xs font-semibold text-[#635BFF] shrink-0">
+                    <span className="text-xs font-semibold text-[#7C3AED] shrink-0">
                       โหลด →
                     </span>
                   </button>
@@ -905,10 +905,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="h-5 w-5 rounded-md bg-[#635BFF]/[0.08] text-[#635BFF] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums">
+            <span className="h-5 w-5 rounded-md bg-[#7C3AED]/[0.08] text-[#7C3AED] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums">
               1
             </span>
-            <h2 className="text-sm font-semibold text-[#0A2540] truncate">ช่องทางเผยแพร่</h2>
+            <h2 className="text-sm font-semibold text-[#0F172A] truncate">ช่องทางเผยแพร่</h2>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -918,7 +918,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             <button
               type="button"
               onClick={handleToggleSelectAllAccounts}
-              className="min-h-[32px] px-1 text-xs font-medium text-[#635BFF] hover:text-[#5248E5] cursor-pointer"
+              className="min-h-[32px] px-1 text-xs font-medium text-[#7C3AED] hover:text-[#6D28D9] cursor-pointer"
             >
               {allAccountsSelected ? 'ล้าง' : 'เลือกทั้งหมด'}
             </button>
@@ -934,19 +934,19 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => toggleAccount(acc.id)}
-                className={`min-h-[56px] rounded-lg p-2.5 border transition-all duration-150 flex items-center gap-2.5 text-left active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25 ${
+                className={`min-h-[56px] rounded-lg p-2.5 border transition-all duration-150 flex items-center gap-2.5 text-left active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25 ${
                   selected
-                    ? 'bg-[#635BFF]/[0.06] border-[#635BFF] ring-1 ring-[#635BFF]/20 shadow-[0_1px_2px_rgba(99,91,255,0.08)]'
-                    : 'bg-white border-[#E3E8EE] hover:border-[#CBD5E1] hover:bg-[#F5F5F7]/50'
+                    ? 'bg-[#7C3AED]/[0.06] border-[#7C3AED] ring-1 ring-[#7C3AED]/20 shadow-[0_1px_2px_rgba(124,58,237,0.08)]'
+                    : 'bg-white border-[#E7EAF0] hover:border-[#CBD5E1] hover:bg-[#F7F8FA]/50'
                 }`}
               >
                 <PlatformBadgeIcon platform={acc.platform} size="md" />
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[#0A2540] truncate">
+                  <p className="text-xs font-semibold text-[#0F172A] truncate">
                     {acc.accountName}
                   </p>
-                  <p className="text-[11px] text-[#697386] truncate mt-0.5">
+                  <p className="text-[11px] text-[#64748B] truncate mt-0.5">
                     {PLATFORM_LABEL[acc.platform]}
                   </p>
                 </div>
@@ -954,7 +954,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 <span
                   className={`h-[18px] w-[18px] rounded-full flex items-center justify-center shrink-0 transition-colors ${
                     selected
-                      ? 'bg-[#635BFF] text-white'
+                      ? 'bg-[#7C3AED] text-white'
                       : 'border border-[#CBD5E1] bg-white'
                   }`}
                 >
@@ -980,11 +980,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             {/* Header Row */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="h-5 w-5 rounded-md bg-[#635BFF]/[0.08] text-[#635BFF] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums">
+                <span className="h-5 w-5 rounded-md bg-[#7C3AED]/[0.08] text-[#7C3AED] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums">
                   2
                 </span>
-                <h2 className="text-sm font-semibold text-[#0A2540]">สื่อและรูปภาพ</h2>
-                <span className="text-xs text-[#697386] font-medium tabular-nums">
+                <h2 className="text-sm font-semibold text-[#0F172A]">สื่อและรูปภาพ</h2>
+                <span className="text-xs text-[#64748B] font-medium tabular-nums">
                   ({media.length}/10)
                 </span>
               </div>
@@ -1012,7 +1012,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             <div
               role="tablist"
               aria-label="เลือกแหล่งที่มาของสื่อ"
-              className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-3 gap-1 border border-[#E3E8EE]/70"
+              className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-3 gap-1 border border-[#E7EAF0]/70"
             >
               {(
                 [
@@ -1032,11 +1032,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     onClick={() => setMediaSourceTab(tab.id)}
                     className={`min-h-[36px] px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer ${
                       isSelected
-                        ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                        : 'text-[#425466] hover:text-[#0A2540]'
+                        ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                        : 'text-[#334155] hover:text-[#0F172A]'
                     }`}
                   >
-                    <Icon strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-[#635BFF]' : 'text-[#697386]'}`} />
+                    <Icon strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-[#7C3AED]' : 'text-[#64748B]'}`} />
                     <span className="whitespace-nowrap">{tab.label}</span>
                   </button>
                 );
@@ -1048,9 +1048,9 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full min-h-[76px] rounded-xl border border-dashed border-[#CBD5E1] hover:border-[#635BFF] bg-[#EFF1F4]/75 hover:bg-[#635BFF]/[0.04] text-[#0A2540] px-4 py-4 text-xs font-medium flex items-center justify-center gap-2.5 active:scale-[0.99] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BFF]/25"
+                className="w-full min-h-[76px] rounded-xl border border-dashed border-[#CBD5E1] hover:border-[#7C3AED] bg-[#EFF1F4]/75 hover:bg-[#7C3AED]/[0.04] text-[#0F172A] px-4 py-4 text-xs font-medium flex items-center justify-center gap-2.5 active:scale-[0.99] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]/25"
               >
-                <span className="h-9 w-9 rounded-lg bg-white border border-[#E3E8EE] shadow-[0_1px_2px_rgba(10,37,64,0.04)] flex items-center justify-center text-[#635BFF] shrink-0">
+                <span className="h-9 w-9 rounded-lg bg-white border border-[#E7EAF0] shadow-[0_1px_2px_rgba(10,37,64,0.04)] flex items-center justify-center text-[#7C3AED] shrink-0">
                   <ImagePlus strokeWidth={1.75} className="h-4 w-4" />
                 </span>
                 <span className="text-left">แตะเพื่อเลือกรูปภาพหรือวิดีโอ (สูงสุด 10 ไฟล์)</span>
@@ -1076,8 +1076,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                       }}
                       className={`group relative w-24 shrink-0 rounded-lg overflow-hidden border text-left transition-all cursor-pointer ${
                         alreadyAdded
-                          ? 'border-[#635BFF] ring-2 ring-[#635BFF]/25'
-                          : 'border-[#E3E8EE] hover:border-[#CBD5E1]'
+                          ? 'border-[#7C3AED] ring-2 ring-[#7C3AED]/25'
+                          : 'border-[#E7EAF0] hover:border-[#CBD5E1]'
                       }`}
                     >
                       <div className="relative h-16 w-24">
@@ -1088,14 +1088,14 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                           className="h-full w-full object-cover"
                         />
                         {alreadyAdded && (
-                          <span className="absolute inset-0 bg-[#0A2540]/35 flex items-center justify-center">
-                            <span className="h-6 w-6 rounded-full bg-[#635BFF] text-white flex items-center justify-center shadow-xs">
+                          <span className="absolute inset-0 bg-[#0F172A]/35 flex items-center justify-center">
+                            <span className="h-6 w-6 rounded-full bg-[#7C3AED] text-white flex items-center justify-center shadow-xs">
                               <Check strokeWidth={2.5} className="h-3.5 w-3.5" />
                             </span>
                           </span>
                         )}
                       </div>
-                      <span className="block px-1.5 py-1 text-[10px] font-medium text-[#0A2540] truncate bg-white">
+                      <span className="block px-1.5 py-1 text-[10px] font-medium text-[#0F172A] truncate bg-white">
                         {sample.label}
                       </span>
                     </button>
@@ -1133,7 +1133,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 {media.map((item, index) => (
                   <div
                     key={`${item.url}-${index}`}
-                    className="relative h-16 w-16 rounded-lg overflow-hidden border border-[#E3E8EE] bg-[#EFF1F4] shrink-0"
+                    className="relative h-16 w-16 rounded-lg overflow-hidden border border-[#E7EAF0] bg-[#EFF1F4] shrink-0"
                   >
                     <img
                       src={item.url}
@@ -1141,14 +1141,14 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute bottom-1 left-1 h-4 min-w-[16px] px-1 rounded bg-[#0A2540]/80 text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                    <span className="absolute bottom-1 left-1 h-4 min-w-[16px] px-1 rounded bg-[#0F172A]/80 text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
                       {index + 1}
                     </span>
                     <button
                       type="button"
                       aria-label={`ลบสื่อที่ ${index + 1}`}
                       onClick={() => setMedia((prev) => prev.filter((_, i) => i !== index))}
-                      className="absolute top-1 right-1 h-5 w-5 rounded-full bg-[#0A2540]/80 text-white flex items-center justify-center hover:bg-[#DF1B41] transition-colors cursor-pointer"
+                      className="absolute top-1 right-1 h-5 w-5 rounded-full bg-[#0F172A]/80 text-white flex items-center justify-center hover:bg-[#DF1B41] transition-colors cursor-pointer"
                     >
                       <X strokeWidth={2.2} className="h-3 w-3" />
                     </button>
@@ -1172,22 +1172,22 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
               type="button"
               onClick={() => setAiPanelOpen((prev) => !prev)}
               aria-expanded={aiPanelOpen}
-              className="w-full min-h-[64px] p-4 flex items-center justify-between gap-2 text-left hover:bg-[#635BFF]/[0.02] transition-colors cursor-pointer"
+              className="w-full min-h-[64px] p-4 flex items-center justify-between gap-2 text-left hover:bg-[#7C3AED]/[0.02] transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="h-9 w-9 rounded-lg bg-[#635BFF] text-white shadow-[0_1px_2px_rgba(99,91,255,0.28)] flex items-center justify-center shrink-0">
+                <span className="h-9 w-9 rounded-lg bg-[#7C3AED] text-white shadow-[0_1px_2px_rgba(124,58,237,0.28)] flex items-center justify-center shrink-0">
                   <Sparkles strokeWidth={1.75} className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="h-5 w-5 rounded-md bg-[#635BFF]/[0.08] text-[#635BFF] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums">
+                    <span className="h-5 w-5 rounded-md bg-[#7C3AED]/[0.08] text-[#7C3AED] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums">
                       3
                     </span>
-                    <h2 className="text-[13.5px] sm:text-sm font-semibold text-[#0A2540] whitespace-nowrap">
+                    <h2 className="text-[13.5px] sm:text-sm font-semibold text-[#0F172A] whitespace-nowrap">
                       ให้ Gemini AI ช่วยเขียนแคปชัน
                     </h2>
                   </div>
-                  <p className="text-[11px] text-[#697386] truncate mt-0.5">
+                  <p className="text-[11px] text-[#64748B] truncate mt-0.5">
                     ปรับสไตล์แยกให้ทุกแพลตฟอร์มอัตโนมัติ ไม่แต่งราคาเพิ่ม
                   </p>
                 </div>
@@ -1227,11 +1227,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                   className="overflow-hidden"
                 >
-                  <div className="px-4 pb-4 pt-3 border-t border-[#EDF2F7] space-y-3.5 bg-[#F5F5F7]/30">
+                  <div className="px-4 pb-4 pt-3 border-t border-[#EDF2F7] space-y-3.5 bg-[#F7F8FA]/30">
                     <div className="space-y-1.5">
                       <label
                         htmlFor="ai-product-info"
-                        className="block text-xs font-medium text-[#425466]"
+                        className="block text-xs font-medium text-[#334155]"
                       >
                         รายละเอียดสินค้า / จุดเด่น / ราคาจริง
                       </label>
@@ -1250,7 +1250,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
 
                     {/* Tone Chips */}
                     <div className="space-y-1.5">
-                      <span className="block text-xs font-medium text-[#425466]">โทนภาษา</span>
+                      <span className="block text-xs font-medium text-[#334155]">โทนภาษา</span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {TONE_OPTIONS.map((opt) => {
                           const isSelected = tone === opt.value;
@@ -1262,8 +1262,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                               onClick={() => setTone(opt.value)}
                               className={`min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer ${
                                 isSelected
-                                  ? 'bg-[#635BFF] text-white shadow-[0_1px_2px_rgba(99,91,255,0.28)]'
-                                  : 'bg-white border border-[#E3E8EE] text-[#425466] hover:border-[#CBD5E1] hover:text-[#0A2540]'
+                                  ? 'bg-[#7C3AED] text-white shadow-[0_1px_2px_rgba(124,58,237,0.28)]'
+                                  : 'bg-white border border-[#E7EAF0] text-[#334155] hover:border-[#CBD5E1] hover:text-[#0F172A]'
                               }`}
                             >
                               {opt.label}
@@ -1276,7 +1276,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="ai-audience"
-                        className="block text-xs font-medium text-[#425466]"
+                        className="block text-xs font-medium text-[#334155]"
                       >
                         กลุ่มเป้าหมาย (ไม่บังคับ)
                       </label>
@@ -1312,7 +1312,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     {aiLoading && (
                       <div
                         aria-hidden="true"
-                        className="rounded-lg bg-white border border-[#E3E8EE] p-3 space-y-2 animate-pulse"
+                        className="rounded-lg bg-white border border-[#E7EAF0] p-3 space-y-2 animate-pulse"
                       >
                         <div className="h-3 w-1/3 rounded bg-[#EFF1F4]" />
                         <div className="h-3 w-full rounded bg-[#EFF1F4]" />
@@ -1360,10 +1360,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             {/* Header Row */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="h-5 w-5 rounded-md bg-[#635BFF]/[0.08] text-[#635BFF] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums">
+                <span className="h-5 w-5 rounded-md bg-[#7C3AED]/[0.08] text-[#7C3AED] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 tabular-nums">
                   4
                 </span>
-                <h2 className="text-sm font-semibold text-[#0A2540] truncate">
+                <h2 className="text-sm font-semibold text-[#0F172A] truncate">
                   แคปชันและเนื้อหา
                 </h2>
               </div>
@@ -1376,8 +1376,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                   onClick={() => setStep4AiOpen((prev) => !prev)}
                   className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-all duration-150 active:scale-[0.985] cursor-pointer ${
                     step4AiOpen
-                      ? 'bg-[#635BFF] text-white border-[#635BFF] shadow-[0_1px_2px_rgba(99,91,255,0.28)]'
-                      : 'bg-[#635BFF]/[0.08] text-[#635BFF] border-[#635BFF]/20 hover:bg-[#635BFF]/[0.14]'
+                      ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-[0_1px_2px_rgba(124,58,237,0.28)]'
+                      : 'bg-[#7C3AED]/[0.08] text-[#7C3AED] border-[#7C3AED]/20 hover:bg-[#7C3AED]/[0.14]'
                   }`}
                 >
                   <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
@@ -1387,7 +1387,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 <button
                   type="button"
                   onClick={handleCopyCaptionToAllPlatforms}
-                  className="min-h-[34px] px-2 rounded-lg text-xs text-[#635BFF] hover:bg-[#635BFF]/[0.08] font-medium inline-flex items-center gap-1 shrink-0 active:scale-[0.985] transition-all cursor-pointer"
+                  className="min-h-[34px] px-2 rounded-lg text-xs text-[#7C3AED] hover:bg-[#7C3AED]/[0.08] font-medium inline-flex items-center gap-1 shrink-0 active:scale-[0.985] transition-all cursor-pointer"
                 >
                   <Copy strokeWidth={1.75} className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">คัดลอกไปทุกแพลตฟอร์ม</span>
@@ -1408,17 +1408,17 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                   className="overflow-hidden"
                 >
-                  <div className="rounded-xl bg-[#635BFF]/[0.04] border border-[#635BFF]/25 p-3.5 space-y-3">
+                  <div className="rounded-xl bg-[#7C3AED]/[0.04] border border-[#7C3AED]/25 p-3.5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-[#0A2540] flex items-center gap-1.5">
-                        <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF] shrink-0" />
+                      <p className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5">
+                        <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" />
                         <span>ให้ Gemini AI ร่างแคปชันตามสไตล์แพลตฟอร์ม</span>
                       </p>
                       <button
                         type="button"
                         aria-label="ปิดแถบ AI สร้างแคปชัน"
                         onClick={() => setStep4AiOpen(false)}
-                        className="h-7 w-7 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-white cursor-pointer"
+                        className="h-7 w-7 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-white cursor-pointer"
                       >
                         <X strokeWidth={1.75} className="h-3.5 w-3.5" />
                       </button>
@@ -1427,7 +1427,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="step4-ai-topic"
-                        className="block text-[11px] font-medium text-[#425466]"
+                        className="block text-[11px] font-medium text-[#334155]"
                       >
                         หัวข้อสินค้า / จุดเด่นที่ต้องการสื่อสาร
                       </label>
@@ -1444,7 +1444,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="block text-[11px] font-medium text-[#425466]">
+                      <span className="block text-[11px] font-medium text-[#334155]">
                         โทนภาษา
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -1458,8 +1458,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                               onClick={() => setTone(opt.value)}
                               className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all duration-150 cursor-pointer shrink-0 ${
                                 isSelected
-                                  ? 'bg-[#635BFF] text-white shadow-[0_1px_2px_rgba(99,91,255,0.28)]'
-                                  : 'bg-white border border-[#E3E8EE] text-[#425466] hover:border-[#CBD5E1]'
+                                  ? 'bg-[#7C3AED] text-white shadow-[0_1px_2px_rgba(124,58,237,0.28)]'
+                                  : 'bg-white border border-[#E7EAF0] text-[#334155] hover:border-[#CBD5E1]'
                               }`}
                             >
                               {opt.label}
@@ -1491,7 +1491,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     {aiLoading && (
                       <div
                         aria-hidden="true"
-                        className="rounded-lg bg-white border border-[#E3E8EE] p-3 space-y-2 animate-pulse"
+                        className="rounded-lg bg-white border border-[#E7EAF0] p-3 space-y-2 animate-pulse"
                       >
                         <div className="h-2.5 w-1/3 rounded bg-[#EFF1F4]" />
                         <div className="h-2.5 w-full rounded bg-[#EFF1F4]" />
@@ -1506,7 +1506,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                         data-testid="step4-ai-generate-active"
                         disabled={aiLoading || Boolean(aiConfigWarning)}
                         onClick={() => void handleGenerateAiCaptions(activeTab)}
-                        className="text-[#635BFF] border-[#635BFF]/30 hover:bg-[#635BFF]/[0.06]"
+                        className="text-[#7C3AED] border-[#7C3AED]/30 hover:bg-[#7C3AED]/[0.06]"
                       >
                         {aiLoading && aiLoadingTarget === activeTab ? (
                           <Loader2 strokeWidth={1.75} className="h-3.5 w-3.5 animate-spin shrink-0" />
@@ -1555,12 +1555,12 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                     className="overflow-hidden"
                   >
-                    <div className="rounded-xl bg-[#635BFF]/[0.04] border border-[#635BFF]/25 p-3.5 space-y-3">
+                    <div className="rounded-xl bg-[#7C3AED]/[0.04] border border-[#7C3AED]/25 p-3.5 space-y-3">
                       {/* Showcase Header */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF] shrink-0" />
-                          <p className="text-xs font-semibold text-[#0A2540] truncate">
+                          <Sparkles strokeWidth={1.75} className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" />
+                          <p className="text-xs font-semibold text-[#0F172A] truncate">
                             ผลลัพธ์แคปชันจาก Gemini AI
                           </p>
                           <Badge variant="primary" className="hidden sm:inline-flex text-[10px] px-2 py-0 shrink-0">
@@ -1572,7 +1572,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                           type="button"
                           aria-label="ซ่อนผลลัพธ์แคปชันจาก AI"
                           onClick={() => setAiResult(null)}
-                          className="h-7 w-7 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-white cursor-pointer shrink-0"
+                          className="h-7 w-7 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-white cursor-pointer shrink-0"
                         >
                           <X strokeWidth={1.75} className="h-3.5 w-3.5" />
                         </button>
@@ -1582,7 +1582,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                       <div
                         role="tablist"
                         aria-label="แท็บผลลัพธ์แคปชัน AI ตามแพลตฟอร์ม"
-                        className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-3 gap-1 border border-[#E3E8EE]/70"
+                        className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-3 gap-1 border border-[#E7EAF0]/70"
                       >
                         {(['facebook', 'instagram', 'line'] as const).map((plat) => {
                           const selected = aiResultTab === plat;
@@ -1596,8 +1596,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                               onClick={() => setAiResultTab(plat)}
                               className={`min-h-[34px] px-1.5 sm:px-2 rounded-md text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                                 selected
-                                  ? 'bg-white text-[#0A2540] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                                  : 'text-[#425466] hover:text-[#0A2540]'
+                                  ? 'bg-white text-[#0F172A] font-semibold shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                                  : 'text-[#334155] hover:text-[#0F172A]'
                               }`}
                             >
                               <PlatformBadgeIcon platform={plat} size="sm" />
@@ -1620,10 +1620,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                             <div
                               key={copyKey}
                               data-testid={`ai-section-${aiResultTab}-${section.key}`}
-                              className="rounded-lg bg-white border border-[#E3E8EE] p-3 space-y-2"
+                              className="rounded-lg bg-white border border-[#E7EAF0] p-3 space-y-2"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-semibold text-[#425466] truncate">
+                                <span className="text-[11px] font-semibold text-[#334155] truncate">
                                   {section.label}
                                 </span>
                                 <button
@@ -1639,7 +1639,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                                   className={`min-h-[30px] px-2.5 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 border transition-all duration-150 active:scale-[0.985] shrink-0 cursor-pointer ${
                                     isCopied
                                       ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
-                                      : 'bg-[#EFF1F4]/70 text-[#425466] border-[#E3E8EE] hover:bg-[#635BFF]/[0.08] hover:text-[#635BFF] hover:border-[#635BFF]/25'
+                                      : 'bg-[#EFF1F4]/70 text-[#334155] border-[#E7EAF0] hover:bg-[#7C3AED]/[0.08] hover:text-[#7C3AED] hover:border-[#7C3AED]/25'
                                   }`}
                                 >
                                   {isCopied ? (
@@ -1669,7 +1669,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                                   {section.text}
                                 </Badge>
                               ) : (
-                                <p className="text-xs sm:text-[13px] leading-relaxed text-[#0A2540] whitespace-pre-wrap break-words">
+                                <p className="text-xs sm:text-[13px] leading-relaxed text-[#0F172A] whitespace-pre-wrap break-words">
                                   {section.text}
                                 </p>
                               )}
@@ -1728,11 +1728,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             </AnimatePresence>
 
             {/* Connected Tab Control (Facebook, Instagram, LINE OA) + Per-Platform Corner Copy Button */}
-            <div className="rounded-xl border border-[#E3E8EE] bg-white overflow-hidden">
+            <div className="rounded-xl border border-[#E7EAF0] bg-white overflow-hidden">
               <div
                 role="tablist"
                 aria-label="แท็บแคปชันแต่ละแพลตฟอร์ม"
-                className="bg-[#EFF1F4] border-b border-[#E3E8EE] px-1.5 pt-1.5 grid grid-cols-3 gap-1"
+                className="bg-[#EFF1F4] border-b border-[#E7EAF0] px-1.5 pt-1.5 grid grid-cols-3 gap-1"
               >
                 {(['facebook', 'instagram', 'line'] as const).map((plat) => {
                   const active = activeTab === plat;
@@ -1748,8 +1748,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                       onClick={() => setActiveTab(plat)}
                       className={`relative min-h-[38px] px-1.5 sm:px-2 rounded-t-lg text-[11.5px] sm:text-xs flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
                         active
-                          ? 'bg-white text-[#0A2540] font-semibold border border-b-0 border-[#E3E8EE] shadow-[0_-1px_3px_rgba(10,37,64,0.04)]'
-                          : 'text-[#425466] font-medium hover:text-[#0A2540] hover:bg-white/60'
+                          ? 'bg-white text-[#0F172A] font-semibold border border-b-0 border-[#E7EAF0] shadow-[0_-1px_3px_rgba(10,37,64,0.04)]'
+                          : 'text-[#334155] font-medium hover:text-[#0F172A] hover:bg-white/60'
                       }`}
                     >
                       <PlatformBadgeIcon platform={plat} size="sm" />
@@ -1783,7 +1783,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <PlatformBadgeIcon platform={activeTab} size="sm" />
-                        <span className="text-xs font-semibold text-[#0A2540] truncate">
+                        <span className="text-xs font-semibold text-[#0F172A] truncate">
                           <span className="hidden sm:inline">แคปชัน </span>
                           {PLATFORM_LABEL[activeTab]}
                         </span>
@@ -1806,8 +1806,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                           onClick={() => setEmojiPickerOpen((prev) => !prev)}
                           className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border transition-all duration-150 active:scale-[0.985] shrink-0 cursor-pointer ${
                             emojiPickerOpen
-                              ? 'bg-[#635BFF] text-white border-[#635BFF] shadow-[0_1px_2px_rgba(99,91,255,0.28)]'
-                              : 'bg-[#EFF1F4]/70 text-[#425466] border-[#E3E8EE] hover:bg-[#635BFF]/[0.08] hover:text-[#635BFF] hover:border-[#635BFF]/25'
+                              ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-[0_1px_2px_rgba(124,58,237,0.28)]'
+                              : 'bg-[#EFF1F4]/70 text-[#334155] border-[#E7EAF0] hover:bg-[#7C3AED]/[0.08] hover:text-[#7C3AED] hover:border-[#7C3AED]/25'
                           }`}
                         >
                           <Smile strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
@@ -1829,7 +1829,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                           className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border transition-all duration-150 active:scale-[0.985] shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                             isEditorCopied
                               ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
-                              : 'bg-[#EFF1F4]/70 text-[#425466] border-[#E3E8EE] hover:bg-[#635BFF]/[0.08] hover:text-[#635BFF] hover:border-[#635BFF]/25'
+                              : 'bg-[#EFF1F4]/70 text-[#334155] border-[#E7EAF0] hover:bg-[#7C3AED]/[0.08] hover:text-[#7C3AED] hover:border-[#7C3AED]/25'
                           }`}
                         >
                           {isEditorCopied ? (
@@ -1868,11 +1868,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <PlatformBadgeIcon platform={activeTab} size="sm" />
-                                <p className="text-xs font-semibold text-[#0A2540] truncate">
+                                <p className="text-xs font-semibold text-[#0F172A] truncate">
                                   อีโมจิสำหรับ {PLATFORM_LABEL[activeTab]}
                                 </p>
                               </div>
-                              <p className="text-[10.5px] text-[#697386] truncate mt-0.5">
+                              <p className="text-[10.5px] text-[#64748B] truncate mt-0.5">
                                 {PLATFORM_EMOJI_HINT[activeTab]}
                               </p>
                             </div>
@@ -1881,7 +1881,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                               aria-label="ปิดหน้าต่างอีโมจิ"
                               data-testid="emoji-picker-close"
                               onClick={() => setEmojiPickerOpen(false)}
-                              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] shrink-0 cursor-pointer"
+                              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#EFF1F4] shrink-0 cursor-pointer"
                             >
                               <X strokeWidth={1.75} className="h-3.5 w-3.5" />
                             </button>
@@ -1900,8 +1900,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                                   onClick={() => setEmojiCategory(cat.id)}
                                   className={`min-h-[28px] px-2.5 rounded-md text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer ${
                                     selected
-                                      ? 'bg-[#635BFF] text-white'
-                                      : 'bg-[#EFF1F4] text-[#425466] hover:bg-[#635BFF]/[0.08] hover:text-[#635BFF]'
+                                      ? 'bg-[#7C3AED] text-white'
+                                      : 'bg-[#EFF1F4] text-[#334155] hover:bg-[#7C3AED]/[0.08] hover:text-[#7C3AED]'
                                   }`}
                                 >
                                   {cat.label}
@@ -1944,7 +1944,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                     />
 
                     {activeTab === 'line' && lineButtonLabel && (
-                      <p className="text-xs text-[#635BFF] bg-[#635BFF]/[0.06] border border-[#635BFF]/15 px-3 py-2 rounded-lg">
+                      <p className="text-xs text-[#7C3AED] bg-[#7C3AED]/[0.06] border border-[#7C3AED]/15 px-3 py-2 rounded-lg">
                         ปุ่มแนะนำสำหรับ LINE OA:{' '}
                         <span className="font-semibold">{lineButtonLabel}</span>
                       </p>
@@ -1952,11 +1952,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
 
                     {/* Footer Row: Platform Tip on Left + Tabular Character Counter on Right */}
                     <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="text-[#697386] truncate">{PLATFORM_TIP[activeTab]}</span>
+                      <span className="text-[#64748B] truncate">{PLATFORM_TIP[activeTab]}</span>
                       <span
                         data-testid="caption-char-counter"
                         className={`font-sans tabular-nums shrink-0 ${
-                          isOverLimit ? 'text-[#BE123C] font-semibold' : 'text-[#697386] font-medium'
+                          isOverLimit ? 'text-[#BE123C] font-semibold' : 'text-[#64748B] font-medium'
                         }`}
                       >
                         {activeCaption.length.toLocaleString()} / {maxChars.toLocaleString()}
@@ -1979,10 +1979,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="h-5 w-5 rounded-md bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+                              <span className="h-5 w-5 rounded-md bg-[#7C3AED]/[0.08] text-[#7C3AED] flex items-center justify-center shrink-0">
                                 <Hash strokeWidth={1.75} className="h-3 w-3" />
                               </span>
-                              <span className="text-xs font-semibold text-[#0A2540] truncate">
+                              <span className="text-xs font-semibold text-[#0F172A] truncate">
                                 แฮชแท็กกำลังมาแรง
                               </span>
                               {trendingHashtags.length > 0 && (
@@ -1997,7 +1997,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                               data-testid="generate-trending-hashtags-btn"
                               disabled={hashtagsLoading || Boolean(aiConfigWarning)}
                               onClick={() => void handleGenerateTrendingHashtags()}
-                              className="min-h-[32px] px-2.5 rounded-lg bg-[#635BFF]/[0.08] hover:bg-[#635BFF]/[0.14] text-[#635BFF] border border-[#635BFF]/20 text-[11px] font-semibold inline-flex items-center gap-1.5 active:scale-[0.985] transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
+                              className="min-h-[32px] px-2.5 rounded-lg bg-[#7C3AED]/[0.08] hover:bg-[#7C3AED]/[0.14] text-[#7C3AED] border border-[#7C3AED]/20 text-[11px] font-semibold inline-flex items-center gap-1.5 active:scale-[0.985] transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
                             >
                               {hashtagsLoading ? (
                                 <Loader2 strokeWidth={1.75} className="h-3.5 w-3.5 animate-spin shrink-0" />
@@ -2055,13 +2055,13 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                                       className={`min-h-[30px] px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 border transition-all duration-150 active:scale-[0.985] cursor-pointer ${
                                         alreadyAdded
                                           ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
-                                          : 'bg-[#EFF1F4]/70 text-[#425466] border-[#E3E8EE] hover:bg-[#635BFF]/[0.08] hover:text-[#635BFF] hover:border-[#635BFF]/25'
+                                          : 'bg-[#EFF1F4]/70 text-[#334155] border-[#E7EAF0] hover:bg-[#7C3AED]/[0.08] hover:text-[#7C3AED] hover:border-[#7C3AED]/25'
                                       }`}
                                     >
                                       {alreadyAdded ? (
                                         <Check strokeWidth={2} className="h-3 w-3 shrink-0" />
                                       ) : (
-                                        <Plus strokeWidth={2} className="h-3 w-3 shrink-0 text-[#635BFF]" />
+                                        <Plus strokeWidth={2} className="h-3 w-3 shrink-0 text-[#7C3AED]" />
                                       )}
                                       <span>{item.tag}</span>
                                     </button>
@@ -2070,7 +2070,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                               </div>
 
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-[11px] text-[#697386]">
+                                <span className="text-[11px] text-[#64748B]">
                                   แตะแต่ละแท็กเพื่อเพิ่มทีละคำ หรือเพิ่มทั้งชุดลงแท็บที่เลือก
                                 </span>
                                 <Button
@@ -2129,7 +2129,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             <div
               role="tablist"
               aria-label="เลือกโหมดเวลาเผยแพร่"
-              className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-2 gap-1 border border-[#E3E8EE]/70"
+              className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-2 gap-1 border border-[#E7EAF0]/70"
             >
               <button
                 type="button"
@@ -2138,11 +2138,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 onClick={() => setPublishMode('immediate')}
                 className={`min-h-[38px] px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer ${
                   publishMode === 'immediate'
-                    ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                    : 'text-[#425466] hover:text-[#0A2540]'
+                    ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                    : 'text-[#334155] hover:text-[#0F172A]'
                 }`}
               >
-                <Send strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${publishMode === 'immediate' ? 'text-[#635BFF]' : 'text-[#697386]'}`} />
+                <Send strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${publishMode === 'immediate' ? 'text-[#7C3AED]' : 'text-[#64748B]'}`} />
                 <span>โพสต์ทันที</span>
               </button>
 
@@ -2158,11 +2158,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 }}
                 className={`min-h-[38px] px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer ${
                   publishMode === 'schedule'
-                    ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                    : 'text-[#425466] hover:text-[#0A2540]'
+                    ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
+                    : 'text-[#334155] hover:text-[#0F172A]'
                 }`}
               >
-                <CalendarClock strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${publishMode === 'schedule' ? 'text-[#635BFF]' : 'text-[#697386]'}`} />
+                <CalendarClock strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${publishMode === 'schedule' ? 'text-[#7C3AED]' : 'text-[#64748B]'}`} />
                 <span>ตั้งเวลาล่วงหน้า</span>
               </button>
             </div>
@@ -2179,15 +2179,15 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                   className="overflow-hidden"
                 >
                   <div className="pt-1 space-y-2.5">
-                    <div className="relative flex items-center min-h-[44px] px-3.5 rounded-lg border border-[#635BFF]/30 bg-[#635BFF]/[0.04] focus-within:border-[#635BFF] focus-within:ring-2 focus-within:ring-[#635BFF]/20 transition-all">
+                    <div className="relative flex items-center min-h-[44px] px-3.5 rounded-lg border border-[#7C3AED]/30 bg-[#7C3AED]/[0.04] focus-within:border-[#7C3AED] focus-within:ring-2 focus-within:ring-[#7C3AED]/20 transition-all">
                       <CalendarClock
                         strokeWidth={1.75}
-                        className="h-4 w-4 text-[#635BFF] shrink-0 mr-2.5 pointer-events-none"
+                        className="h-4 w-4 text-[#7C3AED] shrink-0 mr-2.5 pointer-events-none"
                       />
                       <span
                         aria-hidden="true"
                         className={`text-xs sm:text-sm font-sans tabular-nums truncate flex-1 min-w-0 pointer-events-none ${
-                          scheduleDateTime ? 'text-[#0A2540] font-semibold' : 'text-[#697386]'
+                          scheduleDateTime ? 'text-[#0F172A] font-semibold' : 'text-[#64748B]'
                         }`}
                       >
                         {formatScheduleDisplay(scheduleDateTime)}
@@ -2204,7 +2204,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
 
                     {/* Quick Preset Chips */}
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-[#697386] mr-1">เวลาไทย UTC+7:</span>
+                      <span className="text-[11px] text-[#64748B] mr-1">เวลาไทย UTC+7:</span>
                       {(
                         [
                           { id: 'plus_1h' as const, label: '+1 ชม.' },
@@ -2218,7 +2218,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                           onClick={() =>
                             setScheduleDateTime(computePresetBangkokValue(preset.id))
                           }
-                          className="min-h-[30px] px-2.5 rounded-md bg-[#EFF1F4] hover:bg-[#635BFF]/[0.08] text-[#425466] hover:text-[#635BFF] text-[11px] font-medium transition-colors cursor-pointer tabular-nums"
+                          className="min-h-[30px] px-2.5 rounded-md bg-[#EFF1F4] hover:bg-[#7C3AED]/[0.08] text-[#334155] hover:text-[#7C3AED] text-[11px] font-medium transition-colors cursor-pointer tabular-nums"
                         >
                           {preset.label}
                         </button>
@@ -2245,7 +2245,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
           ================================================================= */}
           <div
             data-testid="composer-sticky-action-bar"
-            className="fixed bottom-16 inset-x-0 z-30 bg-[#F5F5F7]/92 backdrop-blur-md border-t border-[#E3E8EE] px-4 py-2.5 lg:static lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:p-0"
+            className="fixed bottom-16 inset-x-0 z-30 bg-[#F7F8FA]/92 backdrop-blur-md border-t border-[#E7EAF0] px-4 py-2.5 lg:static lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:p-0"
           >
             <div className="flex items-center gap-2.5 max-w-5xl mx-auto">
               {/* Secondary Draft Button */}
@@ -2256,7 +2256,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 onClick={() => handleRequestSubmit('draft')}
                 className="shrink-0 text-xs font-semibold"
               >
-                <Save strokeWidth={1.75} className="h-4 w-4 text-[#425466] shrink-0" />
+                <Save strokeWidth={1.75} className="h-4 w-4 text-[#334155] shrink-0" />
                 <span>ฉบับร่าง</span>
               </Button>
 
@@ -2293,7 +2293,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="line-confirm-title"
-          className="fixed inset-0 z-50 bg-[#0A2540]/40 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4"
         >
           <div className="max-w-md w-full max-h-[90dvh] overflow-y-auto stripe-popover p-5 sm:p-6 space-y-4 sm:space-y-5">
             <div className="flex items-start justify-between gap-2.5">
@@ -2304,13 +2304,13 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 <div className="min-w-0">
                   <h3
                     id="line-confirm-title"
-                    className="text-sm sm:text-base font-semibold text-[#0A2540]"
+                    className="text-sm sm:text-base font-semibold text-[#0F172A]"
                   >
                     ยืนยันการส่งข้อความ LINE OA Broadcast
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#425466] mt-1 leading-relaxed break-words">
+                  <p className="text-xs sm:text-sm text-[#334155] mt-1 leading-relaxed break-words">
                     โพสต์นี้จะส่งไปยัง{' '}
-                    <span className="font-semibold text-[#0A2540]">
+                    <span className="font-semibold text-[#0F172A]">
                       {lineAccount?.accountName ?? 'LINE OA'}
                     </span>{' '}
                     และหักโควต้าข้อความรายเดือนของบัญชีคุณเมื่อเผยแพร่
@@ -2321,16 +2321,16 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 type="button"
                 aria-label="ปิดหน้าต่างยืนยัน"
                 onClick={() => setPendingLineConfirmMode(null)}
-                className="h-9 w-9 -mr-1.5 -mt-1 rounded-lg flex items-center justify-center text-[#697386] hover:text-[#0A2540] hover:bg-[#EFF1F4] cursor-pointer shrink-0"
+                className="h-9 w-9 -mr-1.5 -mt-1 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#EFF1F4] cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="h-4 w-4" />
               </button>
             </div>
 
             {lineAccount && lineAccount.quotaLimit > 0 && (
-              <div className="rounded-lg bg-[#EFF1F4] border border-[#E3E8EE] px-3.5 py-2.5 text-xs text-[#425466] flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-lg bg-[#EFF1F4] border border-[#E7EAF0] px-3.5 py-2.5 text-xs text-[#334155] flex flex-wrap items-center justify-between gap-2">
                 <span>โควต้า LINE OA คงเหลือปัจจุบัน</span>
-                <span className="font-sans tabular-nums font-semibold text-[#0A2540]">
+                <span className="font-sans tabular-nums font-semibold text-[#0F172A]">
                   {Math.max(0, lineAccount.quotaLimit - lineAccount.quotaUsed).toLocaleString()} /{' '}
                   {lineAccount.quotaLimit.toLocaleString()} ข้อความ
                 </span>
