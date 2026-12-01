@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    name: Auth tests, typecheck, and production build
+    name: Auth/security tests, typecheck, and production build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -32,6 +32,9 @@ jobs:
 
       - name: Auth regression tests
         run: bun run test:auth
+
+      - name: Security regression tests
+        run: bun run test:security
 
       - name: TypeScript typecheck
         run: bun run lint

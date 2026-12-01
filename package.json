@@ -11,7 +11,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "db:admin-setup": "node scripts/run-admin-migration.mjs",
-    "test:auth": "tsx --test src/lib/auth/*.test.ts"
+    "test:auth": "tsx --test src/lib/auth/*.test.ts",
+    "test:security": "tsx --test src/lib/security/*.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
