@@ -55,20 +55,19 @@ test('Gemini error mapping translates 503/429/401/404/raw JSON to clean Thai and
   assert.ok(/[\u0E00-\u0E7F]/.test(mappedUnknown));
 });
 
-test('resolveGeminiModelName normalizes aliases and routes paid-only/legacy/invalid values safely to gemini-4-hydrogen', () => {
-  assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName(undefined), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName(''), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('Gemini 4 neon'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('gemini-4-neon'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('Gemini 4 Hydrogen'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('models/gemini-4-hydrogen'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('invalid model with spaces'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('gemini-3.8-flash'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('gemini-2.0-flash'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('gemini-1.5-pro'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('gemini-4-hydrogen'), 'gemini-4-hydrogen');
-  assert.equal(resolveGeminiModelName('gemini-3.1-flash-lite'), 'gemini-3.1-flash-lite');
+test('resolveGeminiModelName selects Gemini 3.8 Flash and normalizes Flash-Lite aliases', () => {
+  assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName(undefined), 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName(''), 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName('Gemini Flash'), 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName('gemini-3.8-flash'), 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName('models/gemini-3.8-flash'), 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName('Gemini Lite'), 'gemini-3.5-flash-lite');
+  assert.equal(resolveGeminiModelName('gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite');
+  assert.equal(resolveGeminiModelName('invalid model with spaces'), 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName('gemini-4-neon'), 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName('gemini-2.0-flash'), 'gemini-3.8-flash');
+  assert.equal(resolveGeminiModelName('gemini-1.5-pro'), 'gemini-3.8-flash');
 });
 
 test('isGeminiApiKeyConfigured and getGeminiRuntimeStatus detect missing/placeholder keys and model adjustments', () => {
@@ -80,16 +79,16 @@ test('isGeminiApiKeyConfigured and getGeminiRuntimeStatus detect missing/placeho
 
   const missingStatus = getGeminiRuntimeStatus({ GEMINI_API_KEY: '', GEMINI_MODEL: 'Gemini 4 neon' });
   assert.equal(missingStatus.apiKeyConfigured, false);
-  assert.equal(missingStatus.resolvedModel, 'gemini-4-hydrogen');
+  assert.equal(missingStatus.resolvedModel, 'gemini-3.8-flash');
   assert.equal(missingStatus.modelAdjusted, true);
   assert.ok(missingStatus.missingKeyMessage?.includes('GEMINI_API_KEY'));
 
   const readyStatus = getGeminiRuntimeStatus({
     GEMINI_API_KEY: 'AIzaSyFakeTestKey1234567890',
-    GEMINI_MODEL: 'gemini-4-hydrogen',
+    GEMINI_MODEL: 'gemini-3.8-flash',
   });
   assert.equal(readyStatus.apiKeyConfigured, true);
-  assert.equal(readyStatus.resolvedModel, 'gemini-4-hydrogen');
+  assert.equal(readyStatus.resolvedModel, 'gemini-3.8-flash');
   assert.equal(readyStatus.modelAdjusted, false);
   assert.equal(readyStatus.missingKeyMessage, null);
 });

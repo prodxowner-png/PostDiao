@@ -168,6 +168,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     showToast,
     checkAccess,
     recordAiQuotaUsage,
+    getAuthHeaders,
   } = useWorkspace();
 
   const activeAccounts = useMemo(
@@ -452,11 +453,13 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await apiFetch('/api/ai/generate-captions', {
         method: 'POST',
         credentials: 'same-origin',
         signal: controller.signal,
         headers: {
+          ...authHeaders,
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
@@ -589,11 +592,13 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await apiFetch('/api/ai/generate-hashtags', {
         method: 'POST',
         credentials: 'same-origin',
         signal: controller.signal,
         headers: {
+          ...authHeaders,
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },

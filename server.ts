@@ -36,6 +36,7 @@ import {
   autoBoostRuleSchema,
 } from './src/lib/ads/rule-schemas';
 import fs from 'node:fs';
+import firebaseConfig from './firebase-applet-config.json';
 import { getAdPreset } from './src/lib/ads/presets';
 import {
   BILLING_PLANS,
@@ -162,6 +163,73 @@ async function startServer() {
     }
   })();
 
+  type AiWorkspaceAuthResult =
+    | { ok: true; uid: string; demo: boolean }
+    | { ok: false; status: 401 | 403 | 503; code: string; message: string };
+
+  /** Verify Firebase ID token and prove workspace ownership through the user's
+   *  own Firestore security-rule-authorized read. Never trust workspaceId alone.
+   */
+  async function authenticateAiWorkspace(
+    req: express.Request,
+    workspaceId: string | undefined
+  ): Promise<AiWorkspaceAuthResult> {
+    const authHeader = String(req.headers.authorization || '').trim();
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+    if (!idToken) {
+      const demoWorkspaceId = typeof workspaceId === 'string' ? workspaceId.trim() : '';
+      if (req.headers['x-demo-mode'] === '1' &&
+          (demoWorkspaceId === 'ws_demo_postdiao' || demoWorkspaceId === 'ws_demo_matchacraft')) {
+        return { ok: true, uid: 'demo', demo: true };
+      }
+      return { ok: false, status: 401, code: 'auth_required', message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน AI' };
+    }
+
+    if (!firebaseApiKey || !workspaceId) {
+      return { ok: false, status: 403, code: 'workspace_required', message: 'ไม่พบ Workspace ที่ต้องการใช้งาน' };
+    }
+
+    try {
+      const lookup = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        }
+      );
+      if (!lookup.ok) {
+        return { ok: false, status: 401, code: 'invalid_auth_token', message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' };
+      }
+      const identity = (await lookup.json()) as { users?: Array<{ localId?: string; emailVerified?: boolean }> };
+      const user = identity.users?.[0];
+      if (!user?.localId) {
+        return { ok: false, status: 401, code: 'invalid_auth_token', message: 'ไม่สามารถยืนยันตัวตนได้ กรุณาเข้าสู่ระบบใหม่' };
+      }
+
+      const projectId = firebaseConfig.projectId;
+      const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+      const documentPath = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/workspaces/${encodeURIComponent(workspaceId)}`;
+      const workspaceResponse = await fetch(documentPath, {
+        headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
+      });
+      if (workspaceResponse.status === 404 || workspaceResponse.status === 403) {
+        return { ok: false, status: 403, code: 'workspace_access_denied', message: 'คุณไม่มีสิทธิ์ใช้งาน Workspace นี้' };
+      }
+      if (!workspaceResponse.ok) {
+        return { ok: false, status: 503, code: 'workspace_verification_unavailable', message: 'ไม่สามารถตรวจสอบสิทธิ์ Workspace ได้ กรุณาลองใหม่' };
+      }
+      const document = (await workspaceResponse.json()) as { fields?: { ownerId?: { stringValue?: string } } };
+      if (document.fields?.ownerId?.stringValue !== user.localId) {
+        return { ok: false, status: 403, code: 'workspace_access_denied', message: 'คุณไม่มีสิทธิ์ใช้งาน Workspace นี้' };
+      }
+      return { ok: true, uid: user.localId, demo: false };
+    } catch {
+      return { ok: false, status: 503, code: 'auth_verification_unavailable', message: 'ระบบตรวจสอบตัวตนขัดข้อง กรุณาลองใหม่' };
+    }
+  }
+
   async function resolveVerifiedAdmin(req: express.Request): Promise<{
     isAdmin: boolean;
     email: string | null;
@@ -225,6 +293,12 @@ async function startServer() {
 
   // 1b. Gemini AI Thai Social Commerce Caption Adapter (server-side only + workspace access & quota guard)
   app.post('/api/ai/generate-captions', async (req, res) => {
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId);
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
     if (!isGeminiApiKeyConfigured(process.env.GEMINI_API_KEY)) {
       console.warn(
         '[PostDiao][System Log] Blocked /api/ai/generate-captions because GEMINI_API_KEY is not configured.'
@@ -236,8 +310,6 @@ async function startServer() {
       });
     }
 
-    const workspaceId =
-      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
     const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
     if (!access.allowed) {
       return res.status(402).json({
@@ -275,6 +347,12 @@ async function startServer() {
 
   // 1c. Gemini AI Trending Hashtag Generator (server-side only + workspace access & quota guard)
   app.post('/api/ai/generate-hashtags', async (req, res) => {
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId);
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
     const effectiveGeminiKey =
       getRuntimeSecretSync('GEMINI_API_KEY') ?? process.env.GEMINI_API_KEY;
     if (!isGeminiApiKeyConfigured(effectiveGeminiKey)) {
@@ -288,8 +366,6 @@ async function startServer() {
       });
     }
 
-    const workspaceId =
-      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
     const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
     if (!access.allowed) {
       return res.status(402).json({

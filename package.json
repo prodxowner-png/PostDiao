@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "db:admin-setup": "node scripts/run-admin-migration.mjs"
+    "db:admin-setup": "node scripts/run-admin-migration.mjs",
+    "test:auth": "tsx --test src/lib/auth/*.test.ts",
+    "test:security": "tsx --test src/lib/security/*.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -28,6 +30,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "react-is": "^19.3.1",
     "recharts": "^3.11.2",
     "vite": "^8.3.0",
     "zod": "^4.6.7"
