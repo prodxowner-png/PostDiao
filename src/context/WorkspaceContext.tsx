@@ -204,7 +204,6 @@ interface WorkspaceContextValue {
     slip: PaymentSlipRecord;
   }>;
   publishPost: (payload: PublishPostPayload) => Promise<PostRecord>;
-  retryPostTarget: (postId: string, targetId?: string) => Promise<void>;
   connectLineAccount: (channelAccessToken: string) => Promise<void>;
   syncMetaConnectedAssets: () => Promise<{ pagesCount: number; adAccountsCount: number }>;
   updateAdAccount: (
@@ -1517,61 +1516,28 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       if (!workspace) throw new Error('ไม่พบข้อมูล Workspace');
 
       if (payload.mode !== 'draft') {
-        const access = checkAccess('post_publish');
-        if (!access.allowed) {
-          const msg =
-            access.message ?? 'แพ็กเกจของคุณหมดอายุแล้ว กรุณาต่ออายุที่หน้าการชำระเงิน';
-          showToast('error', msg);
-          throw new Error(msg);
-        }
+        throw new Error('ขณะนี้ระบบเปิดให้บันทึกฉบับร่างเท่านั้น การเผยแพร่และตั้งเวลาถูกปิดชั่วคราว');
       }
-
-      const res = await fetch('/api/posts/publish', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ ...payload, workspaceId: workspace.id }),
-      });
-      const data = await parseApiJsonResponse<{
-        error?: string;
-        idempotencyKey?: string;
-        status?: PostRecord['status'];
-        results?: Array<{
-          socialAccountId?: string;
-          targetId?: string;
-          status: PostTargetItem['status'];
-          platformPostId: string;
-          errorMessage: string;
-          publishedAt: string;
-        }>;
-      }>(res, 'ไม่สามารถสร้างโพสต์ได้');
+      const data = {
+        idempotencyKey: makeDocId('idem'),
+        status: 'draft' as const,
+      };
 
       const postId = makeDocId('post');
       const nowIso = new Date().toISOString();
 
-      const targets: PostTargetItem[] = payload.targets.map((t, idx) => {
-        const matched =
-          data.results?.find(
-            (r) => r.socialAccountId === t.socialAccountId || r.targetId === t.socialAccountId
-          ) ?? data.results?.[idx];
-        return {
-          id: makeDocId('tgt'),
-          socialAccountId: t.socialAccountId,
-          platform: t.platform,
-          accountName: t.accountName,
-          platformAccountId: t.platformAccountId,
-          customCaption: t.customCaption || payload.baseCaption,
-          status: matched?.status ?? (payload.mode === 'now' ? 'published' : 'pending'),
-          platformPostId: matched?.platformPostId ?? '',
-          errorMessage: matched?.errorMessage ?? '',
-          publishedAt: matched?.publishedAt ?? '',
-          ...(t.platform === 'facebook' &&
-          payload.mode === 'now' &&
-          (matched?.status ?? 'published') === 'published'
-            ? { organicLikes: 12, organicComments: 3, organicShares: 1 }
-            : {}),
-        };
-      });
+      const targets: PostTargetItem[] = payload.targets.map((t) => ({
+        id: makeDocId('tgt'),
+        socialAccountId: t.socialAccountId,
+        platform: t.platform,
+        accountName: t.accountName,
+        platformAccountId: t.platformAccountId,
+        customCaption: t.customCaption || payload.baseCaption,
+        status: 'pending',
+        platformPostId: '',
+        errorMessage: '',
+        publishedAt: '',
+      }));
 
       const postRecord: PostRecord = {
         id: postId,
@@ -1579,30 +1545,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         workspaceId: workspace.id,
         baseCaption: payload.baseCaption,
         mediaUrls: payload.media,
-        scheduledAt: payload.mode === 'schedule' && payload.scheduledAt ? payload.scheduledAt : '',
-        status: data.status ?? (payload.mode === 'draft' ? 'draft' : 'completed'),
+        scheduledAt: '',
+        status: data.status,
         idempotencyKey: data.idempotencyKey ?? makeDocId('idem'),
         targets,
         createdAt: nowIso,
         updatedAt: nowIso,
       };
 
-      // Increment LINE quota usage if LINE OA was broadcasted immediately
-      const linePublished = targets.find(
-        (t) => t.platform === 'line' && t.status === 'published'
-      );
-
       if (isDemoMode || !user) {
         setPosts((prev) => [postRecord, ...prev]);
-        if (linePublished) {
-          setSocialAccounts((prev) =>
-            prev.map((a) =>
-              a.id === linePublished.socialAccountId
-                ? { ...a, quotaUsed: a.quotaUsed + 1 }
-                : a
-            )
-          );
-        }
       } else {
         const path = `workspaces/${workspace.id}/posts/${postId}`;
         try {
@@ -1611,161 +1563,30 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             workspaceId: workspace.id,
             baseCaption: postRecord.baseCaption.slice(0, 5000),
             mediaUrls: postRecord.mediaUrls,
-            scheduledAt: postRecord.scheduledAt,
-            status: postRecord.status,
+            scheduledAt: '',
+            status: 'draft',
             idempotencyKey: postRecord.idempotencyKey,
             targets: postRecord.targets,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
-          if (linePublished) {
-            const lineAcc = socialAccounts.find((a) => a.id === linePublished.socialAccountId);
-            if (lineAcc) {
-              await updateDoc(
-                doc(db, 'workspaces', workspace.id, 'socialAccounts', lineAcc.id),
-                {
-                  quotaUsed: lineAcc.quotaUsed + 1,
-                  updatedAt: serverTimestamp(),
-                }
-              );
-            }
-          }
         } catch (err) {
           handleFirestoreError(err, OperationType.CREATE, path);
         }
       }
 
-      const modeLabel =
-        payload.mode === 'draft'
-          ? 'บันทึกฉบับร่าง'
-          : payload.mode === 'schedule'
-            ? 'ตั้งเวลาโพสต์ล่วงหน้า'
-            : 'เผยแพร่โพสต์';
-
-      await appendAuditLog({
-        actorType: payload.mode === 'now' ? 'system' : 'user',
-        action: `post.${payload.mode === 'now' ? `publish.${postRecord.status}` : payload.mode}`,
-        entityType: 'post',
-        entityId: postId,
-        summary: `${modeLabel}ไปยัง ${targets.length} ช่องทาง (${targets.map((t) => t.platform.toUpperCase()).join(', ')})`,
-      });
-
-      showToast('success', `${modeLabel}เรียบร้อยแล้ว`);
-      return postRecord;
-    },
-    [appendAuditLog, checkAccess, isDemoMode, showToast, socialAccounts, user, workspace]
-  );
-
-  const retryPostTarget = useCallback(
-    async (postId: string, targetId?: string) => {
-      if (!workspace) return;
-      const targetPost = posts.find((p) => p.id === postId);
-      if (!targetPost) return;
-
-      const failedTargets = targetPost.targets.filter(
-        (t) => t.status === 'failed' && (!targetId || t.id === targetId)
-      );
-      if (failedTargets.length === 0) return;
-
-      const res = await fetch('/api/posts/publish', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          workspaceId: workspace.id,
-          idempotencyKey: `${targetPost.idempotencyKey}_retry_${targetId || 'all'}`,
-          idempotency_key: `${targetPost.idempotencyKey}_retry_${targetId || 'all'}`,
-          attempt: 2,
-          baseCaption: targetPost.baseCaption,
-          media: targetPost.mediaUrls,
-          mode: 'now',
-          scheduledAt: null,
-          targets: failedTargets.map((t) => ({
-            socialAccountId: t.socialAccountId,
-            platform: t.platform,
-            accountName: t.accountName,
-            platformAccountId: t.platformAccountId,
-            customCaption: t.customCaption || targetPost.baseCaption,
-          })),
-        }),
-      });
-      const retryData = await parseApiJsonResponse<{
-        error?: string;
-        results?: Array<{
-          socialAccountId?: string;
-          status: PostTargetItem['status'];
-          platformPostId: string;
-          errorMessage: string;
-          publishedAt: string;
-        }>;
-      }>(res, 'ลองเผยแพร่ใหม่ไม่สำเร็จ');
-
-      const updatedTargets: PostTargetItem[] = targetPost.targets.map((t) => {
-        const shouldRetry =
-          t.status === 'failed' && (!targetId || t.id === targetId);
-        if (!shouldRetry) return t;
-        const matched = retryData.results?.find((r) => r.socialAccountId === t.socialAccountId);
-        if (!matched) return t;
-        return {
-          ...t,
-          status: matched.status,
-          errorMessage: matched.errorMessage ?? '',
-          platformPostId: matched.platformPostId || t.platformPostId,
-          publishedAt: matched.publishedAt || t.publishedAt,
-        };
-      });
-
-      const publishedCount = updatedTargets.filter((t) => t.status === 'published').length;
-      const failedCount = updatedTargets.filter((t) => t.status === 'failed').length;
-      const nextStatus: PostRecord['status'] =
-        failedCount === 0
-          ? 'completed'
-          : publishedCount > 0
-            ? 'partial_failed'
-            : 'failed';
-
-      if (isDemoMode || !user) {
-        setPosts((prev) =>
-          prev.map((p) =>
-            p.id === postId
-              ? { ...p, status: nextStatus, targets: updatedTargets, updatedAt: new Date().toISOString() }
-              : p
-          )
-        );
-      } else {
-        const path = `workspaces/${workspace.id}/posts/${postId}`;
-        try {
-          await updateDoc(doc(db, 'workspaces', workspace.id, 'posts', postId), {
-            status: nextStatus,
-            targets: updatedTargets,
-            updatedAt: serverTimestamp(),
-          });
-        } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, path);
-        }
-      }
-
-      const retriedSucceeded = failedTargets.some((ft) =>
-        updatedTargets.some((ut) => ut.id === ft.id && ut.status === 'published')
-      );
-
       await appendAuditLog({
         actorType: 'user',
-        action: 'post.retry_requested',
+        action: 'post.draft',
         entityType: 'post',
         entityId: postId,
-        summary: retriedSucceeded
-          ? 'ลองเผยแพร่ใหม่เฉพาะช่องทางที่ล้มเหลวสำเร็จ (ไม่โพสต์ซ้ำช่องทางเดิม)'
-          : 'ลองเผยแพร่ใหม่เฉพาะช่องทางที่ล้มเหลวแต่ยังไม่สำเร็จ',
+        summary: `บันทึกฉบับร่าง (${targets.length} ช่องทางเป้าหมาย)`,
       });
 
-      if (retriedSucceeded) {
-        showToast('success', 'ลองเผยแพร่ช่องทางที่ล้มเหลวใหม่สำเร็จแล้ว');
-      } else {
-        showToast('error', 'ยังไม่สามารถเผยแพร่ช่องทางที่ล้มเหลวได้ กรุณาตรวจสอบข้อความแจ้งเตือน');
-      }
+      showToast('success', 'บันทึกฉบับร่างเรียบร้อยแล้ว');
+      return postRecord;
     },
-    [appendAuditLog, isDemoMode, posts, showToast, user, workspace]
+    [appendAuditLog, isDemoMode, showToast, user, workspace]
   );
 
   const connectLineAccount = useCallback(
@@ -2870,7 +2691,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       recordAiQuotaUsage,
       submitPaymentSlip,
       publishPost,
-      retryPostTarget,
       connectLineAccount,
       syncMetaConnectedAssets,
       updateAdAccount,
@@ -2932,7 +2752,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       recordAiQuotaUsage,
       submitPaymentSlip,
       publishPost,
-      retryPostTarget,
       connectLineAccount,
       syncMetaConnectedAssets,
       updateAdAccount,
