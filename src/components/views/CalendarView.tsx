@@ -6,8 +6,6 @@ import {
   FileEdit,
   Loader2,
   PenSquare,
-  RefreshCw,
-  Rocket,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Badge, type BadgeVariant } from '../ui/badge';
@@ -87,9 +85,9 @@ function getPostStatusMeta(status: PostRecord['status']): {
 }
 
 export function CalendarView({ onNavigate }: CalendarViewProps) {
-  const { posts, retryPostTarget } = useWorkspace();
+  const { posts, socialAccounts } = useWorkspace();
+  const hasSampleAccounts = socialAccounts.some((account) => account.isDemo);
   const [filter, setFilter] = useState<FilterKey>('all');
-  const [retryingKey, setRetryingKey] = useState<string | null>(null);
 
   const filteredPosts = useMemo(() => {
     return posts.filter((p) => {
@@ -99,15 +97,6 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
     });
   }, [filter, posts]);
 
-  async function handleRetry(postId: string, targetId?: string) {
-    const key = `${postId}:${targetId ?? 'all'}`;
-    setRetryingKey(key);
-    try {
-      await retryPostTarget(postId, targetId);
-    } finally {
-      setRetryingKey(null);
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -118,7 +107,7 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
             ปฏิทินโพสต์
           </h1>
           <p className="text-xs sm:text-sm text-[#697386] mt-0.5">
-            ติดตามสถานะทุกช่องทาง ลองใหม่เฉพาะช่องทางที่ล้มเหลว หรือกดยิงแอดได้ทันที
+            ดูรายการโพสต์และฉบับร่างที่บันทึกไว้ใน Workspace
           </p>
         </div>
 
@@ -131,6 +120,12 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
           สร้างโพสต์ใหม่
         </Button>
       </div>
+
+      {hasSampleAccounts && (
+        <div role="status" className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs leading-relaxed text-[#92400E]">
+          รายการช่องทางและสถานะการเผยแพร่บางรายการเป็นข้อมูลตัวอย่าง ไม่ได้ยืนยันว่าโพสต์ถูกส่งไปยังบัญชีโซเชียลจริง
+        </div>
+      )}
 
       {/* Single-Line Horizontal Scrollable Segmented Filter Bar (NEVER wraps to 2nd line) */}
       <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar py-0.5">
@@ -205,9 +200,6 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
               {/* Per-Platform Target Rows with clean hairline dividers */}
               <div className="border-t border-[#EDF2F7] divide-y divide-[#EDF2F7] bg-[#F5F5F7]/30">
                 {post.targets.map((target) => {
-                  const isRetrying = retryingKey === `${post.id}:${target.id}`;
-                  const canBoost = target.platform === 'facebook' && target.status === 'published';
-
                   return (
                     <div
                       key={target.id}
@@ -252,36 +244,6 @@ export function CalendarView({ onNavigate }: CalendarViewProps) {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        {target.status === 'failed' && (
-                          <Button
-                            type="button"
-                            variant="destructive-soft"
-                            size="sm"
-                            disabled={isRetrying}
-                            onClick={() => void handleRetry(post.id, target.id)}
-                          >
-                            {isRetrying ? (
-                              <Loader2 strokeWidth={1.75} className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <RefreshCw strokeWidth={1.75} className="h-3.5 w-3.5" />
-                            )}
-                            ลองใหม่ (Retry)
-                          </Button>
-                        )}
-
-                        {canBoost && (
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => onNavigate('boost', { postTargetId: target.id })}
-                          >
-                            <Rocket strokeWidth={1.75} className="h-3.5 w-3.5 text-[#635BFF]" />
-                            ยิงแอด (Boost)
-                          </Button>
-                        )}
-                      </div>
                     </div>
                   );
                 })}

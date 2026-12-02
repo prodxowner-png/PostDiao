@@ -175,6 +175,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     () => socialAccounts.filter((a) => a.isActive),
     [socialAccounts]
   );
+  const hasSampleAccounts = socialAccounts.some((account) => account.isDemo);
 
   const draftPosts = useMemo(
     () => posts.filter((p) => p.status === 'draft'),
@@ -208,7 +209,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiLoadingTarget, setAiLoadingTarget] = useState<'all' | SocialPlatform | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
-  const [aiConfigWarning, setAiConfigWarning] = useState<string | null>(null);
+  const [aiConfigWarning] = useState<string | null>('ปิดการสร้างด้วย AI ชั่วคราว เนื่องจากบริการ Backend ยังไม่พร้อมใช้งาน');
   const [lineButtonLabel, setLineButtonLabel] = useState<string | null>(null);
   const [aiResult, setAiResult] = useState<GeneratedCaptionsResult | null>(null);
   const [aiResultTab, setAiResultTab] = useState<SocialPlatform>('facebook');
@@ -265,29 +266,6 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     };
   }, [emojiPickerOpen]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    apiFetch('/api/ai/status', {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { configured?: boolean; message?: string | null } | null) => {
-        if (data && data.configured === false) {
-          setAiConfigWarning(
-            data.message ||
-              'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ในสภาพแวดล้อมปัจจุบัน กรุณาตรวจสอบใน Settings > Secrets'
-          );
-        } else {
-          setAiConfigWarning(null);
-        }
-      })
-      .catch(() => {
-        // Silent on abort or transient network error
-      });
-    return () => controller.abort();
-  }, []);
 
   // Per-platform captions
   const [captions, setCaptions] = useState<Record<SocialPlatform, string>>({
@@ -820,6 +798,11 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
 
   return (
     <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-4 pb-40 lg:pb-10">
+      {hasSampleAccounts && (
+        <div role="status" className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs leading-relaxed text-[#92400E]">
+          ช่องทางที่แสดงเป็นบัญชีตัวอย่าง ใช้ระบุเป้าหมายในฉบับร่างเท่านั้น ยังไม่สามารถเผยแพร่ไปยังโซเชียลจริงได้
+        </div>
+      )}
       {/* =====================================================================
           1. COMPACT SINGLE-ROW PAGE HEADER (NO PROMO CLUTTER)
       ===================================================================== */}
@@ -2117,127 +2100,12 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
             </div>
           </section>
 
-          {/* =================================================================
-              STEP 5: การเผยแพร่ (Inline Schedule Mode Card)
-          ================================================================= */}
-          <Card
-            aria-label="โหมดการเผยแพร่โพสต์"
-            data-testid="step5-schedule-card"
-            className="p-4 sm:p-5 space-y-3"
-          >
-            {/* 2-Way Segmented Switch: โพสต์ทันที vs ตั้งเวลาล่วงหน้า */}
-            <div
-              role="tablist"
-              aria-label="เลือกโหมดเวลาเผยแพร่"
-              className="bg-[#EFF1F4] p-1 rounded-lg grid grid-cols-2 gap-1 border border-[#E3E8EE]/70"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={publishMode === 'immediate'}
-                onClick={() => setPublishMode('immediate')}
-                className={`min-h-[38px] px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer ${
-                  publishMode === 'immediate'
-                    ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                    : 'text-[#425466] hover:text-[#0A2540]'
-                }`}
-              >
-                <Send strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${publishMode === 'immediate' ? 'text-[#635BFF]' : 'text-[#697386]'}`} />
-                <span>โพสต์ทันที</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={publishMode === 'schedule'}
-                onClick={() => {
-                  setPublishMode('schedule');
-                  if (!scheduleDateTime) {
-                    setScheduleDateTime(computePresetBangkokValue('plus_1h'));
-                  }
-                }}
-                className={`min-h-[38px] px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer ${
-                  publishMode === 'schedule'
-                    ? 'bg-white text-[#0A2540] shadow-[0_1px_2px_rgba(10,37,64,0.06)]'
-                    : 'text-[#425466] hover:text-[#0A2540]'
-                }`}
-              >
-                <CalendarClock strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${publishMode === 'schedule' ? 'text-[#635BFF]' : 'text-[#697386]'}`} />
-                <span>ตั้งเวลาล่วงหน้า</span>
-              </button>
-            </div>
-
-            {/* Smoothly Reveal Date/Time Picker + Quick Presets Only When schedule mode is active */}
-            <AnimatePresence initial={false}>
-              {publishMode === 'schedule' && (
-                <motion.div
-                  key="schedule-datetime-drawer"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <div className="pt-1 space-y-2.5">
-                    <div className="relative flex items-center min-h-[44px] px-3.5 rounded-lg border border-[#635BFF]/30 bg-[#635BFF]/[0.04] focus-within:border-[#635BFF] focus-within:ring-2 focus-within:ring-[#635BFF]/20 transition-all">
-                      <CalendarClock
-                        strokeWidth={1.75}
-                        className="h-4 w-4 text-[#635BFF] shrink-0 mr-2.5 pointer-events-none"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`text-xs sm:text-sm font-sans tabular-nums truncate flex-1 min-w-0 pointer-events-none ${
-                          scheduleDateTime ? 'text-[#0A2540] font-semibold' : 'text-[#697386]'
-                        }`}
-                      >
-                        {formatScheduleDisplay(scheduleDateTime)}
-                      </span>
-                      <input
-                        id="schedule-datetime"
-                        aria-label="วันและเวลาที่ต้องการตั้งเวลาโพสต์"
-                        type="datetime-local"
-                        value={scheduleDateTime}
-                        onChange={(e) => setScheduleDateTime(e.target.value)}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      />
-                    </div>
-
-                    {/* Quick Preset Chips */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-[#697386] mr-1">เวลาไทย UTC+7:</span>
-                      {(
-                        [
-                          { id: 'plus_1h' as const, label: '+1 ชม.' },
-                          { id: 'tomorrow_09' as const, label: 'พรุ่งนี้ 09:00' },
-                          { id: 'tomorrow_18' as const, label: 'พรุ่งนี้ 18:00' },
-                        ] as const
-                      ).map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() =>
-                            setScheduleDateTime(computePresetBangkokValue(preset.id))
-                          }
-                          className="min-h-[30px] px-2.5 rounded-md bg-[#EFF1F4] hover:bg-[#635BFF]/[0.08] text-[#425466] hover:text-[#635BFF] text-[11px] font-medium transition-colors cursor-pointer tabular-nums"
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {formError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-[#FECDD3] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#BE123C] flex items-start gap-2 break-words"
-              >
-                <AlertTriangle strokeWidth={1.75} className="h-4 w-4 shrink-0 mt-0.5" />
-                <span className="min-w-0 flex-1">{formError}</span>
-              </div>
-            )}
+          <Card aria-label="สถานะการเผยแพร่" className="p-4 sm:p-5 space-y-2 border-[#FDE68A] bg-[#FFFBEB]">
+            <p className="text-sm font-semibold text-[#78350F]">ขณะนี้บันทึกฉบับร่างได้เท่านั้น</p>
+            <p className="text-xs leading-relaxed text-[#92400E]">
+              การเผยแพร่ทันที การตั้งเวลา และการส่งไปยัง Facebook, Instagram หรือ LINE OA ถูกปิดไว้จนกว่า Backend และการเชื่อมต่อแพลตฟอร์มจะพร้อมใช้งาน
+            </p>
+            {formError && <p role="alert" className="text-xs text-[#BE123C]">{formError}</p>}
           </Card>
 
           {/* =================================================================
@@ -2260,28 +2128,6 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
                 <span>ฉบับร่าง</span>
               </Button>
 
-              {/* Single Adaptive Primary CTA */}
-              <Button
-                type="button"
-                disabled={submitting || selectedAccounts.length === 0}
-                onClick={() =>
-                  handleRequestSubmit(publishMode === 'schedule' ? 'schedule' : 'now')
-                }
-                className="flex-1 font-semibold"
-              >
-                {submitting ? (
-                  <Loader2 strokeWidth={1.75} className="h-4 w-4 animate-spin shrink-0" />
-                ) : publishMode === 'schedule' ? (
-                  <CalendarClock strokeWidth={1.75} className="h-4 w-4 shrink-0" />
-                ) : (
-                  <Send strokeWidth={1.75} className="h-4 w-4 shrink-0" />
-                )}
-                <span className="truncate tabular-nums">
-                  {publishMode === 'schedule'
-                    ? `ยืนยันตั้งเวลา (${selectedAccounts.length} ช่องทาง)`
-                    : `โพสต์ทันที (${selectedAccounts.length} ช่องทาง)`}
-                </span>
-              </Button>
             </div>
           </div>
         </div>

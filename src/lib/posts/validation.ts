@@ -61,7 +61,7 @@ export const createPostRequestSchema = z
     }
 
     const hasInstagram = data.targets.some((t) => t.platform === 'instagram');
-    if (hasInstagram) {
+    if (data.mode !== 'draft' && hasInstagram) {
       const igTargets = data.targets.filter((t) => t.platform === 'instagram');
       for (const ig of igTargets) {
         const effectiveMedia =
