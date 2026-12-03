@@ -7,54 +7,22 @@ import { AppShell } from './components/AppShell';
 import { OverviewView } from './components/views/OverviewView';
 import { ComposerView } from './components/views/ComposerView';
 import { CalendarView } from './components/views/CalendarView';
-import { GrowthInsightsView } from './components/views/GrowthInsightsView';
-import { AdsDashboardView } from './components/views/AdsDashboardView';
-import { QuickBoostView } from './components/views/QuickBoostView';
-import { RulesView } from './components/views/RulesView';
-import { ConnectionsView } from './components/views/ConnectionsView';
 import { AccountSettingsView } from './components/views/AccountSettingsView';
-import { BillingView } from './components/views/BillingView';
-import { AdminPaymentsView } from './components/views/AdminPaymentsView';
-import { OwnerAdminConsoleView } from './components/views/OwnerAdminConsoleView';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import type { AppView } from './lib/types';
+import { isAvailableAppView, UNAVAILABLE_FEATURE_MESSAGE } from './lib/feature-availability';
 
 function resolveInitialView(): AppView {
   if (typeof window === 'undefined') return 'overview';
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (pathname === '/billing') return 'billing';
-  if (
-    pathname === '/admin' ||
-    pathname === '/admin/users' ||
-    pathname === '/admin/studio' ||
-    pathname === '/admin/settings' ||
-    pathname === '/admin/payments'
-  ) {
-    return 'admin_console';
-  }
+  if (pathname === '/billing' || pathname.startsWith('/admin')) return 'overview';
 
   const param = new URLSearchParams(window.location.search).get('view') as AppView | null;
-  const valid: AppView[] = [
-    'overview',
-    'composer',
-    'calendar',
-    'insights',
-    'ads',
-    'boost',
-    'rules',
-    'connections',
-    'account_settings',
-    'billing',
-    'admin_payments',
-    'admin_console',
-  ];
-  return param && valid.includes(param) ? param : 'overview';
+  return param && isAvailableAppView(param) ? param : 'overview';
 }
 
-function viewToPathname(view: AppView): string {
-  if (view === 'billing') return '/billing';
-  if (view === 'admin_console' || view === 'admin_payments') return '/admin';
+function viewToPathname(_view: AppView): string {
   return '/';
 }
 
@@ -70,9 +38,9 @@ function PostDiaoRouter() {
     retryBootstrap,
     switchToDemoWorkspace,
     logout,
+    showToast,
   } = useWorkspace();
   const [activeView, setActiveView] = useState<AppView>(resolveInitialView);
-  const [preselectedPostTargetId, setPreselectedPostTargetId] = useState<string | null>(null);
   const [copiedDiag, setCopiedDiag] = useState(false);
 
   useEffect(() => {
@@ -84,11 +52,10 @@ function PostDiaoRouter() {
   }, []);
 
   const handleNavigate = useCallback(
-    (view: AppView, opts?: { postTargetId?: string }) => {
-      if (opts?.postTargetId) {
-        setPreselectedPostTargetId(opts.postTargetId);
-      } else if (view !== 'boost') {
-        setPreselectedPostTargetId(null);
+    (view: AppView) => {
+      if (!isAvailableAppView(view)) {
+        showToast('info', UNAVAILABLE_FEATURE_MESSAGE);
+        return;
       }
       setActiveView(view);
       const nextPath = viewToPathname(view);
@@ -98,7 +65,7 @@ function PostDiaoRouter() {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    []
+    [showToast]
   );
 
   if (!authReady || (user && loadingData)) {
@@ -213,23 +180,9 @@ function PostDiaoRouter() {
   return (
     <AppShell activeView={activeView} onNavigate={(v) => handleNavigate(v)}>
       {activeView === 'overview' && <OverviewView onNavigate={handleNavigate} />}
-      {activeView === 'composer' && <ComposerView onNavigate={(v) => handleNavigate(v)} />}
+      {activeView === 'composer' && <ComposerView onNavigate={handleNavigate} />}
       {activeView === 'calendar' && <CalendarView onNavigate={handleNavigate} />}
-      {activeView === 'insights' && <GrowthInsightsView onNavigate={(v) => handleNavigate(v)} />}
-      {activeView === 'ads' && <AdsDashboardView onNavigate={(v) => handleNavigate(v)} />}
-      {activeView === 'boost' && (
-        <QuickBoostView
-          preselectedPostTargetId={preselectedPostTargetId}
-          onNavigate={(v) => handleNavigate(v)}
-        />
-      )}
-      {activeView === 'rules' && <RulesView />}
-      {activeView === 'connections' && <ConnectionsView />}
       {activeView === 'account_settings' && <AccountSettingsView />}
-      {activeView === 'billing' && <BillingView onNavigate={(v) => handleNavigate(v)} />}
-      {(activeView === 'admin_console' || activeView === 'admin_payments') && (
-        <OwnerAdminConsoleView onNavigate={(v) => handleNavigate(v)} />
-      )}
     </AppShell>
   );
 }
