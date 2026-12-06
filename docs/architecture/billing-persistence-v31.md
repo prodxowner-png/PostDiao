@@ -134,3 +134,9 @@ The migration is additive, but payment and OAuth data must not be discarded as a
 - Never delete or edit the six already-applied Production migration records. The pending migration must remain a separate versioned change.
 
 The Next.js endpoints use Supabase Auth cookies and are not yet integrated with the existing Vite / Express Firebase Auth flow. Rollback of this branch therefore does not require switching the current production frontend or authentication provider.
+
+## Vercel deployment gate
+
+The connected Vercel account currently exposes `prodx-pos-org` and `prodx-owner-console`; both are configured as Vite projects. Neither project was changed. Do not switch either existing project to Next.js as part of this migration. Create a separate Next.js staging project before deploying this App Router foundation.
+
+The current Vercel environment-name inventory includes the Supabase URL/publishable/secret-key variables on the existing owner-console project, but does not include `APP_MASTER_ENCRYPTION_KEY` or `TOKEN_ENCRYPTION_KEY`. Configure one of those keys in the new server-side deployment environment before any code path that encrypts or decrypts provider/system secrets is deployed. Do not reuse the removed public fallback key.
