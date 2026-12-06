@@ -57,27 +57,8 @@ export function SupabaseAuthProvider({
   });
 
   const refreshClaims = useCallback(async () => {
-    const { data, error } = await client.auth.getClaims();
-    if (error) {
-      setState({ status: "error", user: null, claims: null, error: error.message });
-      return;
-    }
-    const claims = data?.claims ?? null;
-    const user = claims?.sub
-      ? { id: claims.sub, email: claims.email ?? null, phone: claims.phone ?? null }
-      : null;
-    setState({
-      status: user ? "authenticated" : "unauthenticated",
-      user,
-      claims,
-      error: null,
-    });
-  }, [client]);
-
-  useEffect(() => {
-    let active = true;
-    void client.auth.getClaims().then(({ data, error }) => {
-      if (!active) return;
+    try {
+      const { data, error } = await client.auth.getClaims();
       if (error) {
         setState({ status: "error", user: null, claims: null, error: error.message });
         return;
@@ -92,9 +73,20 @@ export function SupabaseAuthProvider({
         claims,
         error: null,
       });
-    });
+    } catch (error) {
+      setState({
+        status: "error",
+        user: null,
+        claims: null,
+        error: error instanceof Error ? error.message : "Unable to verify Supabase session",
+      });
+    }
+  }, [client]);
 
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, _session) => {
+  useEffect(() => {
+    let active = true;
+    const { data: { subscription } } = client.auth.onAuthStateChange(() => {
+      // Supabase emits INITIAL_SESSION after loading storage / OAuth callback.
       // Defer SDK calls until after the auth callback returns to avoid auth-lock deadlocks.
       queueMicrotask(() => {
         if (active) void refreshClaims();
