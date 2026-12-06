@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import type { AuthClaims, SupabaseAuthClient } from "./auth";
 
 export interface SupabaseRuntimeClient extends SupabaseAuthClient {
@@ -24,8 +25,13 @@ export type SupabaseClientFactory = (
   }
 ) => SupabaseRuntimeClient;
 
+export type SupabasePublicEnv = {
+  VITE_SUPABASE_URL?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+};
+
 export function createConfiguredSupabaseClient(
-  createClient: SupabaseClientFactory,
+  createClientFactory: SupabaseClientFactory,
   env: { url?: string; publishableKey?: string }
 ): SupabaseRuntimeClient {
   const url = env.url?.trim();
@@ -50,7 +56,7 @@ export function createConfiguredSupabaseClient(
     throw new Error("A Supabase secret/service-role key must never be used in the browser");
   }
 
-  return createClient(url, publishableKey, {
+  return createClientFactory(url, publishableKey, {
     auth: {
       autoRefreshToken: true,
       persistSession: true,
@@ -58,3 +64,24 @@ export function createConfiguredSupabaseClient(
     },
   });
 }
+
+export function createSupabaseBrowserClient(
+  env: SupabasePublicEnv = import.meta.env as SupabasePublicEnv
+): SupabaseRuntimeClient {
+  return createConfiguredSupabaseClient(
+    (url, publishableKey, options) =>
+      createClient(url, publishableKey, options) as unknown as SupabaseRuntimeClient,
+    {
+      url: env.VITE_SUPABASE_URL,
+      publishableKey: env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    }
+  );
+}
+
+const publicEnv = import.meta.env as SupabasePublicEnv;
+
+/** Null until public Supabase configuration is explicitly supplied to the build. */
+export const supabaseBrowserClient =
+  publicEnv.VITE_SUPABASE_URL?.trim() && publicEnv.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+    ? createSupabaseBrowserClient(publicEnv)
+    : null;
