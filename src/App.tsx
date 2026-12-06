@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, Copy, Loader2, LogOut, RefreshCw, Sparkles } from 'lucide-react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { WorkspaceProvider, useWorkspace } from './context/WorkspaceContext';
 import { LoginView } from './components/LoginView';
@@ -193,6 +194,7 @@ export default function App() {
       <WorkspaceProvider>
         <PostDiaoRouter />
       </WorkspaceProvider>
+      <SpeedInsights />
     </ErrorBoundary>
   );
 }
