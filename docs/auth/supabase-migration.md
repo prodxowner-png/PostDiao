@@ -17,9 +17,11 @@ Replacing only the login UI would break server authorization and workspace boots
 - `src/lib/supabase/auth.ts`: email/password, Google OAuth, SMS OTP, OTP verification, sign-out, E.164 validation, and safe same-origin redirect handling.
 - `src/context/SupabaseAuthContext.tsx`: verified-claims state and auth-state subscription.
 - `src/components/auth/ProtectedRoute.tsx`: loading/error/unauthenticated boundary. This is a client-side navigation guard only; RLS and server-side token verification remain mandatory.
-- `src/lib/supabase/auth.test.ts`: tests for phone validation and redirect allowlisting.
+- `src/lib/auth/supabase-jwt.ts`: standalone Supabase access-token verifier for asymmetric ES256, RS256, and EdDSA signing keys. It validates signature, issuer, audience, expiry, subject UUID, and authenticated role; refreshes unknown `kid` once; and caches JWKS for no more than nine minutes.
+- `src/lib/auth/supabase-jwt.test.ts`: generated-key tests for valid signatures, tampering, claims rejection, and key rotation behavior.
+- `src/lib/supabase/auth.test.ts`: tests for phone validation, email normalization, OAuth callback safety, and redirect allowlisting.
 
-The provider accepts a Supabase client by dependency injection. Instantiate it with `createClient(VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY)` from `@supabase/supabase-js` at the application composition root after adding and locking the SDK dependency.
+The React provider still accepts a Supabase client by dependency injection. The SDK dependency and generated Bun lockfile are not yet in this branch, so the client is not instantiated by the app. The verifier intentionally rejects symmetric HS256 tokens; for projects using a legacy shared signing secret, use the Supabase Auth `/auth/v1/user` endpoint to validate the token rather than implementing shared-secret verification in this server.
 
 ## Identity and data findings
 
@@ -39,7 +41,7 @@ Firebase UIDs must not be assumed to be UUIDs. Do not cast Firebase UIDs into UU
 1. **Sandbox and inventory** — snapshot schema, policies, triggers, SECURITY DEFINER functions, server API auth paths, Firebase user count, and workspace membership counts. Use a Supabase development branch or isolated project; never run this against production during development.
 2. **Identity mapping** — define a reviewed mapping table with unique Firebase UID and Supabase user UUID. Import/verify user credentials through a supported migration process; do not copy password hashes without validating supported hash formats and provider linking behavior.
 3. **Provider setup** — configure Email/Password, Google OAuth credentials and redirect allowlists, and an SMS provider (Twilio, MessageBird, or Vonage), rate limits, CAPTCHA, and phone country-code policy. These are dashboard/provider secrets and must not be committed.
-4. **Server authorization** — update Express middleware to verify Supabase access tokens using verified claims/JWKS or the supported Supabase server SDK. Keep Firebase verification available during the controlled overlap window. Never trust a client-supplied user ID or workspace ID.
+4. **Server authorization** — integrate the standalone verifier into Express middleware only after the identity map and Workspace authorization source are ready. The current Firebase-only `authenticateAiWorkspace` still proves ownership through Firestore; a Supabase token cannot be substituted there until the server can verify Supabase membership/ownership independently. Keep Firebase verification available during the controlled overlap window. Never trust a client-supplied user ID or workspace ID.
 5. **Workspace/RLS cutover** — update membership references only through a reviewed migration with backups, transaction plan, uniqueness checks, and rollback. Preserve role checks and append-only audit guarantees. Do not weaken RLS or grants.
 6. **UI cutover** — integrate `SupabaseAuthProvider` at the root, replace Firebase-only login calls, wire `ProtectedRoute` around private routes, and update workspace bootstrap to use the Supabase UUID.
 7. **Verification and rollout** — test all three providers, email verification/reset, OAuth callback, SMS rate limits, refresh/expiry, sign-out/revocation, multi-workspace isolation, role boundaries, server API 401/403, and audit append-only behavior. Roll out behind a feature flag with a documented rollback to Firebase auth.
@@ -61,4 +63,4 @@ Never expose a Supabase secret/service-role key in Vite variables. The publishab
 - Configure CAPTCHA and rate limits for phone OTP.
 - Confirm email confirmation policy and templates.
 
-No dashboard Auth provider settings, production SQL, production migrations, user records, Firebase settings, Vercel environment variables, or production routes were changed by this branch.
+No dashboard Auth provider settings, production SQL, production migrations, user records, Firebase settings, Vercel environment variables, or production routes were changed by this branch. The server verifier is currently a tested utility and is not yet wired to any production API route.
