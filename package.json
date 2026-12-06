@@ -17,7 +17,8 @@
     "next:build": "next build",
     "next:start": "next start -p 3000",
     "next:typecheck": "tsc --noEmit -p tsconfig.next.json",
-    "test:migrations": "node --test scripts/run-admin-migration.test.mjs"
+    "test:migrations": "node --test scripts/run-admin-migration.test.mjs",
+    "test:admin": "tsx --test src/lib/admin/*.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

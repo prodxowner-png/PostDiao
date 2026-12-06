@@ -6,10 +6,10 @@ import { cookies } from "next/headers";
 import { requireSupabasePublicEnv } from "../env";
 
 export async function createSupabaseServerClient() {
-  const { supabaseUrl, supabaseAnonKey } = requireSupabasePublicEnv();
+  const { supabaseUrl, supabasePublishableKey } = requireSupabasePublicEnv();
   const cookieStore = await cookies();
 
-  return createServerClient(supabaseUrl, supabaseAnonKey, {
+  return createServerClient(supabaseUrl, supabasePublishableKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();

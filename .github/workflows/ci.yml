@@ -12,8 +12,24 @@ permissions:
 
 jobs:
   validate:
-    name: Auth/security tests, migration safety, Vite validation, and Next.js foundation
+    name: Auth/security, PostgreSQL migrations, Vite, and Next.js
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_TEST_URL: postgresql://postgres:postgres@127.0.0.1:5432/postdiao_test
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postdiao_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postdiao_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,14 +44,36 @@ jobs:
         with:
           node-version: 24.12.0
 
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Bootstrap isolated Supabase-compatible PostgreSQL
+        run: psql "$POSTGRES_TEST_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pg-bootstrap.sql
+
+      - name: Apply every tracked Supabase migration to ephemeral PostgreSQL
+        run: |
+          set -euo pipefail
+          while IFS= read -r migration; do
+            echo "Applying $migration"
+            psql "$POSTGRES_TEST_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+
+      - name: Billing persistence, RLS, grants, and atomicity tests
+        run: psql "$POSTGRES_TEST_URL" -v ON_ERROR_STOP=1 -f supabase/tests/billing_persistence_v31.test.sql
 
       - name: Auth regression tests
         run: bun run test:auth
 
       - name: Security regression tests
         run: bun run test:security
+
+      - name: Admin CRUD and encryption regression tests
+        run: bun run test:admin
 
       - name: Migration runner safety tests
         run: bun run test:migrations

@@ -1,5 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+
+if (!process.env.APP_MASTER_ENCRYPTION_KEY && !process.env.TOKEN_ENCRYPTION_KEY) {
+  process.env.TOKEN_ENCRYPTION_KEY = 'c'.repeat(64);
+}
 import { encryptSecret, decryptSecret, maskSecret } from '../security/crypto';
 import {
   getRuntimeSecret,
@@ -69,7 +73,7 @@ describe('Admin Immutable Audit Logger & Automatic Secret Redaction', () => {
     assert.equal(redacted.safe_label, 'Google Gemini API Key');
 
     const entry = logAdminAction({
-      adminEmail: 'b.b.thodsawat@gmail.com',
+      adminEmail: 'admin@example.com',
       action: 'TEST_AUDIT_REDACTION',
       targetTable: 'system_secrets',
       targetId: 'sec_test',
@@ -88,7 +92,7 @@ describe('Admin Immutable Audit Logger & Automatic Secret Redaction', () => {
 
 describe('Owner Admin 9-Table Full CRUD Store & Runtime Secret Resolution', () => {
   it('supports full CRUD across profiles, plans, promo_codes, post_jobs, ai_prompt_templates, system_settings, and system_secrets', async () => {
-    const adminEmail = 'b.b.thodsawat@gmail.com';
+    const adminEmail = 'admin@example.com';
 
     // 1. Profile CRUD
     const createdUser = createAdminProfile({
@@ -214,7 +218,7 @@ describe('Owner Admin 9-Table Full CRUD Store & Runtime Secret Resolution', () =
     const statsBefore = getAdminDashboardStats();
     const result = approveAdminPaymentSlipAtomic({
       slipId: pending.id,
-      adminEmail: 'b.b.thodsawat@gmail.com',
+      adminEmail: 'admin@example.com',
     });
 
     assert.equal(result.slip.status, 'approved');
