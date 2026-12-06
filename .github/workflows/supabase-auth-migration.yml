@@ -5,7 +5,11 @@ on:
     branches: [main]
     paths:
       - "src/lib/supabase/**"
+      - "src/lib/auth/supabase-jwt*"
+      - "src/App.tsx"
       - "src/context/SupabaseAuthContext.tsx"
+      - "package.json"
+      - "bun.lock"
       - "src/components/auth/**"
       - "docs/auth/**"
       - ".github/workflows/supabase-auth-migration.yml"
