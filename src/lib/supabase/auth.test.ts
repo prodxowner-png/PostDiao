@@ -45,7 +45,7 @@ test("email sign-up and sign-in normalize email addresses", async () => {
     await service.signUpWithEmail("  BOY@EXAMPLE.COM ", "safe-password", " Boy ");
     await service.signInWithEmail(" BOY@EXAMPLE.COM ", "safe-password");
     assert.deepEqual(calls.map((call) => call.input), [
-      { email: "boy@example.com", password: "safe-password", options: { data: { display_name: "Boy" }, emailRedirectTo: "https://app.example.com" } },
+      { email: "boy@example.com", password: "safe-password", options: { data: { display_name: "Boy" }, emailRedirectTo: "https://app.example.com/" } },
       { email: "boy@example.com", password: "safe-password" },
     ]);
   } finally {
