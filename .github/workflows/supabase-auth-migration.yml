@@ -22,4 +22,5 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bunx tsx --test src/lib/supabase/*.test.ts
+      - run: bunx tsx --test src/lib/auth/supabase-jwt.test.ts
       - run: bun run lint
