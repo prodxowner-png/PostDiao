@@ -1,0 +1,25 @@
+name: Supabase Auth migration foundation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/lib/supabase/**"
+      - "src/context/SupabaseAuthContext.tsx"
+      - "src/components/auth/**"
+      - "docs/auth/**"
+      - ".github/workflows/supabase-auth-migration.yml"
+  push:
+    branches: [feat/supabase-auth-migration]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bunx tsx --test src/lib/supabase/*.test.ts
+      - run: bun run lint
