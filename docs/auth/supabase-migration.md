@@ -17,6 +17,7 @@ Replacing only the login UI would break server authorization and workspace boots
 - `src/lib/supabase/auth.ts`: email/password, Google OAuth, SMS OTP, OTP verification, sign-out, E.164 validation, and safe same-origin redirect handling.
 - `src/context/SupabaseAuthContext.tsx`: verified-claims state and auth-state subscription.
 - `src/components/auth/ProtectedRoute.tsx`: loading/error/unauthenticated boundary. This is a client-side navigation guard only; RLS and server-side token verification remain mandatory.
+- `src/components/auth/SupabaseAuthPreview.tsx`: isolated preview UI for Email/Password, Google OAuth, and Phone OTP. It is not the production login route.
 - `src/lib/auth/supabase-jwt.ts`: standalone Supabase access-token verifier for asymmetric ES256, RS256, and EdDSA signing keys. It validates signature, issuer, audience, expiry, subject UUID, and authenticated role; refreshes unknown `kid` once; and caches JWKS for no more than nine minutes.
 - `src/lib/auth/supabase-jwt.test.ts`: generated-key tests for valid signatures, tampering, claims rejection, and key rotation behavior.
 - `src/lib/supabase/auth.test.ts`: tests for phone validation, email normalization, OAuth callback safety, and redirect allowlisting.
@@ -51,9 +52,12 @@ Firebase UIDs must not be assumed to be UUIDs. Do not cast Firebase UIDs into UU
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+VITE_SUPABASE_AUTH_PREVIEW_ENABLED=true
 ```
 
 Never expose a Supabase secret/service-role key in Vite variables. The publishable key is intended for browser use; RLS remains the authorization boundary.
+
+Set `VITE_SUPABASE_AUTH_PREVIEW_ENABLED=true` only in a Vercel Preview environment while testing. Visit `/auth/supabase-preview`. Keep this flag unset in Production; the normal Firebase login route remains the default.
 
 ## Manual dashboard configuration required before end-to-end provider tests
 
