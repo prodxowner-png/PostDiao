@@ -1,0 +1,30 @@
+import { useEffect } from "react";
+import { useSupabaseAuth } from "../../context/SupabaseAuthContext";
+
+export function ProtectedRoute({
+  children,
+  redirectTo = "/login",
+  fallback = null,
+}: {
+  children: React.ReactNode;
+  redirectTo?: string;
+  fallback?: React.ReactNode;
+}) {
+  const { status } = useSupabaseAuth();
+
+  useEffect(() => {
+    if (status !== "unauthenticated") return;
+    const next = encodeURIComponent(
+      window.location.pathname + window.location.search + window.location.hash
+    );
+    const target = new URL(redirectTo, window.location.origin);
+    target.searchParams.set("next", next);
+    window.location.replace(target.toString());
+  }, [status, redirectTo]);
+
+  if (status === "loading" || status === "error" || status === "unauthenticated") {
+    return <>{fallback}</>;
+  }
+
+  return <>{children}</>;
+}
