@@ -65,12 +65,26 @@ export function resolveSafeNextPath(value: string | null | undefined, fallback =
   }
 }
 
+export function resolveSafeRedirectUrl(value: string | null | undefined, origin: string): string {
+  try {
+    const base = new URL(origin);
+    const target = new URL(value || "/", base);
+    if (target.origin !== base.origin) return base.origin;
+    return target.toString();
+  } catch {
+    return origin;
+  }
+}
+
 export function createSupabaseAuthService(
   client: SupabaseAuthClient,
   options: { redirectTo: string; emailRedirectTo?: string }
 ) {
   const redirectTo = resolveSafeNextPath(options.redirectTo);
-  const emailRedirectTo = options.emailRedirectTo ?? window.location.origin;
+  const emailRedirectTo = resolveSafeRedirectUrl(
+    options.emailRedirectTo ?? window.location.origin,
+    window.location.origin
+  );
 
   return {
     signUpWithEmail(email: string, password: string, displayName?: string) {
