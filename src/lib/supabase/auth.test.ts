@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeE164Phone, resolveSafeNextPath } from "./auth";
+import { normalizeE164Phone, resolveSafeNextPath, resolveSafeRedirectUrl } from "./auth";
 
 test("normalizes E.164 input without changing country code", () => {
   assert.equal(normalizeE164Phone("+66 81-234-5678"), "+66812345678");
@@ -96,4 +96,19 @@ test("SMS OTP normalizes phone and rejects malformed codes", async () => {
     if (originalWindow === undefined) Reflect.deleteProperty(globalThis, "window");
     else Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
   }
+});
+
+test("email redirect URL is constrained to the current origin", () => {
+  assert.equal(
+    resolveSafeRedirectUrl("https://app.example.com/auth/confirm", "https://app.example.com"),
+    "https://app.example.com/auth/confirm"
+  );
+  assert.equal(
+    resolveSafeRedirectUrl("https://attacker.example/steal", "https://app.example.com"),
+    "https://app.example.com"
+  );
+  assert.equal(
+    resolveSafeRedirectUrl("/auth/confirm", "https://app.example.com"),
+    "https://app.example.com/auth/confirm"
+  );
 });
