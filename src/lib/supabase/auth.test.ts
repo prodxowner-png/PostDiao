@@ -86,7 +86,7 @@ test("SMS OTP normalizes phone and rejects malformed codes", async () => {
   try {
     const service = createSupabaseAuthService(client, { redirectTo: "/" });
     await service.sendPhoneOtp("+66 81-234-5678");
-    await assert.rejects(() => service.verifyPhoneOtp("+66812345678", "12ab"), /6-digit/);
+    assert.throws(() => service.verifyPhoneOtp("+66812345678", "12ab"), /6-digit/);
     await service.verifyPhoneOtp("+66812345678", "123456");
     assert.deepEqual(calls, [
       { method: "send", input: { phone: "+66812345678", options: { channel: "sms", shouldCreateUser: true } } },
