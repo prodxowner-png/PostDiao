@@ -49,7 +49,7 @@ test('1. sanitizeErrorCode normalizes trailing periods and blocks secrets/PII', 
   );
   // Reject PII, API keys, JWTs, query strings
   assert.equal(sanitizeErrorCode('user@example.com'), 'unknown');
-  assert.equal(sanitizeErrorCode('AIzaSyDx6lwcmhnJa36gH9t6TUEw1EE3mHW8Yrk'), 'unknown');
+  assert.equal(sanitizeErrorCode('AIzaSyTEST_ONLY_FAKE_KEY_012345678901234567890'), 'unknown');
   assert.equal(sanitizeErrorCode('eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.abc.def'), 'unknown');
   assert.equal(sanitizeErrorCode('https://postdiao.web.app/?token=secret'), 'unknown');
 });

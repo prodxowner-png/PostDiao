@@ -17,14 +17,23 @@ function readMasterKeyFromEnvLocal(): string {
     const envPath = path.resolve(process.cwd(), '.env.local');
     if (fs.existsSync(envPath)) {
       const content = fs.readFileSync(envPath, 'utf8');
-      const match = content.match(/^APP_MASTER_ENCRYPTION_KEY=(.+)$/m);
-      if (match?.[1]) {
-        cachedEnvLocalKey = match[1].trim().replace(/^["']|["']$/g, '');
-        return cachedEnvLocalKey;
+      const values = new Map<string, string>();
+
+      for (const line of content.split(/\r?\n/)) {
+        const match = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+        if (!match) continue;
+        const value = match[2].replace(/^["']|["']$/g, '').trim();
+        if (value) values.set(match[1], value);
       }
+
+      cachedEnvLocalKey =
+        values.get('APP_MASTER_ENCRYPTION_KEY') ||
+        values.get('TOKEN_ENCRYPTION_KEY') ||
+        '';
+      return cachedEnvLocalKey;
     }
   } catch {
-    // Ignore filesystem errors
+    // Ignore filesystem errors; the caller will fail closed if no key is configured.
   }
   cachedEnvLocalKey = '';
   return '';
@@ -33,9 +42,14 @@ function readMasterKeyFromEnvLocal(): string {
 function getMasterKeyBuffer(): Buffer {
   const raw =
     process.env.APP_MASTER_ENCRYPTION_KEY?.trim() ||
-    readMasterKeyFromEnvLocal() ||
     process.env.TOKEN_ENCRYPTION_KEY?.trim() ||
-    'postdiao-default-master-encryption-key-v1';
+    readMasterKeyFromEnvLocal();
+
+  if (!raw) {
+    throw new Error(
+      'APP_MASTER_ENCRYPTION_KEY or TOKEN_ENCRYPTION_KEY must be configured; refusing to use an insecure default encryption key.',
+    );
+  }
 
   if (/^[0-9a-fA-F]{64}$/.test(raw)) {
     return Buffer.from(raw, 'hex');

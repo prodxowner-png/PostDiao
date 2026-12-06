@@ -1,0 +1,5 @@
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
+REVOKE EXECUTE ON FUNCTION private.is_workspace_member(uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION private.has_workspace_role(uuid, workspace_role[]) FROM PUBLIC;
