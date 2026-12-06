@@ -65,8 +65,12 @@ export function createConfiguredSupabaseClient(
   });
 }
 
+function readVitePublicEnv(): SupabasePublicEnv {
+  return (import.meta.env as SupabasePublicEnv | undefined) ?? {};
+}
+
 export function createSupabaseBrowserClient(
-  env: SupabasePublicEnv = import.meta.env as SupabasePublicEnv
+  env: SupabasePublicEnv = readVitePublicEnv()
 ): SupabaseRuntimeClient {
   return createConfiguredSupabaseClient(
     (url, publishableKey, options) =>
@@ -78,7 +82,7 @@ export function createSupabaseBrowserClient(
   );
 }
 
-const publicEnv = import.meta.env as SupabasePublicEnv;
+const publicEnv = readVitePublicEnv();
 
 /** Null until public Supabase configuration is explicitly supplied to the build. */
 export const supabaseBrowserClient =
