@@ -5,13 +5,14 @@ on:
   push:
     branches:
       - main
+      - migration/v31-next-supabase-foundation
 
 permissions:
   contents: read
 
 jobs:
   validate:
-    name: Auth/security tests, typecheck, and production build
+    name: Auth/security tests, Vite validation, and Next.js foundation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -36,8 +37,14 @@ jobs:
       - name: Security regression tests
         run: bun run test:security
 
-      - name: TypeScript typecheck
+      - name: Existing Vite typecheck
         run: bun run lint
 
-      - name: Production build
+      - name: Existing Vite production build
         run: bun run build
+
+      - name: Next.js foundation typecheck
+        run: bun run next:typecheck
+
+      - name: Next.js foundation production build
+        run: bun run next:build
