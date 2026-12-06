@@ -13,8 +13,8 @@ const subject = "123e4567-e89b-42d3-a456-426614174000";
 const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const jwk = { ...publicKey.export({ format: "jwk" }), kid: "test-key", alg: "ES256", use: "sig", key_ops: ["verify"] };
 
-function makeToken(overrides: Partial<SupabaseJwtClaims> = {}) {
-  const header = Buffer.from(JSON.stringify({ alg: "ES256", kid: "test-key", typ: "JWT" })).toString("base64url");
+function makeToken(overrides: Partial<SupabaseJwtClaims> = {}, kid = "test-key") {
+  const header = Buffer.from(JSON.stringify({ alg: "ES256", kid, typ: "JWT" })).toString("base64url");
   const claims: SupabaseJwtClaims = {
     iss: issuer,
     aud: "authenticated",
@@ -97,7 +97,7 @@ test("refreshes JWKS once when an unknown key id is encountered", async () => {
   const { verifier, getRequests } = createVerifier();
   const token = makeToken();
   await verifier(token);
-  const unknownKid = token.replace('"test-key"', '"rotated-key"');
+  const unknownKid = makeToken({}, "rotated-key");
   await assert.rejects(
     () => verifier(unknownKid),
     (error: unknown) => error instanceof SupabaseJwtVerificationError && error.code === "signing_key_not_found"
