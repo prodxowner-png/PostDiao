@@ -69,7 +69,10 @@ test("rejects malformed JWTs", async () => {
 test("rejects tampered signatures", async () => {
   const { verifier } = createVerifier();
   const token = makeToken();
-  const tampered = `${token.slice(0, -1)}${token.endsWith("a") ? "b" : "a"}`;
+  const [header, payload, encodedSignature] = token.split(".");
+  const signature = Buffer.from(encodedSignature, "base64url");
+  signature[0] ^= 0xff;
+  const tampered = `${header}.${payload}.${signature.toString("base64url")}`;
   await assert.rejects(
     () => verifier(tampered),
     (error: unknown) => error instanceof SupabaseJwtVerificationError && error.code === "invalid_signature"
