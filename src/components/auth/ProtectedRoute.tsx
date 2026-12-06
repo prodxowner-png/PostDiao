@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { useSupabaseAuth } from "../../context/SupabaseAuthContext";
+import { resolveSafeNextPath } from "../../lib/supabase/auth";
 
 export function ProtectedRoute({
   children,
@@ -17,7 +18,8 @@ export function ProtectedRoute({
     const next = encodeURIComponent(
       window.location.pathname + window.location.search + window.location.hash
     );
-    const target = new URL(redirectTo, window.location.origin);
+    const safeRedirectTo = resolveSafeNextPath(redirectTo, "/login");
+    const target = new URL(safeRedirectTo, window.location.origin);
     target.searchParams.set("next", next);
     window.location.replace(target.toString());
   }, [status, redirectTo]);
