@@ -204,8 +204,16 @@ function SupabaseAuthPreviewEntry() {
     );
   }
 
+  const previewCallback = typeof window !== 'undefined'
+    ? `${window.location.origin}/auth/supabase-preview`
+    : undefined;
+
   return (
-    <SupabaseAuthProvider client={supabaseBrowserClient}>
+    <SupabaseAuthProvider
+      client={supabaseBrowserClient}
+      redirectTo="/auth/supabase-preview"
+      emailRedirectTo={previewCallback}
+    >
       <SupabaseAuthPreview />
     </SupabaseAuthProvider>
   );
