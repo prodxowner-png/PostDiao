@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useSupabaseAuth } from "../../context/SupabaseAuthContext";
 
 export function ProtectedRoute({
@@ -6,9 +6,9 @@ export function ProtectedRoute({
   redirectTo = "/login",
   fallback = null,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   redirectTo?: string;
-  fallback?: React.ReactNode;
+  fallback?: ReactNode;
 }) {
   const { status } = useSupabaseAuth();
 
