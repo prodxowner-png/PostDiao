@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
-import { encryptToken, decryptToken } from './src/lib/crypto';
+import { buildWorkspaceProviderTokenAad, WorkspaceProviderTokenVault } from './src/lib/security/workspace-provider-token-vault';
 import {
   GeminiCaptionError,
   generateCaptionsInputSchema,
@@ -117,12 +117,9 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Server-side encrypted token vault (AES-256-GCM). Never exposed to client responses or Firestore.
-const encryptedTokenVault = new Map<string, string>();
-
-
 async function startServer() {
   const app = express();
+  const workspaceTokenVault = new WorkspaceProviderTokenVault();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '4mb' }));
 
@@ -254,17 +251,6 @@ async function startServer() {
       if (!Number.isFinite(budget) || budget < 0) throw new Error('invalid_campaign_budget');
       return total + budget;
     }, 0);
-  }
-
-  function getWorkspaceTokenVault(workspaceId: string): Map<string, string> {
-    const scopedPrefix = `workspace:${workspaceId}:`;
-    const scopedVault = new Map<string, string>();
-    for (const [key, encryptedToken] of encryptedTokenVault.entries()) {
-      if (key.startsWith(scopedPrefix)) {
-        scopedVault.set(key.slice(scopedPrefix.length), encryptedToken);
-      }
-    }
-    return scopedVault;
   }
 
   async function resolveVerifiedAdmin(req: express.Request): Promise<{
@@ -478,8 +464,14 @@ async function startServer() {
 
     try {
       const info = await fetchLineAccountAndQuota(parsed.data.channelAccessToken);
-      const encrypted = encryptToken(parsed.data.channelAccessToken);
-      encryptedTokenVault.set(`workspace:${parsed.data.workspaceId}:line:${info.userId}`, encrypted);
+      await workspaceTokenVault.upsertToken({
+        workspaceId: parsed.data.workspaceId,
+        provider: 'line',
+        accountId: info.userId,
+        tokenKind: 'channel_access',
+        token: parsed.data.channelAccessToken,
+        actorUid: identity.uid,
+      });
 
       // Return ONLY non-sensitive metadata and quota (zero tokens in response)
       return res.json({
@@ -575,6 +567,18 @@ async function startServer() {
         ? Math.max(1, Math.floor(req.body.attempt))
         : 1;
 
+    let workspaceTokens = new Map<string, string>();
+    if (mode === 'now') {
+      try {
+        workspaceTokens = await workspaceTokenVault.getWorkspaceTokenMap(workspaceId!);
+      } catch {
+        return res.status(503).json({
+          error: 'ระบบจัดเก็บ Token ของ Workspace ยังไม่พร้อม กรุณาตรวจสอบการตั้งค่า Supabase ฝั่งเซิร์ฟเวอร์',
+          code: 'workspace_token_store_unavailable',
+        });
+      }
+    }
+
     const executionReport = await executeInngestPublishingJob({
       inngestRunId: requestedInngestRunId,
       idempotencyKey: requestedIdempotencyKey,
@@ -584,7 +588,14 @@ async function startServer() {
       baseCaption,
       media,
       targets,
-      tokenVault: getWorkspaceTokenVault(workspaceId!),
+      tokenVault: workspaceTokens,
+      tokenAad: (target) =>
+        buildWorkspaceProviderTokenAad({
+          workspaceId: workspaceId!,
+          provider: target.platform,
+          accountId: target.platformAccountId,
+          tokenKind: target.platform === 'line' ? 'channel_access' : 'page_access',
+        }),
       adapters: {
         facebook: publishToFacebookPage,
         instagram: publishToInstagramBusiness,
@@ -758,10 +769,21 @@ async function startServer() {
     const objectStoryId = normalizeObjectStoryId(data.pageId, data.platformPostId);
     const preset = getAdPreset(data.presetKey);
 
-    const encryptedUserToken = encryptedTokenVault.get(
-      `workspace:${data.workspaceId}:ad:${data.platformAdAccountId}`
-    );
-    if (!encryptedUserToken) {
+    let userAccessToken: string | null;
+    try {
+      userAccessToken = await workspaceTokenVault.getToken({
+        workspaceId: data.workspaceId,
+        provider: 'meta',
+        accountId: data.platformAdAccountId,
+        tokenKind: 'user_access',
+      });
+    } catch {
+      return res.status(503).json({
+        error: 'ระบบจัดเก็บ Token ของ Workspace ยังไม่พร้อม กรุณาตรวจสอบการตั้งค่า Supabase ฝั่งเซิร์ฟเวอร์',
+        code: 'workspace_token_store_unavailable',
+      });
+    }
+    if (!userAccessToken) {
       return res.status(503).json({
         error: 'ยังไม่มี Token ของ Meta ที่ผูกกับ Workspace นี้อย่างปลอดภัย',
         code: 'workspace_meta_token_unavailable',
@@ -773,47 +795,26 @@ async function startServer() {
         idempotencyKey: canonicalIdempotencyKey,
         inngestRunId: data.inngest_run_id ?? data.inngestRunId,
         launcher: async () => {
-          if (encryptedUserToken) {
-            const userAccessToken = decryptToken(encryptedUserToken);
-            if (!userAccessToken || userAccessToken.trim().length < 8) {
-              throw new Error('Meta Ad Account access token is empty or invalid after decryption');
-            }
-            const launched = await createQuickBoostCampaign({
-              platformAdAccountId: data.platformAdAccountId,
-              userAccessToken: userAccessToken.trim(),
-              pageId: data.pageId,
-              platformPostId: data.platformPostId,
-              campaignName: data.campaignName,
-              presetKey: data.presetKey,
-              dailyBudget: data.dailyBudget,
-              currency,
-              durationDays: data.durationDays,
-              geoLocation: data.geoLocation,
-            });
-            return {
-              ...launched,
-              dailyBudgetMinor: minorBudget,
-              objectStoryId,
-              mode: 'live' as const,
-            };
+          if (!userAccessToken || userAccessToken.trim().length < 8) {
+            throw new Error('Meta Ad Account access token is empty or invalid after decryption');
           }
-
-          const now = new Date();
-          const endTime = new Date(
-            now.getTime() + data.durationDays * 24 * 60 * 60 * 1000
-          ).toISOString();
-
+          const launched = await createQuickBoostCampaign({
+            platformAdAccountId: data.platformAdAccountId,
+            userAccessToken: userAccessToken.trim(),
+            pageId: data.pageId,
+            platformPostId: data.platformPostId,
+            campaignName: data.campaignName,
+            presetKey: data.presetKey,
+            dailyBudget: data.dailyBudget,
+            currency,
+            durationDays: data.durationDays,
+            geoLocation: data.geoLocation,
+          });
           return {
-            platformCampaignId: `2385${Date.now().toString().slice(-10)}`,
-            platformAdSetId: `2386${Date.now().toString().slice(-10)}`,
-            platformCreativeId: `2387${Date.now().toString().slice(-10)}`,
-            platformAdId: `2388${Date.now().toString().slice(-10)}`,
-            objective: preset.objective,
-            startTime: now.toISOString(),
-            endTime,
+            ...launched,
             dailyBudgetMinor: minorBudget,
             objectStoryId,
-            mode: 'sandbox' as const,
+            mode: 'live' as const,
           };
         },
       });
@@ -866,22 +867,35 @@ async function startServer() {
       return res.status(403).json({ error: 'บัญชีโฆษณาไม่ตรงกับแคมเปญใน Workspace', code: 'campaign_ad_account_mismatch' });
     }
 
-    const encryptedUserToken = platformAdAccountId
-      ? encryptedTokenVault.get(`workspace:${workspaceId}:ad:${platformAdAccountId}`)
-      : undefined;
-    if (!encryptedUserToken) {
+    let userAccessToken: string | null = null;
+    if (platformAdAccountId) {
+      try {
+        userAccessToken = await workspaceTokenVault.getToken({
+          workspaceId: workspaceId!,
+          provider: 'meta',
+          accountId: platformAdAccountId,
+          tokenKind: 'user_access',
+        });
+      } catch {
+        return res.status(503).json({
+          error: 'ระบบจัดเก็บ Token ของ Workspace ยังไม่พร้อม กรุณาตรวจสอบการตั้งค่า Supabase ฝั่งเซิร์ฟเวอร์',
+          code: 'workspace_token_store_unavailable',
+        });
+      }
+    }
+    if (!userAccessToken) {
       return res.status(503).json({
         error: 'ยังไม่มี Token ของ Meta ที่ผูกกับ Workspace นี้อย่างปลอดภัย',
         code: 'workspace_meta_token_unavailable',
       });
     }
 
-    if (encryptedUserToken) {
+    if (userAccessToken) {
       try {
         await updateCampaignStatus(
           req.params.platformCampaignId,
           status,
-          decryptToken(encryptedUserToken)
+          userAccessToken
         );
       } catch (err) {
         return res.status(503).json({
@@ -893,7 +907,7 @@ async function startServer() {
     return res.json({
       ok: true,
       status: status.toLowerCase(),
-      mode: encryptedUserToken ? 'live' : 'sandbox',
+      mode: 'live',
     });
   });
 
