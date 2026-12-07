@@ -1147,14 +1147,13 @@ async function startServer() {
     if (!identity.ok) {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
-    const workspaceName =
-      typeof req.query.workspaceName === 'string' ? req.query.workspaceName.trim() : undefined;
+    const verifiedWorkspaceId = workspaceId!;
     const subscription = getOrCreateWorkspaceSubscription({
-      workspaceId: workspaceId!,
+      workspaceId: verifiedWorkspaceId,
       ownerId: identity.uid,
       workspaceName: identity.workspaceName,
     });
-    const slips = listWorkspacePaymentSlips(workspaceId);
+    const slips = listWorkspacePaymentSlips(verifiedWorkspaceId);
     const founderPass = getFounderPassStats();
 
     return res.json({
@@ -1186,19 +1185,72 @@ async function startServer() {
     updatedAt: z.string(),
   });
 
-  app.post('/api/billing/sync-workspace', (_req, res) => {
-    // Client-controlled subscription snapshots are not an entitlement authority.
-    // Entitlements may only be changed by trusted payment/admin workflows.
-    return res.status(403).json({
-      error: 'การซิงก์สิทธิ์แพ็กเกจจาก Client ถูกปิดเพื่อป้องกันการปลอมแปลงสิทธิ์',
-      code: 'client_subscription_sync_disabled',
-    });
-    const parsed = syncSubscriptionSchema.safeParse(_req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: 'ข้อมูลสถานะแพ็กเกจไม่ถูกต้อง' });
+  app.post('/api/billing/sync-workspace', async (req, res) => {
+    // The client may request a refresh, but cannot submit entitlement fields.
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
-    const synced = syncWorkspaceSubscription(parsed.data);
-    return res.json({ ok: true, subscription: synced });
+
+    const idToken = String(req.headers.authorization || '').slice(7).trim();
+    const projectId = firebaseConfig.projectId;
+    const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const subscriptionPath =
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/subscriptions/${encodeURIComponent(workspaceId!)}`;
+
+    try {
+      const response = await fetch(subscriptionPath, {
+        headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
+      });
+      if (response.status === 404) {
+        return res.status(404).json({ error: 'ไม่พบข้อมูลแพ็กเกจของ Workspace นี้', code: 'subscription_not_found' });
+      }
+      if (!response.ok) {
+        return res.status(503).json({ error: 'ไม่สามารถอ่านข้อมูลแพ็กเกจจาก Firestore ได้', code: 'subscription_read_failed' });
+      }
+
+      const document = (await response.json()) as {
+        fields?: Record<string, {
+          stringValue?: string;
+          integerValue?: string;
+          doubleValue?: number;
+          timestampValue?: string;
+        }>;
+      };
+      const fields = document.fields ?? {};
+      const valueString = (key: string) => fields[key]?.stringValue ?? '';
+      const valueNumber = (key: string) =>
+        Number(fields[key]?.integerValue ?? fields[key]?.doubleValue ?? 0);
+
+      if (valueString('ownerId') !== identity.uid || valueString('workspaceId') !== workspaceId) {
+        return res.status(403).json({ error: 'คุณไม่มีสิทธิ์อ่านข้อมูลแพ็กเกจของ Workspace นี้', code: 'workspace_access_denied' });
+      }
+
+      const parsed = syncSubscriptionSchema.safeParse({
+        workspaceId,
+        ownerId: identity.uid,
+        workspaceName: valueString('workspaceName'),
+        planCode: valueString('planCode'),
+        status: valueString('status'),
+        expiresAt: valueString('expiresAt') || null,
+        aiQuotaLimit: valueNumber('aiQuotaLimit'),
+        aiQuotaUsed: valueNumber('aiQuotaUsed'),
+        quotaResetAt: valueString('quotaResetAt'),
+        botRulesLimit: valueNumber('botRulesLimit'),
+        createdAt: fields.createdAt?.timestampValue ?? '',
+        updatedAt: fields.updatedAt?.timestampValue ?? '',
+      });
+      if (!parsed.success) {
+        return res.status(503).json({ error: 'ข้อมูลแพ็กเกจใน Firestore ไม่ผ่านการตรวจสอบ', code: 'invalid_subscription_record' });
+      }
+
+      const synced = syncWorkspaceSubscription(parsed.data);
+      return res.json({ ok: true, subscription: synced });
+    } catch {
+      return res.status(503).json({ error: 'ระบบซิงก์ข้อมูลแพ็กเกจขัดข้อง กรุณาลองใหม่', code: 'subscription_sync_unavailable' });
+    }
   });
 
   const promptPayQrBodySchema = z.object({
