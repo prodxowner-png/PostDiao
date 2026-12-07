@@ -1,5 +1,7 @@
 # PostDiao Full Technical Audit — 2026-12-07
 
+> Audit status: Phase 1 static review of the main runtime, critical API routes, billing/admin stores, Firestore rules, legacy Supabase migration, CI, and selected open-PR implementation files. This is not yet an exhaustive line-by-line review of every UI, platform adapter, and worker module; those and runtime/hosted-environment checks remain follow-up work.
+
 ## Scope and method
 
 - Repository: `prodxowner-png/PostDiao`
