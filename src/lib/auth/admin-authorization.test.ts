@@ -85,4 +85,5 @@ testCase('route guard rejects demo-admin identities even when isAdmin is true', 
 testCase('route guard accepts only non-demo admin identities', () => {
   assert.equal(hasVerifiedAdminAccess({ isAdmin: true, isDemoAdmin: false }), true);
   assert.equal(hasVerifiedAdminAccess({ isAdmin: false, isDemoAdmin: false }), false);
+  assert.equal(hasVerifiedAdminAccess({ isAdmin: true, isDemoAdmin: undefined as unknown as boolean }), false);
 });
