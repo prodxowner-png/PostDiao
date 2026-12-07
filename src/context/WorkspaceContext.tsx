@@ -314,14 +314,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [isDemoMode, user]);
 
   const refreshBilling = useCallback(async () => {
-    if (!workspace) return;
+    if (!workspace || !user) return;
     try {
-      const qs = new URLSearchParams({
-        workspaceId: workspace.id,
-        workspaceName: workspace.name,
-        ownerId: workspace.ownerId,
-      });
-      const res = await fetch(`/api/billing/status?${qs.toString()}`);
+      const qs = new URLSearchParams({ workspaceId: workspace.id });
+      const headers = await getAuthHeaders();
+      const res = await fetch(`/api/billing/status?${qs.toString()}`, { headers });
       if (res.ok) {
         const data = (await res.json()) as {
           subscription: SubscriptionRecord;
@@ -337,7 +334,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } catch {
       // Non-fatal preview sync failure
     }
-  }, [isDemoMode, user, workspace]);
+  }, [getAuthHeaders, isDemoMode, user, workspace]);
 
   // Listen to Firebase Auth state, ID token refreshes, and OAuth redirect callbacks
   useEffect(() => {
@@ -1424,14 +1421,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     async (payload: { planCode: PaidPlanCode; slipImageUrl: string; note?: string }) => {
       if (!workspace) throw new Error('ไม่พบข้อมูล Workspace');
 
+      if (!user) throw new Error('กรุณาเข้าสู่ระบบก่อนส่งสลิปชำระเงิน');
+      const authHeaders = await getAuthHeaders();
       const res = await fetch('/api/billing/submit-slip', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           workspaceId: workspace.id,
-          ownerId: user?.uid || workspace.ownerId,
-          workspaceName: workspace.name,
-          submitterEmail: user?.email || 'demo-owner@postdiao.app',
           planCode: payload.planCode,
           slipImageUrl: payload.slipImageUrl,
           note: payload.note ?? '',
@@ -1508,7 +1504,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         slip: data.slip,
       };
     },
-    [appendAuditLog, isDemoMode, isOwnerAdmin, showToast, user, workspace]
+    [appendAuditLog, getAuthHeaders, isDemoMode, isOwnerAdmin, showToast, user, workspace]
   );
 
   const publishPost = useCallback(
@@ -1593,11 +1589,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     async (channelAccessToken: string) => {
       if (!workspace) throw new Error('ไม่พบข้อมูล Workspace');
 
+      const authHeaders = await getAuthHeaders();
       const res = await fetch('/api/connections/line', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ channelAccessToken }),
+        headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ workspaceId: workspace.id, channelAccessToken }),
       });
       const data = await parseApiJsonResponse<{
         error?: string;
@@ -1657,15 +1654,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
       showToast('success', `เชื่อมต่อ LINE OA "${record.accountName}" และเข้ารหัส Token เรียบร้อยแล้ว`);
     },
-    [isDemoMode, showToast, user, workspace]
+    [getAuthHeaders, isDemoMode, showToast, user, workspace]
   );
 
   const syncMetaConnectedAssets = useCallback(async () => {
     if (!workspace) return { pagesCount: 0, adAccountsCount: 0 };
 
-    const res = await fetch('/api/oauth/meta/synced', {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch(`/api/oauth/meta/synced?workspaceId=${encodeURIComponent(workspace.id)}`, {
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
+      headers: { ...authHeaders, Accept: 'application/json' },
     });
     const data = await parseApiJsonResponse<{
       error?: string;
@@ -1801,7 +1799,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
 
     return { pagesCount: incomingSocials.length, adAccountsCount: incomingAds.length };
-  }, [adAccounts, isDemoMode, showToast, socialAccounts, user, workspace]);
+  }, [adAccounts, getAuthHeaders, isDemoMode, showToast, socialAccounts, user, workspace]);
 
   const updateAdAccount = useCallback(
     async (
@@ -1950,10 +1948,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         .filter((c) => c.adAccountId === adAcc.id && c.status === 'active')
         .reduce((sum, c) => sum + c.dailyBudget, 0);
 
+      const authHeaders = await getAuthHeaders();
       const res = await fetch('/api/ads/quick-boost', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           workspaceId: workspace.id,
           idempotencyKey,
@@ -2088,7 +2087,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       showToast('success', 'เปิดแคมเปญโฆษณาด้วย 4-Step Safe Launch สำเร็จแล้ว');
       return newCampaign;
     },
-    [adAccounts, appendAuditLog, campaigns, checkAccess, isDemoMode, posts, showToast, user, workspace]
+    [adAccounts, appendAuditLog, campaigns, checkAccess, getAuthHeaders, isDemoMode, posts, showToast, user, workspace]
   );
 
   const toggleCampaignStatus = useCallback(
@@ -2098,13 +2097,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       if (!camp) return;
 
       const adAcc = adAccounts.find((a) => a.id === camp.adAccountId);
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(
         `/api/ads/campaigns/${encodeURIComponent(camp.platformCampaignId)}/status`,
         {
           method: 'PATCH',
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
+            workspaceId: workspace.id,
             status: nextStatus,
             platformAdAccountId: adAcc?.platformAdAccountId,
           }),
@@ -2148,7 +2149,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         nextStatus === 'paused' ? `หยุดแคมเปญ "${camp.name}" ชั่วคราวแล้ว` : `เปิดแคมเปญ "${camp.name}" อีกครั้งแล้ว`
       );
     },
-    [adAccounts, appendAuditLog, campaigns, isDemoMode, showToast, user, workspace]
+    [adAccounts, appendAuditLog, campaigns, getAuthHeaders, isDemoMode, showToast, user, workspace]
   );
 
   const createRule = useCallback(
@@ -2213,11 +2214,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         throw new Error('ไม่พบกฎอัตโนมัติที่ต้องการแก้ไข');
       }
 
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`/api/ads/rules/${encodeURIComponent(ruleId)}`, {
         method: 'PATCH',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(input),
+        headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ ...input, workspaceId: workspace.id }),
       });
       const data = await parseApiJsonResponse<{ ok?: boolean; error?: string; updatedAt?: string }>(
         res,
@@ -2266,7 +2268,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
       showToast('success', `อัปเดตกฎ "${input.name}" เรียบร้อยแล้ว`);
     },
-    [appendAuditLog, isDemoMode, rules, showToast, user, workspace]
+    [appendAuditLog, getAuthHeaders, isDemoMode, rules, showToast, user, workspace]
   );
 
   const toggleRuleActive = useCallback(
@@ -2322,10 +2324,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       return { pausedCount: 0, boostedCount: 0, skippedCapCount: 0 };
     }
 
+    const authHeaders = await getAuthHeaders();
     const res = await fetch('/api/ads/evaluate-workers', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ workspaceId: workspace.id, campaigns, rules, posts, adAccounts }),
     });
     let data: {
@@ -2395,8 +2398,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           {
             method: 'PATCH',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
+              workspaceId: workspace.id,
               status: 'paused',
               platformAdAccountId: adAcc?.platformAdAccountId,
             }),
@@ -2476,7 +2480,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           const boostRes = await fetch('/api/ads/quick-boost', {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
               workspaceId: workspace.id,
               idempotencyKey: launch.idempotencyKey,
@@ -2640,7 +2644,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
 
     return summary;
-  }, [adAccounts, appendAuditLog, campaigns, checkAccess, isDemoMode, posts, rules, showToast, user, workspace]);
+  }, [adAccounts, appendAuditLog, campaigns, checkAccess, getAuthHeaders, isDemoMode, posts, rules, showToast, user, workspace]);
 
   const value = useMemo<WorkspaceContextValue>(
     () => ({
