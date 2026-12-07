@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
@@ -22,7 +22,6 @@ import { publishToFacebookPage } from './src/lib/platforms/facebook';
 import { publishToInstagramBusiness } from './src/lib/platforms/instagram';
 import {
   createQuickBoostCampaign,
-  fetchMetaConnectedAssets,
   normalizeObjectStoryId,
   toMinorCurrencyUnit,
   updateCampaignStatus,
@@ -119,34 +118,7 @@ const __dirname = path.dirname(__filename);
 
 // Server-side encrypted token vault (AES-256-GCM). Never exposed to client responses or Firestore.
 const encryptedTokenVault = new Map<string, string>();
-const oauthStateStore = new Map<string, { createdAt: number }>();
-let latestMetaSyncedAssets: {
-  syncedAt: string;
-  tokenExpiresAt: string;
-  socialAccounts: Array<{
-    platform: 'facebook' | 'instagram';
-    platformAccountId: string;
-    accountName: string;
-    avatarUrl: string;
-  }>;
-  adAccounts: Array<{
-    platformAdAccountId: string;
-    accountName: string;
-    currency: string;
-    accountStatus: number;
-  }>;
-} | null = null;
 
-const META_SCOPES = [
-  'pages_show_list',
-  'pages_read_engagement',
-  'pages_manage_posts',
-  'instagram_basic',
-  'instagram_content_publish',
-  'ads_read',
-  'ads_management',
-  'business_management',
-].join(',');
 
 async function startServer() {
   const app = express();
@@ -274,6 +246,17 @@ async function startServer() {
       if (!Number.isFinite(budget) || budget < 0) throw new Error('invalid_campaign_budget');
       return total + budget;
     }, 0);
+  }
+
+  function getWorkspaceTokenVault(workspaceId: string): Map<string, string> {
+    const scopedPrefix = `workspace:${workspaceId}:`;
+    const scopedVault = new Map<string, string>();
+    for (const [key, encryptedToken] of encryptedTokenVault.entries()) {
+      if (key.startsWith(scopedPrefix)) {
+        scopedVault.set(key.slice(scopedPrefix.length), encryptedToken);
+      }
+    }
+    return scopedVault;
   }
 
   async function resolveVerifiedAdmin(req: express.Request): Promise<{
@@ -424,164 +407,28 @@ async function startServer() {
     }
   });
 
-  // 2. Meta OAuth Start (CSRF state cookie)
-  app.get('/api/oauth/meta/start', (req, res) => {
-    const appId = process.env.META_APP_ID?.trim();
-    const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  // Meta OAuth is temporarily fail-closed. The callback cannot safely assign
+  // credentials to a Workspace until OAuth state is bound to verified user/workspace
+  // identity and consumed from durable storage (F-12).
+  app.get('/api/oauth/meta/start', (_req, res) =>
+    res.status(503).json({
+      error: 'การเชื่อมต่อ Meta ถูกปิดชั่วคราวระหว่างปรับปรุงการผูก OAuth กับ Workspace',
+      code: 'meta_oauth_workspace_binding_required',
+    })
+  );
 
-    if (!appId) {
-      return res.status(400).json({
-        error:
-          'ยังไม่ได้ตั้งค่า META_APP_ID และ META_APP_SECRET ใน Settings > Secrets ของโปรเจกต์ — คุณสามารถใช้งานบัญชีสาธิตหรือเพิ่มคีย์ Meta App เพื่อเชื่อมต่อเพจจริงได้',
-      });
-    }
+  app.get('/api/oauth/meta/callback', (_req, res) =>
+    res.redirect('/?view=connections&meta_error=workspace_binding_required')
+  );
 
-    const state = randomBytes(24).toString('hex');
-    oauthStateStore.set(state, { createdAt: Date.now() });
-
-    const redirectUri = `${appUrl}/api/oauth/meta/callback`;
-    const oauthUrl = new URL('https://www.facebook.com/v21.0/dialog/oauth');
-    oauthUrl.searchParams.set('client_id', appId);
-    oauthUrl.searchParams.set('redirect_uri', redirectUri);
-    oauthUrl.searchParams.set('state', state);
-    oauthUrl.searchParams.set('scope', META_SCOPES);
-    oauthUrl.searchParams.set('response_type', 'code');
-
-    res.setHeader(
-      'Set-Cookie',
-      `meta_oauth_state=${state}; HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=600`
-    );
-
-    return res.json({ url: oauthUrl.toString() });
-  });
-
-  // 3. Meta OAuth Callback (verifies CSRF state, encrypts Page & User tokens separately)
-  app.get('/api/oauth/meta/callback', async (req, res) => {
-    const code = typeof req.query.code === 'string' ? req.query.code : '';
-    const state = typeof req.query.state === 'string' ? req.query.state : '';
-
-    const stored = state ? oauthStateStore.get(state) : undefined;
-    oauthStateStore.delete(state);
-
-    if (!code || !stored || Date.now() - stored.createdAt > 10 * 60 * 1000) {
-      return res.redirect('/?view=connections&meta_error=invalid_state');
-    }
-
-    const appId = process.env.META_APP_ID?.trim();
-    const appSecret = process.env.META_APP_SECRET?.trim();
-    const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-
-    if (!appId || !appSecret) {
-      return res.redirect('/?view=connections&meta_error=missing_config');
-    }
-
-    try {
-      const redirectUri = `${appUrl}/api/oauth/meta/callback`;
-      const shortUrl = new URL('https://graph.facebook.com/v21.0/oauth/access_token');
-      shortUrl.searchParams.set('client_id', appId);
-      shortUrl.searchParams.set('client_secret', appSecret);
-      shortUrl.searchParams.set('redirect_uri', redirectUri);
-      shortUrl.searchParams.set('code', code);
-
-      const shortRes = await fetch(shortUrl.toString());
-      const shortData = (await shortRes.json()) as { access_token?: string };
-      if (!shortRes.ok || !shortData.access_token) {
-        return res.redirect('/?view=connections&meta_error=token_exchange');
-      }
-
-      const longUrl = new URL('https://graph.facebook.com/v21.0/oauth/access_token');
-      longUrl.searchParams.set('grant_type', 'fb_exchange_token');
-      longUrl.searchParams.set('client_id', appId);
-      longUrl.searchParams.set('client_secret', appSecret);
-      longUrl.searchParams.set('fb_exchange_token', shortData.access_token);
-
-      const longRes = await fetch(longUrl.toString());
-      const longData = (await longRes.json()) as { access_token?: string };
-      const longUserToken = longData.access_token ?? shortData.access_token;
-
-      // Store encrypted User Token in server vault for Ad Accounts
-      encryptedTokenVault.set('meta_user_latest', encryptToken(longUserToken));
-
-      // Fetch real Facebook Pages (with separate Page Access Tokens), Instagram Business accounts, and Ad Accounts
-      const tokenExpiresAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
-      try {
-        const assets = await fetchMetaConnectedAssets(longUserToken);
-        const syncedSocials: Array<{
-          platform: 'facebook' | 'instagram';
-          platformAccountId: string;
-          accountName: string;
-          avatarUrl: string;
-        }> = [];
-
-        for (const page of assets.pages) {
-          encryptedTokenVault.set(`facebook:${page.id}`, encryptToken(page.accessToken));
-          syncedSocials.push({
-            platform: 'facebook',
-            platformAccountId: page.id,
-            accountName: page.name,
-            avatarUrl: page.avatarUrl,
-          });
-          if (page.instagramBusinessAccount) {
-            encryptedTokenVault.set(
-              `instagram:${page.instagramBusinessAccount.id}`,
-              encryptToken(page.accessToken)
-            );
-            syncedSocials.push({
-              platform: 'instagram',
-              platformAccountId: page.instagramBusinessAccount.id,
-              accountName: page.instagramBusinessAccount.name,
-              avatarUrl: page.instagramBusinessAccount.avatarUrl,
-            });
-          }
-        }
-
-        for (const adAcc of assets.adAccounts) {
-          encryptedTokenVault.set(`ad:${adAcc.id}`, encryptToken(longUserToken));
-        }
-
-        latestMetaSyncedAssets = {
-          syncedAt: new Date().toISOString(),
-          tokenExpiresAt,
-          socialAccounts: syncedSocials,
-          adAccounts: assets.adAccounts.map((a) => ({
-            platformAdAccountId: a.id,
-            accountName: a.name,
-            currency: a.currency,
-            accountStatus: a.accountStatus,
-          })),
-        };
-      } catch {
-        latestMetaSyncedAssets = {
-          syncedAt: new Date().toISOString(),
-          tokenExpiresAt,
-          socialAccounts: [],
-          adAccounts: [],
-        };
-      }
-
-      return res.redirect('/?view=connections&meta=connected');
-    } catch {
-      return res.redirect('/?view=connections&meta_error=unexpected');
-    }
-  });
-
-  // 3b. Non-secret Meta Synced Assets Snapshot (zero tokens returned to client)
   app.get('/api/oauth/meta/synced', async (req, res) => {
     const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId.trim() : undefined;
     const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
     if (!identity.ok) {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
-    // The current token/asset cache is process-global. Fail closed until F-11/F-12
-    // replace it with durable workspace-scoped OAuth credentials and snapshots.
-    if (!latestMetaSyncedAssets) {
-      return res.status(503).json({
-        error: 'การซิงก์บัญชี Meta ถูกปิดชั่วคราวระหว่างปรับปรุงความปลอดภัยของ Workspace',
-        code: 'meta_workspace_scope_unavailable',
-      });
-    }
     return res.status(503).json({
-      error: 'การซิงก์บัญชี Meta ถูกปิดชั่วคราวระหว่างปรับปรุงความปลอดภัยของ Workspace',
+      error: 'การซิงก์บัญชี Meta ถูกปิดชั่วคราวระหว่างปรับปรุงการจัดเก็บ Token แบบแยก Workspace',
       code: 'meta_workspace_scope_unavailable',
     });
   });
@@ -608,7 +455,7 @@ async function startServer() {
     try {
       const info = await fetchLineAccountAndQuota(parsed.data.channelAccessToken);
       const encrypted = encryptToken(parsed.data.channelAccessToken);
-      encryptedTokenVault.set(`line:${info.userId}`, encrypted);
+      encryptedTokenVault.set(`workspace:${parsed.data.workspaceId}:line:${info.userId}`, encrypted);
 
       // Return ONLY non-sensitive metadata and quota (zero tokens in response)
       return res.json({
@@ -713,7 +560,7 @@ async function startServer() {
       baseCaption,
       media,
       targets,
-      tokenVault: encryptedTokenVault,
+      tokenVault: getWorkspaceTokenVault(workspaceId!),
       adapters: {
         facebook: publishToFacebookPage,
         instagram: publishToInstagramBusiness,
@@ -887,9 +734,15 @@ async function startServer() {
     const objectStoryId = normalizeObjectStoryId(data.pageId, data.platformPostId);
     const preset = getAdPreset(data.presetKey);
 
-    const encryptedUserToken =
-      encryptedTokenVault.get(`ad:${data.platformAdAccountId}`) ??
-      encryptedTokenVault.get('meta_user_latest');
+    const encryptedUserToken = encryptedTokenVault.get(
+      `workspace:${data.workspaceId}:ad:${data.platformAdAccountId}`
+    );
+    if (!encryptedUserToken) {
+      return res.status(503).json({
+        error: 'ยังไม่มี Token ของ Meta ที่ผูกกับ Workspace นี้อย่างปลอดภัย',
+        code: 'workspace_meta_token_unavailable',
+      });
+    }
 
     try {
       const envelope = await globalAdLaunchIdempotencyRegistry.executeIdempotentLaunch({
@@ -989,9 +842,15 @@ async function startServer() {
       return res.status(403).json({ error: 'บัญชีโฆษณาไม่ตรงกับแคมเปญใน Workspace', code: 'campaign_ad_account_mismatch' });
     }
 
-    const encryptedUserToken =
-      (platformAdAccountId ? encryptedTokenVault.get(`ad:${platformAdAccountId}`) : undefined) ??
-      encryptedTokenVault.get('meta_user_latest');
+    const encryptedUserToken = platformAdAccountId
+      ? encryptedTokenVault.get(`workspace:${workspaceId}:ad:${platformAdAccountId}`)
+      : undefined;
+    if (!encryptedUserToken) {
+      return res.status(503).json({
+        error: 'ยังไม่มี Token ของ Meta ที่ผูกกับ Workspace นี้อย่างปลอดภัย',
+        code: 'workspace_meta_token_unavailable',
+      });
+    }
 
     if (encryptedUserToken) {
       try {
