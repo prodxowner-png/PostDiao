@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import testCase from 'node:test';
-import { resolveVerifiedAdminFromHeaders } from '../admin/authorization';
+import {
+  hasVerifiedAdminAccess,
+  resolveVerifiedAdminFromHeaders,
+} from '../admin/authorization';
 
 const API_KEY = 'test-firebase-api-key';
 const ADMIN_EMAIL = 'owner@example.com';
@@ -72,4 +75,14 @@ testCase('missing Firebase API key fails closed without token verification', asy
 
   assert.equal(verificationCalled, false);
   assert.deepEqual(result, { isAdmin: false, email: null, isDemoAdmin: false });
+});
+
+
+testCase('route guard rejects demo-admin identities even when isAdmin is true', () => {
+  assert.equal(hasVerifiedAdminAccess({ isAdmin: true, isDemoAdmin: true }), false);
+});
+
+testCase('route guard accepts only non-demo admin identities', () => {
+  assert.equal(hasVerifiedAdminAccess({ isAdmin: true, isDemoAdmin: false }), true);
+  assert.equal(hasVerifiedAdminAccess({ isAdmin: false, isDemoAdmin: false }), false);
 });
