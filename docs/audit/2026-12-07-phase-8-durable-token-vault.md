@@ -68,17 +68,33 @@ Validated code head commit `5edf56a4cc3188006f3cd961959dbcf98644f33e` (GitHub Ac
 
 The security tests cover encryption key enforcement, AES-GCM AAD binding, Supabase server-key-only access, ciphertext persistence, exact Workspace context, expiry filtering, and Workspace token-map isolation.
 
+## Development database inspection (read-only)
+
+Inspected the linked Supabase development project **PostDiao**:
+
+- Project ref: `gjimlcxwfblzpefnenks`
+- Region: `ap-southeast-2`
+- Status: `ACTIVE_HEALTHY`
+- PostgreSQL: 17.12
+- Existing migration history ends at `20261206131924 billing_persistence_v31`.
+- Existing `public.social_accounts` and `public.ad_accounts` have RLS enabled.
+- Read-only privilege checks confirm `anon` and `authenticated` cannot SELECT those token-bearing tables/columns; `service_role` can SELECT them.
+- `public.workspace_provider_tokens` does not exist yet.
+- Existing Workspace, social-account, and ad-account tables currently report zero rows.
+
+Only read-only project metadata, migration-list, table metadata, and privilege queries were run. No schema, rows, secrets, or project settings were changed.
+
 ## Deployment and verification prerequisites
 
-This is code + migration-file work only. Before enabling durable token operations in a deployed environment:
+Before enabling durable token operations in a deployed environment:
 
-1. Apply the additive migration to the intended **development/staging Supabase database**, not Production.
-2. Ensure the `public` schema is exposed to the Data API and the table is reachable only through the explicit `service_role` grant. Supabase's current Data API defaults require explicit grants for newly created tables.
+1. Apply the additive migration to the inspected **development Supabase project** `gjimlcxwfblzpefnenks`, not Production. This step is waiting for explicit user confirmation.
+2. Ensure the `public` schema is exposed to the Data API and the new table is reachable only through the explicit `service_role` grant. Supabase's current Data API defaults require explicit grants for newly created tables.
 3. Configure `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`), and `TOKEN_ENCRYPTION_KEY` in the non-production server environment.
 4. Verify the migration, grants, RLS, and token upsert/read/delete against the development database using a non-production test Workspace.
 5. Re-implement and test the Meta OAuth state flow so it binds the verified Firebase UID and Workspace before storing Page and Ad User tokens. Meta OAuth remains intentionally disabled.
 
-No live Supabase database was modified or queried during this phase, so database-level verification is still pending.
+Database-level verification of the new vault is pending because its migration has not been applied.
 
 ## Remaining risks / limitations
 
