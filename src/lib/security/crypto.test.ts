@@ -39,6 +39,7 @@ testCase('invalid configured encryption key is rejected', () => {
 testCase('tampered encrypted token is rejected by AES-GCM authentication', () => {
   const encrypted = encryptToken('provider-access-token', TEST_KEY);
   const [iv, tag, ciphertext] = encrypted.split(':');
-  const tampered = `${iv}:${tag}:${ciphertext!.slice(0, -2)}00`;
+  const replacement = ciphertext![0] === '0' ? '1' : '0';
+  const tampered = `${iv}:${tag}:${replacement}${ciphertext!.slice(1)}`;
   assert.throws(() => decryptToken(tampered, TEST_KEY));
 });
