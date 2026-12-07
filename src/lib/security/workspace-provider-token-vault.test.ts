@@ -7,6 +7,11 @@ import {
 
 const SECRET_KEY = 'sb_secret_test_only_not_a_real_key';
 const BASE_URL = 'https://postdiao-test.supabase.co';
+const TEST_TOKEN_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+testCase.beforeEach(() => {
+  process.env.TOKEN_ENCRYPTION_KEY = TEST_TOKEN_KEY;
+});
 
 testCase('token vault fails closed when Supabase server credentials are missing', async () => {
   const vault = new WorkspaceProviderTokenVault({
