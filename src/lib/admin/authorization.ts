@@ -11,6 +11,7 @@ export interface AdminAuthorizationResult {
 
 type AdminRequestHeaders = {
   authorization?: unknown;
+  [header: string]: unknown;
 };
 
 type VerifyFirebaseIdToken = (
