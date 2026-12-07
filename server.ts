@@ -184,6 +184,41 @@ async function startServer() {
     });
   }
 
+  async function readOwnedWorkspaceDocument(
+    req: express.Request,
+    identity: Extract<WorkspaceAuthorizationResult, { ok: true }>,
+    workspaceId: string,
+    collectionName: 'socialAccounts' | 'adAccounts' | 'posts' | 'adCampaigns' | 'automationRules',
+    documentId: string
+  ): Promise<Record<string, { stringValue?: string; booleanValue?: boolean; integerValue?: string; doubleValue?: number }> | null> {
+    const idToken = String(req.headers.authorization || '').startsWith('Bearer ')
+      ? String(req.headers.authorization).slice(7).trim()
+      : '';
+    if (!idToken || identity.demo) return null;
+
+    const projectId = firebaseConfig.projectId;
+    const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const documentPath =
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/workspaces/${encodeURIComponent(workspaceId)}/${collectionName}/${encodeURIComponent(documentId)}`;
+    const response = await fetch(documentPath, {
+      headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
+    });
+    if (response.status === 403 || response.status === 404) return null;
+    if (!response.ok) throw new Error('workspace_document_read_failed');
+
+    const document = (await response.json()) as {
+      fields?: Record<string, { stringValue?: string; booleanValue?: boolean; integerValue?: string; doubleValue?: number }>;
+    };
+    const fields = document.fields ?? {};
+    if (
+      fields.ownerId?.stringValue !== identity.uid ||
+      fields.workspaceId?.stringValue !== workspaceId
+    ) {
+      return null;
+    }
+    return fields;
+  }
+
   async function resolveVerifiedAdmin(req: express.Request): Promise<{
     isAdmin: boolean;
     email: string | null;
@@ -560,6 +595,29 @@ async function startServer() {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
 
+    for (const target of parsed.data.targets) {
+      let accountFields;
+      try {
+        accountFields = await readOwnedWorkspaceDocument(
+          req,
+          identity,
+          workspaceId!,
+          'socialAccounts',
+          target.socialAccountId
+        );
+      } catch {
+        return res.status(503).json({ error: 'ไม่สามารถตรวจสอบบัญชีโซเชียลใน Workspace ได้', code: 'social_account_verification_failed' });
+      }
+      if (
+        !accountFields ||
+        accountFields.platform?.stringValue !== target.platform ||
+        accountFields.platformAccountId?.stringValue !== target.platformAccountId ||
+        accountFields.isActive?.booleanValue !== true
+      ) {
+        return res.status(403).json({ error: 'บัญชีโซเชียลนี้ไม่ได้อยู่ใน Workspace หรือไม่พร้อมใช้งาน', code: 'social_account_access_denied' });
+      }
+    }
+
     const { baseCaption, media, mode, scheduledAt, targets } = parsed.data;
     if (mode !== 'draft') {
       const access = checkServerWorkspaceAccess(workspaceId, 'post_publish');
@@ -633,7 +691,9 @@ async function startServer() {
 
   // 6. Quick Boost Safe Launch (Enforces workspace access, idempotency_key deduplication, >= 50 THB, daily_spend_cap, minor currency units)
   const quickBoostBodySchema = z.object({
-    workspaceId: z.string().trim().optional(),
+    workspaceId: z.string().trim().min(1).max(128),
+    adAccountId: z.string().trim().min(1).max(128),
+    socialAccountId: z.string().trim().min(1).max(128),
     idempotencyKey: z.string().trim().min(1).max(200).optional(),
     idempotency_key: z.string().trim().min(1).max(200).optional(),
     inngestRunId: z.string().trim().min(1).max(128).optional(),
@@ -670,6 +730,28 @@ async function startServer() {
     if (!identity.ok) {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
+    let adAccountFields;
+    let socialAccountFields;
+    try {
+      [adAccountFields, socialAccountFields] = await Promise.all([
+        readOwnedWorkspaceDocument(req, identity, data.workspaceId, 'adAccounts', data.adAccountId),
+        readOwnedWorkspaceDocument(req, identity, data.workspaceId, 'socialAccounts', data.socialAccountId),
+      ]);
+    } catch {
+      return res.status(503).json({ error: 'ไม่สามารถตรวจสอบบัญชีโฆษณาใน Workspace ได้', code: 'ad_account_verification_failed' });
+    }
+    if (
+      !adAccountFields ||
+      adAccountFields.platformAdAccountId?.stringValue !== data.platformAdAccountId ||
+      adAccountFields.isActive?.booleanValue !== true ||
+      !socialAccountFields ||
+      socialAccountFields.platform?.stringValue !== 'facebook' ||
+      socialAccountFields.platformAccountId?.stringValue !== data.pageId ||
+      socialAccountFields.isActive?.booleanValue !== true
+    ) {
+      return res.status(403).json({ error: 'บัญชีโฆษณาหรือเพจนี้ไม่ได้อยู่ใน Workspace หรือไม่พร้อมใช้งาน', code: 'ad_account_access_denied' });
+    }
+
     const access = checkServerWorkspaceAccess(data.workspaceId, 'post_publish');
     if (!access.allowed) {
       return res.status(402).json({
@@ -790,10 +872,30 @@ async function startServer() {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
 
+    const campaignId =
+      typeof req.body?.campaignId === 'string' ? req.body.campaignId.trim() : '';
+    const campaignFields = campaignId
+      ? await readOwnedWorkspaceDocument(req, identity, workspaceId!, 'adCampaigns', campaignId).catch(() => null)
+      : null;
+    if (
+      !campaignFields ||
+      campaignFields.platformCampaignId?.stringValue !== req.params.platformCampaignId
+    ) {
+      return res.status(403).json({ error: 'แคมเปญนี้ไม่ได้อยู่ใน Workspace ที่ระบุ', code: 'campaign_access_denied' });
+    }
+
     const platformAdAccountId =
       typeof req.body?.platformAdAccountId === 'string'
         ? req.body.platformAdAccountId.trim()
         : '';
+    const campaignAdAccountId = campaignFields.adAccountId?.stringValue || '';
+    const adAccountFields = campaignAdAccountId
+      ? await readOwnedWorkspaceDocument(req, identity, workspaceId!, 'adAccounts', campaignAdAccountId).catch(() => null)
+      : null;
+    if (!adAccountFields || adAccountFields.platformAdAccountId?.stringValue !== platformAdAccountId) {
+      return res.status(403).json({ error: 'บัญชีโฆษณาไม่ตรงกับแคมเปญใน Workspace', code: 'campaign_ad_account_mismatch' });
+    }
+
     const encryptedUserToken =
       (platformAdAccountId ? encryptedTokenVault.get(`ad:${platformAdAccountId}`) : undefined) ??
       encryptedTokenVault.get('meta_user_latest');
@@ -831,6 +933,17 @@ async function startServer() {
     const ruleId = String(req.params.id ?? '').trim();
     if (!ruleId || !/^[a-zA-Z0-9_-]{1,128}$/.test(ruleId)) {
       return res.status(400).json({ error: 'รหัสกฎอัตโนมัติไม่ถูกต้อง' });
+    }
+
+    const ruleFields = await readOwnedWorkspaceDocument(
+      req,
+      identity,
+      workspaceId!,
+      'automationRules',
+      ruleId
+    ).catch(() => null);
+    if (!ruleFields) {
+      return res.status(403).json({ error: 'กฎนี้ไม่ได้อยู่ใน Workspace ที่ระบุ', code: 'automation_rule_access_denied' });
     }
 
     const parsed = automationRuleInputSchema.safeParse(req.body);
