@@ -43,3 +43,26 @@ testCase('tampered encrypted token is rejected by AES-GCM authentication', () =>
   const tampered = `${iv}:${tag}:${replacement}${ciphertext!.slice(1)}`;
   assert.throws(() => decryptToken(tampered, TEST_KEY));
 });
+
+testCase('AES-256-GCM binds ciphertext to the supplied Workspace context', () => {
+  const aad = JSON.stringify({
+    workspaceId: 'workspace-a',
+    provider: 'facebook',
+    accountId: 'page-1',
+    tokenKind: 'page_access',
+  });
+  const encrypted = encryptToken('workspace-bound-provider-token', TEST_KEY, aad);
+  assert.equal(decryptToken(encrypted, TEST_KEY, aad), 'workspace-bound-provider-token');
+  assert.throws(() =>
+    decryptToken(
+      encrypted,
+      TEST_KEY,
+      JSON.stringify({
+        workspaceId: 'workspace-b',
+        provider: 'facebook',
+        accountId: 'page-1',
+        tokenKind: 'page_access',
+      })
+    )
+  );
+});
