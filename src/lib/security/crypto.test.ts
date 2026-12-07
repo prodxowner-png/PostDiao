@@ -16,7 +16,7 @@ testCase('token encryption fails closed when TOKEN_ENCRYPTION_KEY is missing', (
   try {
     assert.throws(() => encryptToken('provider-access-token'), /TOKEN_ENCRYPTION_KEY is required/);
     assert.throws(
-      () => decryptToken('0123456789ab:0123456789abcdef0123456789abcdef:0123456789abcdef'),
+      () => decryptToken('0123456789abcdef01234567:0123456789abcdef0123456789abcdef:00'),
       /TOKEN_ENCRYPTION_KEY is required/
     );
   } finally {
