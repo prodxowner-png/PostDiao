@@ -686,12 +686,13 @@ async function startServer() {
       }
     }
 
-    const requestedIdempotencyKey =
+    const clientIdempotencyKey =
       typeof req.body?.idempotency_key === 'string' && req.body.idempotency_key.trim()
         ? req.body.idempotency_key.trim()
         : typeof req.body?.idempotencyKey === 'string' && req.body.idempotencyKey.trim()
           ? req.body.idempotencyKey.trim()
           : randomUUID();
+    const requestedIdempotencyKey = `${workspaceId}:${clientIdempotencyKey}`;
     const requestedInngestRunId =
       typeof req.body?.inngest_run_id === 'string' && req.body.inngest_run_id.trim()
         ? req.body.inngest_run_id.trim()
@@ -851,17 +852,18 @@ async function startServer() {
       });
     }
 
-    const canonicalIdempotencyKey = resolveAdLaunchIdempotencyKey({
-      idempotencyKey: data.idempotencyKey,
-      idempotency_key: data.idempotency_key,
-      workspaceId: data.workspaceId,
-      platformAdAccountId: data.platformAdAccountId,
-      pageId: data.pageId,
-      platformPostId: data.platformPostId,
-      presetKey: data.presetKey,
-      dailyBudget: data.dailyBudget,
-      durationDays: data.durationDays,
-    });
+    const explicitClientIdempotencyKey = data.idempotencyKey ?? data.idempotency_key;
+    const canonicalIdempotencyKey = explicitClientIdempotencyKey
+      ? `${data.workspaceId}:${explicitClientIdempotencyKey}`
+      : resolveAdLaunchIdempotencyKey({
+          workspaceId: data.workspaceId,
+          platformAdAccountId: data.platformAdAccountId,
+          pageId: data.pageId,
+          platformPostId: data.platformPostId,
+          presetKey: data.presetKey,
+          dailyBudget: data.dailyBudget,
+          durationDays: data.durationDays,
+        });
 
     // Idempotency Guard: If this exact idempotency_key already succeeded, return the existing campaign without re-charging budget or creating a duplicate campaign!
     const existingLaunch = globalAdLaunchIdempotencyRegistry.getSucceeded(canonicalIdempotencyKey);
