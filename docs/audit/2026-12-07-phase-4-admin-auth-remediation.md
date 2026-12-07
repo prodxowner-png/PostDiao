@@ -52,12 +52,13 @@ Tests cover:
 - Missing Firebase API key fails closed without attempting token verification.
 - Route guard rejects a demo identity even when `isAdmin` is true.
 - Route guard accepts a verified non-demo admin and rejects non-admin identities.
+- Route guard denies an admin result when the demo-state field is absent.
 
-The tests use an injected token-verification stub; they do not call the live Firebase Identity Toolkit.
+The tests use an injected token-verification stub; they do not call the live Firebase Identity Toolkit. The final CI run reported 24 passing auth tests and 2 passing security tests.
 
 ## CI validation
 
-GitHub Actions CI for PR #15 head commit `bd415aa3ff3f7aed3992b375746fcc1d34e05c7e` completed successfully on 2026-12-07:
+GitHub Actions CI for PR #15 code commit `0a0aff09498b644a9533982b2bd552f774eda66e` completed successfully on 2026-12-07 (run #77):
 
 | Check | Result |
 |---|---|
