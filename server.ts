@@ -101,6 +101,7 @@ import {
   updateAdminSystemSetting,
 } from './src/lib/admin/store';
 import { listAdminAuditLogs } from './src/lib/admin/audit';
+import { resolveVerifiedAdminFromHeaders } from './src/lib/admin/authorization';
 import { getRuntimeSecretSync, invalidateSecretCache } from './src/lib/security/runtime-secrets';
 import { testSystemSecretConnection } from './src/lib/security/test-secret';
 import {
@@ -235,49 +236,26 @@ async function startServer() {
     email: string | null;
     isDemoAdmin: boolean;
   }> {
-    const authHeader = String(req.headers.authorization || '').trim();
-    if (authHeader.startsWith('Bearer ') && firebaseApiKey) {
-      const idToken = authHeader.slice(7).trim();
-      if (idToken.length > 20) {
-        try {
-          const verifyRes = await fetch(
-            `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ idToken }),
-            }
-          );
-          if (verifyRes.ok) {
-            const verifyJson = (await verifyRes.json()) as {
-              users?: Array<{ email?: string; emailVerified?: boolean }>;
-            };
-            const fbUser = verifyJson.users?.[0];
-            if (fbUser?.email && fbUser.emailVerified) {
-              return {
-                isAdmin: isAdminEmail(fbUser.email),
-                email: fbUser.email,
-                isDemoAdmin: false,
-              };
-            }
+    return resolveVerifiedAdminFromHeaders(
+      req.headers,
+      firebaseApiKey,
+      async (idToken, apiKey) => {
+        const verifyRes = await fetch(
+          `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken }),
           }
-        } catch {
-          return { isAdmin: false, email: null, isDemoAdmin: false };
-        }
-      }
-      return { isAdmin: false, email: null, isDemoAdmin: false };
-    }
-
-    // Preview Demo Mode allows testing /admin/payments against demo slips only
-    if (req.headers['x-demo-mode'] === '1') {
-      return {
-        isAdmin: true,
-        email: 'demo-owner@postdiao.app',
-        isDemoAdmin: true,
-      };
-    }
-
-    return { isAdmin: false, email: null, isDemoAdmin: false };
+        );
+        if (!verifyRes.ok) return null;
+        const verifyJson = (await verifyRes.json()) as {
+          users?: Array<{ email?: string; emailVerified?: boolean }>;
+        };
+        return verifyJson.users?.[0] ?? null;
+      },
+      isAdminEmail
+    );
   }
 
   // 1a. Non-secret Gemini AI configuration status (for fail-fast UI warning if GEMINI_API_KEY is missing)
@@ -1288,11 +1266,10 @@ async function startServer() {
   // Secure First-Owner Bootstrap (claim_initial_owner_admin RPC equivalent)
   app.post('/api/admin/claim-owner', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    const email = (
-      admin.email ||
-      (typeof req.body?.email === 'string' ? req.body.email.trim() : '') ||
-      'b.b.thodsawat@gmail.com'
-    ).toLowerCase();
+    if (!admin.isAdmin || !admin.email || admin.isDemoAdmin) {
+      return res.status(403).json({ error: 'ต้องเข้าสู่ระบบด้วยบัญชี Owner Admin ที่ยืนยันอีเมลแล้ว' });
+    }
+    const email = admin.email.toLowerCase();
     const fullName =
       typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : 'Owner Admin';
 
@@ -1313,7 +1290,7 @@ async function startServer() {
   // Full 9-table Owner Admin Bootstrap (masked secrets only!)
   app.get('/api/admin/bootstrap', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin && hasActiveOwnerAdmin()) {
+    if (!admin.isAdmin || admin.isDemoAdmin) {
       return res.status(403).json({
         error: 'บัญชีของคุณไม่มีสิทธิ์เข้าถึงศูนย์ควบคุมระบบ (Owner Admin Console)',
       });
