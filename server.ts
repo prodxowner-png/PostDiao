@@ -105,6 +105,7 @@ import {
   resolveVerifiedAdminFromHeaders,
 } from './src/lib/admin/authorization';
 import { resolveVerifiedWorkspaceOwner, type WorkspaceAuthorizationResult } from './src/lib/auth/workspace-authorization';
+import { createFixedWindowRateLimiter } from './src/lib/security/rate-limit';
 import { getRuntimeSecretSync, invalidateSecretCache } from './src/lib/security/runtime-secrets';
 import { testSystemSecretConnection } from './src/lib/security/test-secret';
 import {
@@ -152,9 +153,16 @@ async function startServer() {
       firebaseApiKey,
       projectId: firebaseConfig.projectId,
       databaseId: firebaseConfig.firestoreDatabaseId || '(default)',
-      allowDemo: options.allowDemo !== false,
+      // The demo header is never an authentication mechanism in Production.
+      allowDemo: options.allowDemo !== false && process.env.NODE_ENV !== 'production',
     });
   }
+
+  const aiRateLimiter = createFixedWindowRateLimiter({
+    limit: 12,
+    windowMs: 60_000,
+    maxKeys: 5000,
+  });
 
   async function readOwnedWorkspaceDocument(
     req: express.Request,
@@ -305,6 +313,14 @@ async function startServer() {
     if (!identity.ok) {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
+    const rateLimitKey = `${identity.uid}:${workspaceId}`;
+    if (!aiRateLimiter.consume(rateLimitKey)) {
+      res.setHeader('Retry-After', String(aiRateLimiter.retryAfterSeconds(rateLimitKey)));
+      return res.status(429).json({
+        error: 'เรียกใช้งาน AI ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่',
+        code: 'ai_rate_limit_exceeded',
+      });
+    }
     if (!isGeminiApiKeyConfigured(process.env.GEMINI_API_KEY)) {
       console.warn(
         '[PostDiao][System Log] Blocked /api/ai/generate-captions because GEMINI_API_KEY is not configured.'
@@ -358,6 +374,14 @@ async function startServer() {
     const identity = await authenticateAiWorkspace(req, workspaceId);
     if (!identity.ok) {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+    const rateLimitKey = `${identity.uid}:${workspaceId}`;
+    if (!aiRateLimiter.consume(rateLimitKey)) {
+      res.setHeader('Retry-After', String(aiRateLimiter.retryAfterSeconds(rateLimitKey)));
+      return res.status(429).json({
+        error: 'เรียกใช้งาน AI ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่',
+        code: 'ai_rate_limit_exceeded',
+      });
     }
     const effectiveGeminiKey =
       getRuntimeSecretSync('GEMINI_API_KEY') ?? process.env.GEMINI_API_KEY;
