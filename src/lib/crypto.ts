@@ -5,8 +5,6 @@ const IV_LENGTH_BYTES = 12;
 const AUTH_TAG_LENGTH_BYTES = 16;
 const HEX_REGEX = /^[0-9a-fA-F]+$/;
 
-let ephemeralFallbackKeyHex: string | null = null;
-
 function resolveEncryptionKeyBuffer(overrideHexKey?: string): Buffer {
   if (overrideHexKey !== undefined) {
     if (!/^[0-9a-fA-F]{64}$/.test(overrideHexKey)) {
@@ -16,26 +14,24 @@ function resolveEncryptionKeyBuffer(overrideHexKey?: string): Buffer {
   }
 
   const envKey = process.env.TOKEN_ENCRYPTION_KEY?.trim();
-  if (envKey && /^[0-9a-fA-F]{64}$/.test(envKey)) {
-    return Buffer.from(envKey, 'hex');
+  if (!envKey) {
+    throw new Error('TOKEN_ENCRYPTION_KEY is required for secure token storage');
   }
-
-  if (envKey && !/^[0-9a-fA-F]{64}$/.test(envKey)) {
+  if (!/^[0-9a-fA-F]{64}$/.test(envKey)) {
     throw new Error('TOKEN_ENCRYPTION_KEY must be a 64-character hex string (32 bytes)');
   }
-
-  // Runtime ephemeral in-memory key when TOKEN_ENCRYPTION_KEY is not configured in preview
-  if (!ephemeralFallbackKeyHex) {
-    ephemeralFallbackKeyHex = randomBytes(32).toString('hex');
-  }
-  return Buffer.from(ephemeralFallbackKeyHex, 'hex');
+  return Buffer.from(envKey, 'hex');
 }
 
 /**
  * Encrypts a plaintext token using AES-256-GCM with a random 12-byte IV.
  * Output format: `ivHex:authTagHex:cipherHex`
  */
-export function encryptToken(plaintext: string, overrideHexKey?: string): string {
+export function encryptToken(
+  plaintext: string,
+  overrideHexKey?: string,
+  associatedData?: string
+): string {
   if (!plaintext) {
     throw new Error('Cannot encrypt an empty token');
   }
@@ -46,6 +42,9 @@ export function encryptToken(plaintext: string, overrideHexKey?: string): string
     authTagLength: AUTH_TAG_LENGTH_BYTES,
   });
 
+  if (associatedData !== undefined) {
+    cipher.setAAD(Buffer.from(associatedData, 'utf8'));
+  }
   const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const authTag = cipher.getAuthTag();
 
@@ -56,7 +55,11 @@ export function encryptToken(plaintext: string, overrideHexKey?: string): string
  * Decrypts an `ivHex:authTagHex:cipherHex` payload using AES-256-GCM.
  * Throws if format is invalid, key mismatches, or authTag/ciphertext was tampered with.
  */
-export function decryptToken(encryptedPayload: string, overrideHexKey?: string): string {
+export function decryptToken(
+  encryptedPayload: string,
+  overrideHexKey?: string,
+  associatedData?: string
+): string {
   const parts = encryptedPayload.split(':');
   if (parts.length !== 3) {
     throw new Error('Invalid encrypted token format');
@@ -87,6 +90,9 @@ export function decryptToken(encryptedPayload: string, overrideHexKey?: string):
     authTagLength: AUTH_TAG_LENGTH_BYTES,
   });
   decipher.setAuthTag(authTag);
+  if (associatedData !== undefined) {
+    decipher.setAAD(Buffer.from(associatedData, 'utf8'));
+  }
 
   const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
   return decrypted.toString('utf8');

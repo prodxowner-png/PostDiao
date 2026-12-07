@@ -211,8 +211,6 @@ export function OwnerAdminConsoleView({
     if (user && !isDemoMode) {
       const token = await user.getIdToken();
       headers.Authorization = `Bearer ${token}`;
-    } else {
-      headers['x-demo-mode'] = '1';
     }
     return headers;
   }, [user, isDemoMode]);
@@ -222,6 +220,13 @@ export function OwnerAdminConsoleView({
       if (!silent) setLoading(true);
       else setRefreshing(true);
       setErrorMsg(null);
+      if (!user || isDemoMode) {
+        setData(null);
+        setErrorMsg('ต้องเข้าสู่ระบบด้วยบัญชีผู้ดูแลระบบที่ยืนยันอีเมลแล้ว จึงจะเข้าถึง Platform Admin ได้');
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
       try {
         const headers = await getAuthHeaders();
         const res = await apiFetch('/api/admin/bootstrap', { headers });
@@ -237,7 +242,7 @@ export function OwnerAdminConsoleView({
         setRefreshing(false);
       }
     },
-    [getAuthHeaders]
+    [getAuthHeaders, isDemoMode, user]
   );
 
   useEffect(() => {
@@ -280,8 +285,7 @@ export function OwnerAdminConsoleView({
         method: 'POST',
         headers,
         body: JSON.stringify({
-          email: user?.email || 'b.b.thodsawat@gmail.com',
-          fullName: user?.displayName || 'คุณทศวรรษ (Owner Admin)',
+          fullName: user?.displayName || 'Owner Admin',
         }),
       });
       await parseApiJsonResponse(res, 'เคลมสิทธิ์ Owner Admin ไม่สำเร็จ');

@@ -142,12 +142,13 @@ export async function executeSequentialPostTargetPublish(params: {
   baseCaption: string;
   media: MediaItem[];
   tokenVault: ReadonlyMap<string, string>;
+  tokenAad?: (target: PublishTargetInput) => string;
   adapters: PlatformPublisherAdapters;
   inngestRunId: string;
   attempt: number;
   logs: InngestJobLogEntry[];
 }): Promise<PublishTargetExecutionResult> {
-  const { target, baseCaption, media, tokenVault, adapters, inngestRunId, attempt, logs } = params;
+  const { target, baseCaption, media, tokenVault, tokenAad, adapters, inngestRunId, attempt, logs } = params;
   const statusHistory: TargetLifecycleStatus[] = ['pending', 'publishing'];
   const caption = target.customCaption.trim() || baseCaption.trim();
   const vaultKey = `${target.platform}:${target.platformAccountId}`;
@@ -179,7 +180,7 @@ export async function executeSequentialPostTargetPublish(params: {
       currentStage = 'token_decryption';
       let accessToken: string;
       try {
-        accessToken = decryptToken(encryptedPayload);
+        accessToken = decryptToken(encryptedPayload, undefined, tokenAad?.(target));
       } catch (decryptErr) {
         const reason =
           decryptErr instanceof Error ? decryptErr.message : 'Invalid encrypted token format';
@@ -242,37 +243,9 @@ export async function executeSequentialPostTargetPublish(params: {
       };
     }
 
-    // Sandbox execution when account uses seeded demo workspace without external OAuth token in vault
-    currentStage = 'platform_publish';
-    const simulatedPostId =
-      target.platform === 'facebook'
-        ? `${target.platformAccountId}_${Date.now().toString().slice(-8)}`
-        : target.platform === 'instagram'
-          ? `1799${Date.now().toString().slice(-10)}`
-          : `line_req_${randomUUID().slice(0, 8)}`;
-
-    currentStage = 'db_status_update';
-    statusHistory.push('published');
-    const publishedAt = new Date().toISOString();
-    pushLog(
-      'info',
-      'db_status_update',
-      `Sandbox target ${target.socialAccountId} transitioned pending -> publishing -> published (${simulatedPostId})`
-    );
-
-    return {
-      socialAccountId: target.socialAccountId,
-      platform: target.platform,
-      platformAccountId: target.platformAccountId,
-      status: 'published',
-      statusHistory,
-      platformPostId: simulatedPostId,
-      errorMessage: '',
-      failedStage: null,
-      publishedAt,
-      mode: 'sandbox',
-      tokenVerified: false,
-    };
+    // Protected publishing routes must never report a simulated publish as successful.
+    // Missing workspace-scoped credentials is a real failure, not a sandbox success.
+    throw new Error(`Workspace-scoped provider token is unavailable for ${target.platform} account ${target.platformAccountId}`);
   } catch (err) {
     statusHistory.push('failed');
     const cleanError = sanitizeWorkflowErrorMessage(
@@ -313,6 +286,7 @@ export async function executeInngestPublishingJob(params: {
   media: MediaItem[];
   targets: PublishTargetInput[];
   tokenVault: ReadonlyMap<string, string>;
+  tokenAad?: (target: PublishTargetInput) => string;
   adapters: PlatformPublisherAdapters;
 }): Promise<InngestPublishExecutionReport> {
   const inngestRunId = params.inngestRunId?.trim() || `inngest_run_${randomUUID().slice(0, 12)}`;
@@ -365,6 +339,7 @@ export async function executeInngestPublishingJob(params: {
         baseCaption: params.baseCaption,
         media: params.media,
         tokenVault: params.tokenVault,
+        tokenAad: params.tokenAad,
         adapters: params.adapters,
         inngestRunId,
         attempt,

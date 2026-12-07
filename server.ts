@@ -1,11 +1,11 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
-import { encryptToken, decryptToken } from './src/lib/crypto';
+import { buildWorkspaceProviderTokenAad, WorkspaceProviderTokenVault } from './src/lib/security/workspace-provider-token-vault';
 import {
   GeminiCaptionError,
   generateCaptionsInputSchema,
@@ -22,7 +22,6 @@ import { publishToFacebookPage } from './src/lib/platforms/facebook';
 import { publishToInstagramBusiness } from './src/lib/platforms/instagram';
 import {
   createQuickBoostCampaign,
-  fetchMetaConnectedAssets,
   normalizeObjectStoryId,
   toMinorCurrencyUnit,
   updateCampaignStatus,
@@ -37,7 +36,6 @@ import {
 } from './src/lib/ads/rule-schemas';
 import fs from 'node:fs';
 import firebaseConfig from './firebase-applet-config.json';
-import { getAdPreset } from './src/lib/ads/presets';
 import {
   BILLING_PLANS,
   FOUNDER_PASS_MAX_SEATS,
@@ -101,6 +99,12 @@ import {
   updateAdminSystemSetting,
 } from './src/lib/admin/store';
 import { listAdminAuditLogs } from './src/lib/admin/audit';
+import {
+  hasVerifiedAdminAccess,
+  resolveVerifiedAdminFromHeaders,
+} from './src/lib/admin/authorization';
+import { resolveVerifiedWorkspaceOwner, type WorkspaceAuthorizationResult } from './src/lib/auth/workspace-authorization';
+import { createFixedWindowRateLimiter } from './src/lib/security/rate-limit';
 import { getRuntimeSecretSync, invalidateSecretCache } from './src/lib/security/runtime-secrets';
 import { testSystemSecretConnection } from './src/lib/security/test-secret';
 import {
@@ -112,39 +116,9 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Server-side encrypted token vault (AES-256-GCM). Never exposed to client responses or Firestore.
-const encryptedTokenVault = new Map<string, string>();
-const oauthStateStore = new Map<string, { createdAt: number }>();
-let latestMetaSyncedAssets: {
-  syncedAt: string;
-  tokenExpiresAt: string;
-  socialAccounts: Array<{
-    platform: 'facebook' | 'instagram';
-    platformAccountId: string;
-    accountName: string;
-    avatarUrl: string;
-  }>;
-  adAccounts: Array<{
-    platformAdAccountId: string;
-    accountName: string;
-    currency: string;
-    accountStatus: number;
-  }>;
-} | null = null;
-
-const META_SCOPES = [
-  'pages_show_list',
-  'pages_read_engagement',
-  'pages_manage_posts',
-  'instagram_basic',
-  'instagram_content_publish',
-  'ads_read',
-  'ads_management',
-  'business_management',
-].join(',');
-
 async function startServer() {
   const app = express();
+  const workspaceTokenVault = new WorkspaceProviderTokenVault();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '4mb' }));
 
@@ -163,71 +137,119 @@ async function startServer() {
     }
   })();
 
-  type AiWorkspaceAuthResult =
-    | { ok: true; uid: string; demo: boolean }
-    | { ok: false; status: 401 | 403 | 503; code: string; message: string };
-
-  /** Verify Firebase ID token and prove workspace ownership through the user's
-   *  own Firestore security-rule-authorized read. Never trust workspaceId alone.
-   */
   async function authenticateAiWorkspace(
     req: express.Request,
-    workspaceId: string | undefined
-  ): Promise<AiWorkspaceAuthResult> {
-    const authHeader = String(req.headers.authorization || '').trim();
-    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    workspaceId: string | undefined,
+    options: { allowDemo?: boolean } = {}
+  ): Promise<WorkspaceAuthorizationResult> {
+    return resolveVerifiedWorkspaceOwner({
+      authorizationHeader: req.headers.authorization,
+      demoHeader: req.headers['x-demo-mode'],
+      workspaceId,
+      firebaseApiKey,
+      projectId: firebaseConfig.projectId,
+      databaseId: firebaseConfig.firestoreDatabaseId || '(default)',
+      // The demo header is never an authentication mechanism in Production.
+      allowDemo: options.allowDemo !== false && process.env.NODE_ENV !== 'production',
+    });
+  }
 
-    if (!idToken) {
-      const demoWorkspaceId = typeof workspaceId === 'string' ? workspaceId.trim() : '';
-      if (req.headers['x-demo-mode'] === '1' &&
-          (demoWorkspaceId === 'ws_demo_postdiao' || demoWorkspaceId === 'ws_demo_matchacraft')) {
-        return { ok: true, uid: 'demo', demo: true };
-      }
-      return { ok: false, status: 401, code: 'auth_required', message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน AI' };
+  const aiRateLimiter = createFixedWindowRateLimiter({
+    limit: 12,
+    windowMs: 60_000,
+    maxKeys: 5000,
+  });
+
+  async function readOwnedWorkspaceDocument(
+    req: express.Request,
+    identity: Extract<WorkspaceAuthorizationResult, { ok: true }>,
+    workspaceId: string,
+    collectionName: 'socialAccounts' | 'adAccounts' | 'posts' | 'adCampaigns' | 'automationRules',
+    documentId: string
+  ): Promise<Record<string, any> | null> {
+    const idToken = String(req.headers.authorization || '').startsWith('Bearer ')
+      ? String(req.headers.authorization).slice(7).trim()
+      : '';
+    if (!idToken || identity.demo) return null;
+
+    const projectId = firebaseConfig.projectId;
+    const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const documentPath =
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/workspaces/${encodeURIComponent(workspaceId)}/${collectionName}/${encodeURIComponent(documentId)}`;
+    const response = await fetch(documentPath, {
+      headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
+    });
+    if (response.status === 403 || response.status === 404) return null;
+    if (!response.ok) throw new Error('workspace_document_read_failed');
+
+    const document = (await response.json()) as {
+      fields?: Record<string, any>;
+    };
+    const fields = document.fields ?? {};
+    if (
+      fields.ownerId?.stringValue !== identity.uid ||
+      fields.workspaceId?.stringValue !== workspaceId
+    ) {
+      return null;
     }
+    return fields;
+  }
 
-    if (!firebaseApiKey || !workspaceId) {
-      return { ok: false, status: 403, code: 'workspace_required', message: 'ไม่พบ Workspace ที่ต้องการใช้งาน' };
-    }
+  async function getActiveWorkspaceDailyBudget(
+    req: express.Request,
+    identity: Extract<WorkspaceAuthorizationResult, { ok: true }>,
+    workspaceId: string,
+    adAccountId: string
+  ): Promise<number> {
+    const idToken = String(req.headers.authorization || '').slice(7).trim();
+    if (!idToken || identity.demo) throw new Error('workspace_auth_required');
 
-    try {
-      const lookup = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-        }
-      );
-      if (!lookup.ok) {
-        return { ok: false, status: 401, code: 'invalid_auth_token', message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' };
-      }
-      const identity = (await lookup.json()) as { users?: Array<{ localId?: string; emailVerified?: boolean }> };
-      const user = identity.users?.[0];
-      if (!user?.localId) {
-        return { ok: false, status: 401, code: 'invalid_auth_token', message: 'ไม่สามารถยืนยันตัวตนได้ กรุณาเข้าสู่ระบบใหม่' };
-      }
+    const projectId = firebaseConfig.projectId;
+    const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const parentPath =
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/workspaces/${encodeURIComponent(workspaceId)}`;
+    const response = await fetch(`${parentPath}:runQuery`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'adCampaigns' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'ownerId' },
+              op: 'EQUAL',
+              value: { stringValue: identity.uid },
+            },
+          },
+        },
+      }),
+    });
+    if (!response.ok) throw new Error('workspace_campaign_query_failed');
 
-      const projectId = firebaseConfig.projectId;
-      const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
-      const documentPath = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/workspaces/${encodeURIComponent(workspaceId)}`;
-      const workspaceResponse = await fetch(documentPath, {
-        headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
-      });
-      if (workspaceResponse.status === 404 || workspaceResponse.status === 403) {
-        return { ok: false, status: 403, code: 'workspace_access_denied', message: 'คุณไม่มีสิทธิ์ใช้งาน Workspace นี้' };
+    const rows = (await response.json()) as Array<{
+      document?: {
+        fields?: Record<string, any>;
+      };
+    }>;
+    return rows.reduce((total, row) => {
+      const fields = row.document?.fields;
+      if (
+        !fields ||
+        fields.ownerId?.stringValue !== identity.uid ||
+        fields.workspaceId?.stringValue !== workspaceId ||
+        fields.adAccountId?.stringValue !== adAccountId ||
+        fields.status?.stringValue !== 'active'
+      ) {
+        return total;
       }
-      if (!workspaceResponse.ok) {
-        return { ok: false, status: 503, code: 'workspace_verification_unavailable', message: 'ไม่สามารถตรวจสอบสิทธิ์ Workspace ได้ กรุณาลองใหม่' };
-      }
-      const document = (await workspaceResponse.json()) as { fields?: { ownerId?: { stringValue?: string } } };
-      if (document.fields?.ownerId?.stringValue !== user.localId) {
-        return { ok: false, status: 403, code: 'workspace_access_denied', message: 'คุณไม่มีสิทธิ์ใช้งาน Workspace นี้' };
-      }
-      return { ok: true, uid: user.localId, demo: false };
-    } catch {
-      return { ok: false, status: 503, code: 'auth_verification_unavailable', message: 'ระบบตรวจสอบตัวตนขัดข้อง กรุณาลองใหม่' };
-    }
+      const budget = Number(fields.dailyBudget?.integerValue ?? fields.dailyBudget?.doubleValue ?? 0);
+      if (!Number.isFinite(budget) || budget < 0) throw new Error('invalid_campaign_budget');
+      return total + budget;
+    }, 0);
   }
 
   async function resolveVerifiedAdmin(req: express.Request): Promise<{
@@ -235,49 +257,26 @@ async function startServer() {
     email: string | null;
     isDemoAdmin: boolean;
   }> {
-    const authHeader = String(req.headers.authorization || '').trim();
-    if (authHeader.startsWith('Bearer ') && firebaseApiKey) {
-      const idToken = authHeader.slice(7).trim();
-      if (idToken.length > 20) {
-        try {
-          const verifyRes = await fetch(
-            `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ idToken }),
-            }
-          );
-          if (verifyRes.ok) {
-            const verifyJson = (await verifyRes.json()) as {
-              users?: Array<{ email?: string; emailVerified?: boolean }>;
-            };
-            const fbUser = verifyJson.users?.[0];
-            if (fbUser?.email && fbUser.emailVerified) {
-              return {
-                isAdmin: isAdminEmail(fbUser.email),
-                email: fbUser.email,
-                isDemoAdmin: false,
-              };
-            }
+    return resolveVerifiedAdminFromHeaders(
+      req.headers,
+      firebaseApiKey,
+      async (idToken, apiKey) => {
+        const verifyRes = await fetch(
+          `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken }),
           }
-        } catch {
-          return { isAdmin: false, email: null, isDemoAdmin: false };
-        }
-      }
-      return { isAdmin: false, email: null, isDemoAdmin: false };
-    }
-
-    // Preview Demo Mode allows testing /admin/payments against demo slips only
-    if (req.headers['x-demo-mode'] === '1') {
-      return {
-        isAdmin: true,
-        email: 'demo-owner@postdiao.app',
-        isDemoAdmin: true,
-      };
-    }
-
-    return { isAdmin: false, email: null, isDemoAdmin: false };
+        );
+        if (!verifyRes.ok) return null;
+        const verifyJson = (await verifyRes.json()) as {
+          users?: Array<{ email?: string; emailVerified?: boolean }>;
+        };
+        return verifyJson.users?.[0] ?? null;
+      },
+      isAdminEmail
+    );
   }
 
   // 1a. Non-secret Gemini AI configuration status (for fail-fast UI warning if GEMINI_API_KEY is missing)
@@ -298,6 +297,14 @@ async function startServer() {
     const identity = await authenticateAiWorkspace(req, workspaceId);
     if (!identity.ok) {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+    const rateLimitKey = `${identity.uid}:${workspaceId}`;
+    if (!aiRateLimiter.consume(rateLimitKey)) {
+      res.setHeader('Retry-After', String(aiRateLimiter.retryAfterSeconds(rateLimitKey)));
+      return res.status(429).json({
+        error: 'เรียกใช้งาน AI ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่',
+        code: 'ai_rate_limit_exceeded',
+      });
     }
     if (!isGeminiApiKeyConfigured(process.env.GEMINI_API_KEY)) {
       console.warn(
@@ -353,6 +360,14 @@ async function startServer() {
     if (!identity.ok) {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
+    const rateLimitKey = `${identity.uid}:${workspaceId}`;
+    if (!aiRateLimiter.consume(rateLimitKey)) {
+      res.setHeader('Retry-After', String(aiRateLimiter.retryAfterSeconds(rateLimitKey)));
+      return res.status(429).json({
+        error: 'เรียกใช้งาน AI ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่',
+        code: 'ai_rate_limit_exceeded',
+      });
+    }
     const effectiveGeminiKey =
       getRuntimeSecretSync('GEMINI_API_KEY') ?? process.env.GEMINI_API_KEY;
     if (!isGeminiApiKeyConfigured(effectiveGeminiKey)) {
@@ -401,160 +416,35 @@ async function startServer() {
     }
   });
 
-  // 2. Meta OAuth Start (CSRF state cookie)
-  app.get('/api/oauth/meta/start', (req, res) => {
-    const appId = process.env.META_APP_ID?.trim();
-    const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  // Meta OAuth is temporarily fail-closed. The callback cannot safely assign
+  // credentials to a Workspace until OAuth state is bound to verified user/workspace
+  // identity and consumed from durable storage (F-12).
+  app.get('/api/oauth/meta/start', (_req, res) =>
+    res.status(503).json({
+      error: 'การเชื่อมต่อ Meta ถูกปิดชั่วคราวระหว่างปรับปรุงการผูก OAuth กับ Workspace',
+      code: 'meta_oauth_workspace_binding_required',
+    })
+  );
 
-    if (!appId) {
-      return res.status(400).json({
-        error:
-          'ยังไม่ได้ตั้งค่า META_APP_ID และ META_APP_SECRET ใน Settings > Secrets ของโปรเจกต์ — คุณสามารถใช้งานบัญชีสาธิตหรือเพิ่มคีย์ Meta App เพื่อเชื่อมต่อเพจจริงได้',
-      });
+  app.get('/api/oauth/meta/callback', (_req, res) =>
+    res.redirect('/?view=connections&meta_error=workspace_binding_required')
+  );
+
+  app.get('/api/oauth/meta/synced', async (req, res) => {
+    const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
-
-    const state = randomBytes(24).toString('hex');
-    oauthStateStore.set(state, { createdAt: Date.now() });
-
-    const redirectUri = `${appUrl}/api/oauth/meta/callback`;
-    const oauthUrl = new URL('https://www.facebook.com/v21.0/dialog/oauth');
-    oauthUrl.searchParams.set('client_id', appId);
-    oauthUrl.searchParams.set('redirect_uri', redirectUri);
-    oauthUrl.searchParams.set('state', state);
-    oauthUrl.searchParams.set('scope', META_SCOPES);
-    oauthUrl.searchParams.set('response_type', 'code');
-
-    res.setHeader(
-      'Set-Cookie',
-      `meta_oauth_state=${state}; HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=600`
-    );
-
-    return res.json({ url: oauthUrl.toString() });
-  });
-
-  // 3. Meta OAuth Callback (verifies CSRF state, encrypts Page & User tokens separately)
-  app.get('/api/oauth/meta/callback', async (req, res) => {
-    const code = typeof req.query.code === 'string' ? req.query.code : '';
-    const state = typeof req.query.state === 'string' ? req.query.state : '';
-
-    const stored = state ? oauthStateStore.get(state) : undefined;
-    oauthStateStore.delete(state);
-
-    if (!code || !stored || Date.now() - stored.createdAt > 10 * 60 * 1000) {
-      return res.redirect('/?view=connections&meta_error=invalid_state');
-    }
-
-    const appId = process.env.META_APP_ID?.trim();
-    const appSecret = process.env.META_APP_SECRET?.trim();
-    const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-
-    if (!appId || !appSecret) {
-      return res.redirect('/?view=connections&meta_error=missing_config');
-    }
-
-    try {
-      const redirectUri = `${appUrl}/api/oauth/meta/callback`;
-      const shortUrl = new URL('https://graph.facebook.com/v21.0/oauth/access_token');
-      shortUrl.searchParams.set('client_id', appId);
-      shortUrl.searchParams.set('client_secret', appSecret);
-      shortUrl.searchParams.set('redirect_uri', redirectUri);
-      shortUrl.searchParams.set('code', code);
-
-      const shortRes = await fetch(shortUrl.toString());
-      const shortData = (await shortRes.json()) as { access_token?: string };
-      if (!shortRes.ok || !shortData.access_token) {
-        return res.redirect('/?view=connections&meta_error=token_exchange');
-      }
-
-      const longUrl = new URL('https://graph.facebook.com/v21.0/oauth/access_token');
-      longUrl.searchParams.set('grant_type', 'fb_exchange_token');
-      longUrl.searchParams.set('client_id', appId);
-      longUrl.searchParams.set('client_secret', appSecret);
-      longUrl.searchParams.set('fb_exchange_token', shortData.access_token);
-
-      const longRes = await fetch(longUrl.toString());
-      const longData = (await longRes.json()) as { access_token?: string };
-      const longUserToken = longData.access_token ?? shortData.access_token;
-
-      // Store encrypted User Token in server vault for Ad Accounts
-      encryptedTokenVault.set('meta_user_latest', encryptToken(longUserToken));
-
-      // Fetch real Facebook Pages (with separate Page Access Tokens), Instagram Business accounts, and Ad Accounts
-      const tokenExpiresAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
-      try {
-        const assets = await fetchMetaConnectedAssets(longUserToken);
-        const syncedSocials: Array<{
-          platform: 'facebook' | 'instagram';
-          platformAccountId: string;
-          accountName: string;
-          avatarUrl: string;
-        }> = [];
-
-        for (const page of assets.pages) {
-          encryptedTokenVault.set(`facebook:${page.id}`, encryptToken(page.accessToken));
-          syncedSocials.push({
-            platform: 'facebook',
-            platformAccountId: page.id,
-            accountName: page.name,
-            avatarUrl: page.avatarUrl,
-          });
-          if (page.instagramBusinessAccount) {
-            encryptedTokenVault.set(
-              `instagram:${page.instagramBusinessAccount.id}`,
-              encryptToken(page.accessToken)
-            );
-            syncedSocials.push({
-              platform: 'instagram',
-              platformAccountId: page.instagramBusinessAccount.id,
-              accountName: page.instagramBusinessAccount.name,
-              avatarUrl: page.instagramBusinessAccount.avatarUrl,
-            });
-          }
-        }
-
-        for (const adAcc of assets.adAccounts) {
-          encryptedTokenVault.set(`ad:${adAcc.id}`, encryptToken(longUserToken));
-        }
-
-        latestMetaSyncedAssets = {
-          syncedAt: new Date().toISOString(),
-          tokenExpiresAt,
-          socialAccounts: syncedSocials,
-          adAccounts: assets.adAccounts.map((a) => ({
-            platformAdAccountId: a.id,
-            accountName: a.name,
-            currency: a.currency,
-            accountStatus: a.accountStatus,
-          })),
-        };
-      } catch {
-        latestMetaSyncedAssets = {
-          syncedAt: new Date().toISOString(),
-          tokenExpiresAt,
-          socialAccounts: [],
-          adAccounts: [],
-        };
-      }
-
-      return res.redirect('/?view=connections&meta=connected');
-    } catch {
-      return res.redirect('/?view=connections&meta_error=unexpected');
-    }
-  });
-
-  // 3b. Non-secret Meta Synced Assets Snapshot (zero tokens returned to client)
-  app.get('/api/oauth/meta/synced', (_req, res) => {
-    if (!latestMetaSyncedAssets) {
-      return res.json({ synced: false, socialAccounts: [], adAccounts: [] });
-    }
-    return res.json({
-      synced: true,
-      ...latestMetaSyncedAssets,
+    return res.status(503).json({
+      error: 'การซิงก์บัญชี Meta ถูกปิดชั่วคราวระหว่างปรับปรุงการจัดเก็บ Token แบบแยก Workspace',
+      code: 'meta_workspace_scope_unavailable',
     });
   });
 
   // 4. LINE OA Token Verification & Encrypted Vault Storage
   const lineConnectSchema = z.object({
+    workspaceId: z.string().trim().min(1).max(128),
     channelAccessToken: z.string().trim().min(20, 'กรุณากรอก LINE Channel Access Token ให้ถูกต้อง'),
   });
 
@@ -566,10 +456,21 @@ async function startServer() {
       });
     }
 
+    const identity = await authenticateAiWorkspace(req, parsed.data.workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+
     try {
       const info = await fetchLineAccountAndQuota(parsed.data.channelAccessToken);
-      const encrypted = encryptToken(parsed.data.channelAccessToken);
-      encryptedTokenVault.set(`line:${info.userId}`, encrypted);
+      await workspaceTokenVault.upsertToken({
+        workspaceId: parsed.data.workspaceId,
+        provider: 'line',
+        accountId: info.userId,
+        tokenKind: 'channel_access',
+        token: parsed.data.channelAccessToken,
+        actorUid: identity.uid,
+      });
 
       // Return ONLY non-sensitive metadata and quota (zero tokens in response)
       return res.json({
@@ -591,6 +492,12 @@ async function startServer() {
         },
       });
     } catch (err) {
+      if (err instanceof Error && err.message.startsWith('supabase_provider_token_store_')) {
+        return res.status(503).json({
+          error: 'ไม่สามารถบันทึก Token อย่างปลอดภัยได้ กรุณาตรวจสอบการตั้งค่า Supabase ฝั่งเซิร์ฟเวอร์',
+          code: 'workspace_token_store_unavailable',
+        });
+      }
       return res.status(400).json({
         error: err instanceof Error ? err.message : 'เชื่อมต่อ LINE OA ไม่สำเร็จ',
       });
@@ -608,6 +515,34 @@ async function startServer() {
       });
     }
 
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+
+    for (const target of parsed.data.targets) {
+      let accountFields;
+      try {
+        accountFields = await readOwnedWorkspaceDocument(
+          req,
+          identity,
+          workspaceId!,
+          'socialAccounts',
+          target.socialAccountId
+        );
+      } catch {
+        return res.status(503).json({ error: 'ไม่สามารถตรวจสอบบัญชีโซเชียลใน Workspace ได้', code: 'social_account_verification_failed' });
+      }
+      if (
+        !accountFields ||
+        accountFields.platform?.stringValue !== target.platform ||
+        accountFields.platformAccountId?.stringValue !== target.platformAccountId ||
+        accountFields.isActive?.booleanValue !== true
+      ) {
+        return res.status(403).json({ error: 'บัญชีโซเชียลนี้ไม่ได้อยู่ใน Workspace หรือไม่พร้อมใช้งาน', code: 'social_account_access_denied' });
+      }
+    }
+
     const { baseCaption, media, mode, scheduledAt, targets } = parsed.data;
     if (mode !== 'draft') {
       const access = checkServerWorkspaceAccess(workspaceId, 'post_publish');
@@ -619,12 +554,13 @@ async function startServer() {
       }
     }
 
-    const requestedIdempotencyKey =
+    const clientIdempotencyKey =
       typeof req.body?.idempotency_key === 'string' && req.body.idempotency_key.trim()
         ? req.body.idempotency_key.trim()
         : typeof req.body?.idempotencyKey === 'string' && req.body.idempotencyKey.trim()
           ? req.body.idempotencyKey.trim()
           : randomUUID();
+    const requestedIdempotencyKey = `${workspaceId}:${clientIdempotencyKey}`;
     const requestedInngestRunId =
       typeof req.body?.inngest_run_id === 'string' && req.body.inngest_run_id.trim()
         ? req.body.inngest_run_id.trim()
@@ -636,6 +572,18 @@ async function startServer() {
         ? Math.max(1, Math.floor(req.body.attempt))
         : 1;
 
+    let workspaceTokens = new Map<string, string>();
+    if (mode === 'now') {
+      try {
+        workspaceTokens = await workspaceTokenVault.getWorkspaceTokenMap(workspaceId!);
+      } catch {
+        return res.status(503).json({
+          error: 'ระบบจัดเก็บ Token ของ Workspace ยังไม่พร้อม กรุณาตรวจสอบการตั้งค่า Supabase ฝั่งเซิร์ฟเวอร์',
+          code: 'workspace_token_store_unavailable',
+        });
+      }
+    }
+
     const executionReport = await executeInngestPublishingJob({
       inngestRunId: requestedInngestRunId,
       idempotencyKey: requestedIdempotencyKey,
@@ -645,7 +593,14 @@ async function startServer() {
       baseCaption,
       media,
       targets,
-      tokenVault: encryptedTokenVault,
+      tokenVault: workspaceTokens,
+      tokenAad: (target) =>
+        buildWorkspaceProviderTokenAad({
+          workspaceId: workspaceId!,
+          provider: target.platform,
+          accountId: target.platformAccountId,
+          tokenKind: target.platform === 'line' ? 'channel_access' : 'page_access',
+        }),
       adapters: {
         facebook: publishToFacebookPage,
         instagram: publishToInstagramBusiness,
@@ -654,8 +609,7 @@ async function startServer() {
     });
 
     recordPublishedPostToAdminQueue({
-      userEmail: typeof req.body?.userEmail === 'string' ? req.body.userEmail : undefined,
-      userName: typeof req.body?.userName === 'string' ? req.body.userName : undefined,
+      userEmail: identity.email,
       contentText: baseCaption,
       mediaUrls: media.map((m) => m.url),
       platforms: targets.map((t) => (t.platform === 'line' ? 'line_oa' : t.platform)),
@@ -682,7 +636,11 @@ async function startServer() {
 
   // 6. Quick Boost Safe Launch (Enforces workspace access, idempotency_key deduplication, >= 50 THB, daily_spend_cap, minor currency units)
   const quickBoostBodySchema = z.object({
-    workspaceId: z.string().trim().optional(),
+    workspaceId: z.string().trim().min(1).max(128),
+    adAccountId: z.string().trim().min(1).max(128),
+    socialAccountId: z.string().trim().min(1).max(128),
+    postId: z.string().trim().min(1).max(128),
+    postTargetId: z.string().trim().min(1).max(128),
     idempotencyKey: z.string().trim().min(1).max(200).optional(),
     idempotency_key: z.string().trim().min(1).max(200).optional(),
     inngestRunId: z.string().trim().min(1).max(128).optional(),
@@ -693,10 +651,7 @@ async function startServer() {
     campaignName: z.string().trim().min(2).max(160),
     presetKey: z.enum(['messages', 'engagement', 'local_awareness']),
     dailyBudget: z.number().min(50, 'งบประมาณโฆษณาขั้นต่ำ 50 บาทต่อวัน'),
-    currency: z.string().default('THB'),
     durationDays: z.number().int().min(1).max(30),
-    currentActiveDailyBudget: z.number().min(0),
-    dailySpendCap: z.number().min(50),
     geoLocation: z
       .object({
         lat: z.number().min(-90).max(90),
@@ -715,6 +670,67 @@ async function startServer() {
     }
 
     const data = parsed.data;
+    const identity = await authenticateAiWorkspace(req, data.workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+    let adAccountFields: Record<string, any> | null;
+    let socialAccountFields: Record<string, any> | null;
+    let postFields: Record<string, any> | null;
+    try {
+      [adAccountFields, socialAccountFields, postFields] = await Promise.all([
+        readOwnedWorkspaceDocument(req, identity, data.workspaceId, 'adAccounts', data.adAccountId),
+        readOwnedWorkspaceDocument(req, identity, data.workspaceId, 'socialAccounts', data.socialAccountId),
+        readOwnedWorkspaceDocument(req, identity, data.workspaceId, 'posts', data.postId),
+      ]);
+    } catch {
+      return res.status(503).json({ error: 'ไม่สามารถตรวจสอบทรัพยากรใน Workspace ได้', code: 'workspace_resource_verification_failed' });
+    }
+    const postTargets = postFields?.targets?.arrayValue?.values ?? [];
+    const matchingPostTarget = postTargets.some((entry: any) => {
+      const fields = entry?.mapValue?.fields ?? {};
+      return (
+        fields.id?.stringValue === data.postTargetId &&
+        fields.socialAccountId?.stringValue === data.socialAccountId &&
+        fields.platform?.stringValue === 'facebook' &&
+        fields.platformPostId?.stringValue === data.platformPostId &&
+        fields.status?.stringValue === 'published'
+      );
+    });
+    if (
+      !adAccountFields ||
+      adAccountFields.platformAdAccountId?.stringValue !== data.platformAdAccountId ||
+      adAccountFields.isActive?.booleanValue !== true ||
+      !socialAccountFields ||
+      socialAccountFields.platform?.stringValue !== 'facebook' ||
+      socialAccountFields.platformAccountId?.stringValue !== data.pageId ||
+      socialAccountFields.isActive?.booleanValue !== true ||
+      !postFields ||
+      !matchingPostTarget
+    ) {
+      return res.status(403).json({ error: 'บัญชีโฆษณา เพจ หรือโพสต์นี้ไม่ได้อยู่ใน Workspace หรือไม่พร้อมใช้งาน', code: 'ad_account_access_denied' });
+    }
+
+    const dailySpendCap = Number(
+      adAccountFields.dailySpendCap?.integerValue ?? adAccountFields.dailySpendCap?.doubleValue ?? 0
+    );
+    const currency = adAccountFields.currency?.stringValue || '';
+    if (!Number.isFinite(dailySpendCap) || dailySpendCap < 50 || !/^[A-Z]{3,6}$/.test(currency)) {
+      return res.status(503).json({ error: 'ข้อมูลเพดานงบหรือสกุลเงินของบัญชีโฆษณาไม่ถูกต้อง', code: 'invalid_ad_account_limits' });
+    }
+
+    let currentActiveDailyBudget: number;
+    try {
+      currentActiveDailyBudget = await getActiveWorkspaceDailyBudget(
+        req,
+        identity,
+        data.workspaceId,
+        data.adAccountId
+      );
+    } catch {
+      return res.status(503).json({ error: 'ไม่สามารถตรวจสอบงบแคมเปญที่ใช้งานอยู่ได้', code: 'active_budget_verification_failed' });
+    }
+
     const access = checkServerWorkspaceAccess(data.workspaceId, 'post_publish');
     if (!access.allowed) {
       return res.status(402).json({
@@ -723,17 +739,18 @@ async function startServer() {
       });
     }
 
-    const canonicalIdempotencyKey = resolveAdLaunchIdempotencyKey({
-      idempotencyKey: data.idempotencyKey,
-      idempotency_key: data.idempotency_key,
-      workspaceId: data.workspaceId,
-      platformAdAccountId: data.platformAdAccountId,
-      pageId: data.pageId,
-      platformPostId: data.platformPostId,
-      presetKey: data.presetKey,
-      dailyBudget: data.dailyBudget,
-      durationDays: data.durationDays,
-    });
+    const explicitClientIdempotencyKey = data.idempotencyKey ?? data.idempotency_key;
+    const canonicalIdempotencyKey = explicitClientIdempotencyKey
+      ? `${data.workspaceId}:${explicitClientIdempotencyKey}`
+      : resolveAdLaunchIdempotencyKey({
+          workspaceId: data.workspaceId,
+          platformAdAccountId: data.platformAdAccountId,
+          pageId: data.pageId,
+          platformPostId: data.platformPostId,
+          presetKey: data.presetKey,
+          dailyBudget: data.dailyBudget,
+          durationDays: data.durationDays,
+        });
 
     // Idempotency Guard: If this exact idempotency_key already succeeded, return the existing campaign without re-charging budget or creating a duplicate campaign!
     const existingLaunch = globalAdLaunchIdempotencyRegistry.getSucceeded(canonicalIdempotencyKey);
@@ -742,71 +759,65 @@ async function startServer() {
     }
 
     const capCheck = checkDailySpendCap({
-      currentActiveDailyBudget: data.currentActiveDailyBudget,
+      currentActiveDailyBudget,
       newDailyBudget: data.dailyBudget,
-      dailySpendCap: data.dailySpendCap,
+      dailySpendCap,
     });
 
     if (!capCheck.allowed) {
       return res.status(400).json({
-        error: `งบรวมต่อวัน (${capCheck.projectedTotal.toLocaleString()} บาท) เกินเพดานที่ตั้งไว้ (${data.dailySpendCap.toLocaleString()} บาท) — คงเหลือวงเงินเพิ่มได้ ${capCheck.remaining.toLocaleString()} บาท`,
+        error: `งบรวมต่อวัน (${capCheck.projectedTotal.toLocaleString()} บาท) เกินเพดานที่ตั้งไว้ (${dailySpendCap.toLocaleString()} บาท) — คงเหลือวงเงินเพิ่มได้ ${capCheck.remaining.toLocaleString()} บาท`,
       });
     }
 
-    const minorBudget = toMinorCurrencyUnit(data.dailyBudget, data.currency);
+    const minorBudget = toMinorCurrencyUnit(data.dailyBudget, currency);
     const objectStoryId = normalizeObjectStoryId(data.pageId, data.platformPostId);
-    const preset = getAdPreset(data.presetKey);
-
-    const encryptedUserToken =
-      encryptedTokenVault.get(`ad:${data.platformAdAccountId}`) ??
-      encryptedTokenVault.get('meta_user_latest');
+    let userAccessToken: string | null;
+    try {
+      userAccessToken = await workspaceTokenVault.getToken({
+        workspaceId: data.workspaceId,
+        provider: 'meta',
+        accountId: data.platformAdAccountId,
+        tokenKind: 'user_access',
+      });
+    } catch {
+      return res.status(503).json({
+        error: 'ระบบจัดเก็บ Token ของ Workspace ยังไม่พร้อม กรุณาตรวจสอบการตั้งค่า Supabase ฝั่งเซิร์ฟเวอร์',
+        code: 'workspace_token_store_unavailable',
+      });
+    }
+    if (!userAccessToken) {
+      return res.status(503).json({
+        error: 'ยังไม่มี Token ของ Meta ที่ผูกกับ Workspace นี้อย่างปลอดภัย',
+        code: 'workspace_meta_token_unavailable',
+      });
+    }
 
     try {
       const envelope = await globalAdLaunchIdempotencyRegistry.executeIdempotentLaunch({
         idempotencyKey: canonicalIdempotencyKey,
         inngestRunId: data.inngest_run_id ?? data.inngestRunId,
         launcher: async () => {
-          if (encryptedUserToken) {
-            const userAccessToken = decryptToken(encryptedUserToken);
-            if (!userAccessToken || userAccessToken.trim().length < 8) {
-              throw new Error('Meta Ad Account access token is empty or invalid after decryption');
-            }
-            const launched = await createQuickBoostCampaign({
-              platformAdAccountId: data.platformAdAccountId,
-              userAccessToken: userAccessToken.trim(),
-              pageId: data.pageId,
-              platformPostId: data.platformPostId,
-              campaignName: data.campaignName,
-              presetKey: data.presetKey,
-              dailyBudget: data.dailyBudget,
-              currency: data.currency,
-              durationDays: data.durationDays,
-              geoLocation: data.geoLocation,
-            });
-            return {
-              ...launched,
-              dailyBudgetMinor: minorBudget,
-              objectStoryId,
-              mode: 'live' as const,
-            };
+          if (!userAccessToken || userAccessToken.trim().length < 8) {
+            throw new Error('Meta Ad Account access token is empty or invalid after decryption');
           }
-
-          const now = new Date();
-          const endTime = new Date(
-            now.getTime() + data.durationDays * 24 * 60 * 60 * 1000
-          ).toISOString();
-
+          const launched = await createQuickBoostCampaign({
+            platformAdAccountId: data.platformAdAccountId,
+            userAccessToken: userAccessToken.trim(),
+            pageId: data.pageId,
+            platformPostId: data.platformPostId,
+            campaignName: data.campaignName,
+            presetKey: data.presetKey,
+            dailyBudget: data.dailyBudget,
+            currency,
+            durationDays: data.durationDays,
+            geoLocation: data.geoLocation,
+          });
           return {
-            platformCampaignId: `2385${Date.now().toString().slice(-10)}`,
-            platformAdSetId: `2386${Date.now().toString().slice(-10)}`,
-            platformCreativeId: `2387${Date.now().toString().slice(-10)}`,
-            platformAdId: `2388${Date.now().toString().slice(-10)}`,
-            objective: preset.objective,
-            startTime: now.toISOString(),
-            endTime,
+            ...launched,
             dailyBudgetMinor: minorBudget,
             objectStoryId,
-            mode: 'sandbox' as const,
+            mode: 'live' as const,
           };
         },
       });
@@ -828,20 +839,66 @@ async function startServer() {
       return res.status(400).json({ error: 'สถานะไม่ถูกต้อง' });
     }
 
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+
+    const campaignId =
+      typeof req.body?.campaignId === 'string' ? req.body.campaignId.trim() : '';
+    const campaignFields = campaignId
+      ? await readOwnedWorkspaceDocument(req, identity, workspaceId!, 'adCampaigns', campaignId).catch(() => null)
+      : null;
+    if (
+      !campaignFields ||
+      campaignFields.platformCampaignId?.stringValue !== req.params.platformCampaignId
+    ) {
+      return res.status(403).json({ error: 'แคมเปญนี้ไม่ได้อยู่ใน Workspace ที่ระบุ', code: 'campaign_access_denied' });
+    }
+
     const platformAdAccountId =
       typeof req.body?.platformAdAccountId === 'string'
         ? req.body.platformAdAccountId.trim()
         : '';
-    const encryptedUserToken =
-      (platformAdAccountId ? encryptedTokenVault.get(`ad:${platformAdAccountId}`) : undefined) ??
-      encryptedTokenVault.get('meta_user_latest');
+    const campaignAdAccountId = campaignFields.adAccountId?.stringValue || '';
+    const adAccountFields = campaignAdAccountId
+      ? await readOwnedWorkspaceDocument(req, identity, workspaceId!, 'adAccounts', campaignAdAccountId).catch(() => null)
+      : null;
+    if (!adAccountFields || adAccountFields.platformAdAccountId?.stringValue !== platformAdAccountId) {
+      return res.status(403).json({ error: 'บัญชีโฆษณาไม่ตรงกับแคมเปญใน Workspace', code: 'campaign_ad_account_mismatch' });
+    }
 
-    if (encryptedUserToken) {
+    let userAccessToken: string | null = null;
+    if (platformAdAccountId) {
+      try {
+        userAccessToken = await workspaceTokenVault.getToken({
+          workspaceId: workspaceId!,
+          provider: 'meta',
+          accountId: platformAdAccountId,
+          tokenKind: 'user_access',
+        });
+      } catch {
+        return res.status(503).json({
+          error: 'ระบบจัดเก็บ Token ของ Workspace ยังไม่พร้อม กรุณาตรวจสอบการตั้งค่า Supabase ฝั่งเซิร์ฟเวอร์',
+          code: 'workspace_token_store_unavailable',
+        });
+      }
+    }
+    if (!userAccessToken) {
+      return res.status(503).json({
+        error: 'ยังไม่มี Token ของ Meta ที่ผูกกับ Workspace นี้อย่างปลอดภัย',
+        code: 'workspace_meta_token_unavailable',
+      });
+    }
+
+    if (userAccessToken) {
       try {
         await updateCampaignStatus(
           req.params.platformCampaignId,
           status,
-          decryptToken(encryptedUserToken)
+          userAccessToken
         );
       } catch (err) {
         return res.status(503).json({
@@ -853,15 +910,33 @@ async function startServer() {
     return res.json({
       ok: true,
       status: status.toLowerCase(),
-      mode: encryptedUserToken ? 'live' : 'sandbox',
+      mode: 'live',
     });
   });
 
   // 7b. Update Automation Rule (PATCH /api/ads/rules/:id)
-  app.patch('/api/ads/rules/:id', (req, res) => {
+  app.patch('/api/ads/rules/:id', async (req, res) => {
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+
     const ruleId = String(req.params.id ?? '').trim();
     if (!ruleId || !/^[a-zA-Z0-9_-]{1,128}$/.test(ruleId)) {
       return res.status(400).json({ error: 'รหัสกฎอัตโนมัติไม่ถูกต้อง' });
+    }
+
+    const ruleFields = await readOwnedWorkspaceDocument(
+      req,
+      identity,
+      workspaceId!,
+      'automationRules',
+      ruleId
+    ).catch(() => null);
+    if (!ruleFields) {
+      return res.status(403).json({ error: 'กฎนี้ไม่ได้อยู่ใน Workspace ที่ระบุ', code: 'automation_rule_access_denied' });
     }
 
     const parsed = automationRuleInputSchema.safeParse(req.body);
@@ -880,9 +955,13 @@ async function startServer() {
   });
 
   // 8. Autonomous Worker Evaluator (Stop-Loss & Auto-Boost Engine + checkWorkspaceAccess guard)
-  app.post('/api/ads/evaluate-workers', (req, res) => {
+  app.post('/api/ads/evaluate-workers', async (req, res) => {
     const workspaceId =
       typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
     const access = checkServerWorkspaceAccess(workspaceId, 'bot_worker');
     if (!access.allowed) {
       return res.status(402).json({
@@ -1101,22 +1180,22 @@ async function startServer() {
   });
 
   // 9. Subscription & PromptPay QR Billing API Routes
-  app.get('/api/billing/status', (req, res) => {
+  app.get('/api/billing/status', async (req, res) => {
     const workspaceId =
       typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim()
         ? req.query.workspaceId.trim()
-        : 'ws_demo_postdiao';
-    const workspaceName =
-      typeof req.query.workspaceName === 'string' ? req.query.workspaceName.trim() : undefined;
-    const ownerId =
-      typeof req.query.ownerId === 'string' ? req.query.ownerId.trim() : undefined;
-
+        : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+    const verifiedWorkspaceId = workspaceId!;
     const subscription = getOrCreateWorkspaceSubscription({
-      workspaceId,
-      ownerId,
-      workspaceName,
+      workspaceId: verifiedWorkspaceId,
+      ownerId: identity.uid,
+      workspaceName: identity.workspaceName,
     });
-    const slips = listWorkspacePaymentSlips(workspaceId);
+    const slips = listWorkspacePaymentSlips(verifiedWorkspaceId);
     const founderPass = getFounderPassStats();
 
     return res.json({
@@ -1148,13 +1227,72 @@ async function startServer() {
     updatedAt: z.string(),
   });
 
-  app.post('/api/billing/sync-workspace', (req, res) => {
-    const parsed = syncSubscriptionSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: 'ข้อมูลสถานะแพ็กเกจไม่ถูกต้อง' });
+  app.post('/api/billing/sync-workspace', async (req, res) => {
+    // The client may request a refresh, but cannot submit entitlement fields.
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
-    const synced = syncWorkspaceSubscription(parsed.data);
-    return res.json({ ok: true, subscription: synced });
+
+    const idToken = String(req.headers.authorization || '').slice(7).trim();
+    const projectId = firebaseConfig.projectId;
+    const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const subscriptionPath =
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/subscriptions/${encodeURIComponent(workspaceId!)}`;
+
+    try {
+      const response = await fetch(subscriptionPath, {
+        headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
+      });
+      if (response.status === 404) {
+        return res.status(404).json({ error: 'ไม่พบข้อมูลแพ็กเกจของ Workspace นี้', code: 'subscription_not_found' });
+      }
+      if (!response.ok) {
+        return res.status(503).json({ error: 'ไม่สามารถอ่านข้อมูลแพ็กเกจจาก Firestore ได้', code: 'subscription_read_failed' });
+      }
+
+      const document = (await response.json()) as {
+        fields?: Record<string, {
+          stringValue?: string;
+          integerValue?: string;
+          doubleValue?: number;
+          timestampValue?: string;
+        }>;
+      };
+      const fields = document.fields ?? {};
+      const valueString = (key: string) => fields[key]?.stringValue ?? '';
+      const valueNumber = (key: string) =>
+        Number(fields[key]?.integerValue ?? fields[key]?.doubleValue ?? 0);
+
+      if (valueString('ownerId') !== identity.uid || valueString('workspaceId') !== workspaceId) {
+        return res.status(403).json({ error: 'คุณไม่มีสิทธิ์อ่านข้อมูลแพ็กเกจของ Workspace นี้', code: 'workspace_access_denied' });
+      }
+
+      const parsed = syncSubscriptionSchema.safeParse({
+        workspaceId,
+        ownerId: identity.uid,
+        workspaceName: valueString('workspaceName'),
+        planCode: valueString('planCode'),
+        status: valueString('status'),
+        expiresAt: valueString('expiresAt') || null,
+        aiQuotaLimit: valueNumber('aiQuotaLimit'),
+        aiQuotaUsed: valueNumber('aiQuotaUsed'),
+        quotaResetAt: valueString('quotaResetAt'),
+        botRulesLimit: valueNumber('botRulesLimit'),
+        createdAt: fields.createdAt?.timestampValue ?? '',
+        updatedAt: fields.updatedAt?.timestampValue ?? '',
+      });
+      if (!parsed.success) {
+        return res.status(503).json({ error: 'ข้อมูลแพ็กเกจใน Firestore ไม่ผ่านการตรวจสอบ', code: 'invalid_subscription_record' });
+      }
+
+      const synced = syncWorkspaceSubscription(parsed.data);
+      return res.json({ ok: true, subscription: synced });
+    } catch {
+      return res.status(503).json({ error: 'ระบบซิงก์ข้อมูลแพ็กเกจขัดข้อง กรุณาลองใหม่', code: 'subscription_sync_unavailable' });
+    }
   });
 
   const promptPayQrBodySchema = z.object({
@@ -1196,9 +1334,6 @@ async function startServer() {
 
   const submitSlipSchema = z.object({
     workspaceId: z.string().trim().min(1).max(128),
-    ownerId: z.string().trim().min(1).max(128).default('demo_owner'),
-    workspaceName: z.string().trim().min(1).max(120).default('PostDiao Store'),
-    submitterEmail: z.string().trim().max(160).default(''),
     planCode: z.enum([
       'starter_monthly',
       'starter_yearly',
@@ -1228,6 +1363,10 @@ async function startServer() {
     }
 
     const data = parsed.data;
+    const identity = await authenticateAiWorkspace(req, data.workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
     if (!isPaidPlanCode(data.planCode)) {
       return res.status(400).json({ error: 'แพ็กเกจที่เลือกไม่รองรับการชำระเงิน' });
     }
@@ -1241,10 +1380,10 @@ async function startServer() {
     });
 
     const created = createPaymentSlipRecord({
-      ownerId: data.ownerId,
+      ownerId: identity.uid,
       workspaceId: data.workspaceId,
-      workspaceName: data.workspaceName,
-      submitterEmail: data.submitterEmail,
+      workspaceName: identity.workspaceName || 'PostDiao Store',
+      submitterEmail: identity.email || '',
       planCode: data.planCode,
       slipImageUrl: data.slipImageUrl,
       note: data.note,
@@ -1288,11 +1427,10 @@ async function startServer() {
   // Secure First-Owner Bootstrap (claim_initial_owner_admin RPC equivalent)
   app.post('/api/admin/claim-owner', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    const email = (
-      admin.email ||
-      (typeof req.body?.email === 'string' ? req.body.email.trim() : '') ||
-      'b.b.thodsawat@gmail.com'
-    ).toLowerCase();
+    if (!hasVerifiedAdminAccess(admin) || !admin.email) {
+      return res.status(403).json({ error: 'ต้องเข้าสู่ระบบด้วยบัญชี Owner Admin ที่ยืนยันอีเมลแล้ว' });
+    }
+    const email = admin.email.toLowerCase();
     const fullName =
       typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : 'Owner Admin';
 
@@ -1313,7 +1451,7 @@ async function startServer() {
   // Full 9-table Owner Admin Bootstrap (masked secrets only!)
   app.get('/api/admin/bootstrap', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin && hasActiveOwnerAdmin()) {
+    if (!hasVerifiedAdminAccess(admin)) {
       return res.status(403).json({
         error: 'บัญชีของคุณไม่มีสิทธิ์เข้าถึงศูนย์ควบคุมระบบ (Owner Admin Console)',
       });
@@ -1337,7 +1475,7 @@ async function startServer() {
 
   app.get('/api/admin/payments', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) {
+    if (!hasVerifiedAdminAccess(admin)) {
       return res.status(403).json({
         error: 'บัญชีของคุณไม่มีสิทธิ์เข้าถึงหน้าอนุมัติการชำระเงิน (ตรวจสอบค่า ADMIN_EMAILS)',
       });
@@ -1362,7 +1500,7 @@ async function startServer() {
 
   app.post('/api/admin/payments/:id/approve', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) {
+    if (!hasVerifiedAdminAccess(admin)) {
       return res.status(403).json({
         error: 'ไม่มีสิทธิ์อนุมัติรายการชำระเงิน',
       });
@@ -1433,7 +1571,7 @@ async function startServer() {
 
   app.post('/api/admin/payments/:id/reject', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) {
+    if (!hasVerifiedAdminAccess(admin)) {
       return res.status(403).json({ error: 'ไม่มีสิทธิ์ปฏิเสธรายการชำระเงิน' });
     }
     const slipId = String(req.params.id ?? '').trim();
@@ -1461,7 +1599,7 @@ async function startServer() {
   // 10b. Users / Profiles CRUD (/api/admin/users)
   app.post('/api/admin/users', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการผู้ใช้งาน' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการผู้ใช้งาน' });
     try {
       const profile = createAdminProfile({
         email: String(req.body?.email ?? ''),
@@ -1481,7 +1619,7 @@ async function startServer() {
 
   app.patch('/api/admin/users/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขผู้ใช้งาน' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขผู้ใช้งาน' });
     try {
       const profile = updateAdminProfile({
         id: String(req.params.id),
@@ -1496,7 +1634,7 @@ async function startServer() {
 
   app.delete('/api/admin/users/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบผู้ใช้งาน' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบผู้ใช้งาน' });
     try {
       deleteAdminProfile({
         id: String(req.params.id),
@@ -1511,7 +1649,7 @@ async function startServer() {
   // 10c. Plans CRUD (/api/admin/plans)
   app.post('/api/admin/plans', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการแพ็กเกจ' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการแพ็กเกจ' });
     try {
       const plan = createAdminPlan({
         id: String(req.body?.id ?? ''),
@@ -1536,7 +1674,7 @@ async function startServer() {
 
   app.patch('/api/admin/plans/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขแพ็กเกจ' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขแพ็กเกจ' });
     try {
       const plan = updateAdminPlan({
         id: String(req.params.id),
@@ -1551,7 +1689,7 @@ async function startServer() {
 
   app.delete('/api/admin/plans/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบแพ็กเกจ' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบแพ็กเกจ' });
     try {
       deleteAdminPlan({
         id: String(req.params.id),
@@ -1566,7 +1704,7 @@ async function startServer() {
   // 10d. Promo Codes CRUD (/api/admin/promos)
   app.post('/api/admin/promos', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการโค้ดส่วนลด' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการโค้ดส่วนลด' });
     try {
       const promo = createAdminPromoCode({
         code: String(req.body?.code ?? ''),
@@ -1588,7 +1726,7 @@ async function startServer() {
 
   app.patch('/api/admin/promos/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขโค้ดส่วนลด' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขโค้ดส่วนลด' });
     try {
       const promo = updateAdminPromoCode({
         id: String(req.params.id),
@@ -1603,7 +1741,7 @@ async function startServer() {
 
   app.delete('/api/admin/promos/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบโค้ดส่วนลด' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบโค้ดส่วนลด' });
     try {
       deleteAdminPromoCode({
         id: String(req.params.id),
@@ -1618,7 +1756,7 @@ async function startServer() {
   // 10e. Post Jobs Queue CRUD & 1-Tap Retry / Cancel (/api/admin/post-jobs)
   app.post('/api/admin/post-jobs', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์สร้างคิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์สร้างคิวโพสต์' });
     try {
       const job = createAdminPostJob({
         user_id: typeof req.body?.user_id === 'string' ? req.body.user_id : undefined,
@@ -1637,7 +1775,7 @@ async function startServer() {
 
   app.patch('/api/admin/post-jobs/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขคิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขคิวโพสต์' });
     try {
       const job = updateAdminPostJob({
         id: String(req.params.id),
@@ -1652,7 +1790,7 @@ async function startServer() {
 
   app.post('/api/admin/post-jobs/:id/retry', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์สั่ง Retry คิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์สั่ง Retry คิวโพสต์' });
     try {
       const job = retryAdminPostJob({
         id: String(req.params.id),
@@ -1666,7 +1804,7 @@ async function startServer() {
 
   app.post('/api/admin/post-jobs/:id/cancel', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ยกเลิกคิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ยกเลิกคิวโพสต์' });
     try {
       const job = cancelAdminPostJob({
         id: String(req.params.id),
@@ -1680,7 +1818,7 @@ async function startServer() {
 
   app.delete('/api/admin/post-jobs/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบคิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบคิวโพสต์' });
     try {
       deleteAdminPostJob({
         id: String(req.params.id),
@@ -1695,7 +1833,7 @@ async function startServer() {
   // 10f. AI Prompt Templates CRUD (/api/admin/ai-prompts)
   app.post('/api/admin/ai-prompts', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์สร้าง AI Prompt' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์สร้าง AI Prompt' });
     try {
       const prompt = createAdminAiPrompt({
         slug: String(req.body?.slug ?? ''),
@@ -1717,7 +1855,7 @@ async function startServer() {
 
   app.patch('/api/admin/ai-prompts/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไข AI Prompt' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไข AI Prompt' });
     try {
       const prompt = updateAdminAiPrompt({
         id: String(req.params.id),
@@ -1732,7 +1870,7 @@ async function startServer() {
 
   app.delete('/api/admin/ai-prompts/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบ AI Prompt' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบ AI Prompt' });
     try {
       deleteAdminAiPrompt({
         id: String(req.params.id),
@@ -1747,7 +1885,7 @@ async function startServer() {
   // 10g. System Settings Auto-Save (/api/admin/settings/:key)
   app.patch('/api/admin/settings/:key', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขการตั้งค่าระบบ' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขการตั้งค่าระบบ' });
     try {
       const setting = updateAdminSystemSetting({
         key: String(req.params.key),
@@ -1764,7 +1902,7 @@ async function startServer() {
   // 10h. Encrypted Environment & Secrets Vault CRUD + Reveal + Live Connection Test (/api/admin/secrets)
   app.post('/api/admin/secrets', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์เพิ่ม Environment Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์เพิ่ม Environment Secret' });
     try {
       const secret = createAdminSystemSecret({
         key_name: String(req.body?.key_name ?? ''),
@@ -1785,7 +1923,7 @@ async function startServer() {
 
   app.patch('/api/admin/secrets/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไข Environment Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไข Environment Secret' });
     try {
       const secret = updateAdminSystemSecret({
         id: String(req.params.id),
@@ -1807,7 +1945,7 @@ async function startServer() {
 
   app.post('/api/admin/secrets/:id/reveal', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์เปิดดูค่าจริงของ Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์เปิดดูค่าจริงของ Secret' });
     try {
       const revealed = revealSystemSecretPlaintext({
         id: String(req.params.id),
@@ -1826,7 +1964,7 @@ async function startServer() {
 
   app.post('/api/admin/secrets/:id/test', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ทดสอบการเชื่อมต่อ Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ทดสอบการเชื่อมต่อ Secret' });
     try {
       const outcome = await testSystemSecretConnection(
         String(req.params.id),
@@ -1840,7 +1978,7 @@ async function startServer() {
 
   app.delete('/api/admin/secrets/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ล้างหรือลบตัวแปร Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ล้างหรือลบตัวแปร Secret' });
     try {
       const mode = req.query.mode === 'delete' ? 'delete' : 'clear';
       const result = clearOrDeleteSystemSecret({
@@ -1858,7 +1996,7 @@ async function startServer() {
   // 10i. Audit Logs Reader (/api/admin/audit-logs)
   app.get('/api/admin/audit-logs', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์เข้าถึงบันทึก Audit Logs' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์เข้าถึงบันทึก Audit Logs' });
     const limit = Math.min(200, Math.max(10, Number(req.query.limit ?? 80)));
     return res.json({
       ok: true,
