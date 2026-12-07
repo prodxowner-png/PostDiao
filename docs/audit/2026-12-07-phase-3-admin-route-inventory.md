@@ -11,7 +11,7 @@ No application source, database, migration, secret, deployment, or Production en
 
 **Admin authorization remains a Critical / Blocking Production issue.** `resolveVerifiedAdmin` accepts `x-demo-mode: 1` as platform-admin authorization whenever the Authorization header is absent. It does not require a non-production environment or a server-side demo feature flag. The returned `isDemoAdmin` value is not used as a deny condition by the privileged handlers.
 
-The helper is used by 30 route handlers. Of these:
+The frontend itself intentionally emits this header: `src/components/views/OwnerAdminConsoleView.tsx` builds admin request headers by sending a Firebase Bearer token only when `user && !isDemoMode`; otherwise it sends `x-demo-mode: 1`. The same headers are used for loading the full admin bootstrap and payment approval actions. This confirms the bypass is an active application code path for Demo Mode, not merely an externally guessed header.\n\nThe helper is used by 30 route handlers. Of these:
 - 27 handlers explicitly gate access using `admin.isAdmin` (and therefore inherit the unauthenticated demo-header bypass).
 - `GET /api/admin/bootstrap` uses a conditional gate that also accepts the bypass; if no active owner exists, its condition permits anonymous access even without the demo header.
 - `GET /api/admin/me` returns the helper result without requiring authentication; this is an information/behavior disclosure rather than a privileged mutation.
@@ -69,7 +69,7 @@ A remote unauthenticated caller who can reach the Express API can omit Authoriza
 
 ### Evidence
 
-- `server.ts` `POST /api/admin/claim-owner` calls `resolveVerifiedAdmin(req)` but never checks `admin.isAdmin` or requires a verified identity.
+- `server.ts` `POST /api/admin/claim-owner` calls `resolveVerifiedAdmin(req)` but never checks `admin.isAdmin` or requires a verified identity.\n- `src/components/views/OwnerAdminConsoleView.tsx` sends `x-demo-mode: 1` in Demo Mode and submits `user?.email || 'b.b.thodsawat@gmail.com'` as the claim email.
 - If the helper returns no email, the route accepts a caller-supplied `req.body.email`; otherwise it falls back to a hard-coded owner email.
 - `src/lib/admin/store.ts` `claimInitialOwnerAdmin()` accepts the email as an ordinary string and changes the matching in-memory profile to owner-admin attributes, then writes an audit event.
 - The store seeds an active owner-admin profile for `b.b.thodsawat@gmail.com`.
