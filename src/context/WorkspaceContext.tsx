@@ -1973,10 +1973,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           campaignName: payload.campaignName,
           presetKey: payload.presetKey,
           dailyBudget: payload.dailyBudget,
-          currency: adAcc.currency,
           durationDays: payload.durationDays,
-          currentActiveDailyBudget,
-          dailySpendCap: adAcc.dailySpendCap,
           geoLocation: payload.geoLocation,
         }),
       });
@@ -2507,10 +2504,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
               campaignName: boostName,
               presetKey: launch.presetKey,
               dailyBudget: launch.dailyBudget,
-              currency: launch.currency || targetAdAcc?.currency || 'THB',
               durationDays: launch.durationDays,
-              currentActiveDailyBudget: launch.currentActiveDailyBudget ?? 0,
-              dailySpendCap: launch.dailySpendCap ?? targetAdAcc?.dailySpendCap ?? 5000,
             }),
           });
           const launched = await parseApiJsonResponse<{
