@@ -36,7 +36,6 @@ import {
 } from './src/lib/ads/rule-schemas';
 import fs from 'node:fs';
 import firebaseConfig from './firebase-applet-config.json';
-import { getAdPreset } from './src/lib/ads/presets';
 import {
   BILLING_PLANS,
   FOUNDER_PASS_MAX_SEATS,
@@ -493,6 +492,12 @@ async function startServer() {
         },
       });
     } catch (err) {
+      if (err instanceof Error && err.message.startsWith('supabase_provider_token_store_')) {
+        return res.status(503).json({
+          error: 'ไม่สามารถบันทึก Token อย่างปลอดภัยได้ กรุณาตรวจสอบการตั้งค่า Supabase ฝั่งเซิร์ฟเวอร์',
+          code: 'workspace_token_store_unavailable',
+        });
+      }
       return res.status(400).json({
         error: err instanceof Error ? err.message : 'เชื่อมต่อ LINE OA ไม่สำเร็จ',
       });
@@ -767,8 +772,6 @@ async function startServer() {
 
     const minorBudget = toMinorCurrencyUnit(data.dailyBudget, currency);
     const objectStoryId = normalizeObjectStoryId(data.pageId, data.platformPostId);
-    const preset = getAdPreset(data.presetKey);
-
     let userAccessToken: string | null;
     try {
       userAccessToken = await workspaceTokenVault.getToken({
