@@ -60,7 +60,7 @@ export async function resolveVerifiedAdminFromHeaders(
 /** Defense-in-depth route guard: demo identities are never platform admins. */
 export function hasVerifiedAdminAccess(admin: {
   isAdmin: boolean;
-  isDemoAdmin?: boolean;
+  isDemoAdmin: boolean;
 }): boolean {
-  return admin.isAdmin && admin.isDemoAdmin !== true;
+  return admin.isAdmin && admin.isDemoAdmin === false;
 }
