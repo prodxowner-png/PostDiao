@@ -142,12 +142,13 @@ export async function executeSequentialPostTargetPublish(params: {
   baseCaption: string;
   media: MediaItem[];
   tokenVault: ReadonlyMap<string, string>;
+  tokenAad?: (target: PublishTargetInput) => string;
   adapters: PlatformPublisherAdapters;
   inngestRunId: string;
   attempt: number;
   logs: InngestJobLogEntry[];
 }): Promise<PublishTargetExecutionResult> {
-  const { target, baseCaption, media, tokenVault, adapters, inngestRunId, attempt, logs } = params;
+  const { target, baseCaption, media, tokenVault, tokenAad, adapters, inngestRunId, attempt, logs } = params;
   const statusHistory: TargetLifecycleStatus[] = ['pending', 'publishing'];
   const caption = target.customCaption.trim() || baseCaption.trim();
   const vaultKey = `${target.platform}:${target.platformAccountId}`;
@@ -179,7 +180,7 @@ export async function executeSequentialPostTargetPublish(params: {
       currentStage = 'token_decryption';
       let accessToken: string;
       try {
-        accessToken = decryptToken(encryptedPayload);
+        accessToken = decryptToken(encryptedPayload, undefined, tokenAad?.(target));
       } catch (decryptErr) {
         const reason =
           decryptErr instanceof Error ? decryptErr.message : 'Invalid encrypted token format';
@@ -285,6 +286,7 @@ export async function executeInngestPublishingJob(params: {
   media: MediaItem[];
   targets: PublishTargetInput[];
   tokenVault: ReadonlyMap<string, string>;
+  tokenAad?: (target: PublishTargetInput) => string;
   adapters: PlatformPublisherAdapters;
 }): Promise<InngestPublishExecutionReport> {
   const inngestRunId = params.inngestRunId?.trim() || `inngest_run_${randomUUID().slice(0, 12)}`;
@@ -337,6 +339,7 @@ export async function executeInngestPublishingJob(params: {
         baseCaption: params.baseCaption,
         media: params.media,
         tokenVault: params.tokenVault,
+        tokenAad: params.tokenAad,
         adapters: params.adapters,
         inngestRunId,
         attempt,
