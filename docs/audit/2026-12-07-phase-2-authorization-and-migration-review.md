@@ -92,7 +92,7 @@ Disable demo bypass in production at server startup, not only in the UI. Require
 - `src/lib/admin/store.ts:145+`: the store already seeds an owner-admin profile.
 
 **Impact**
-An unauthenticated caller can invoke an admin-named mutation and overwrite the seeded profile display name/role fields in process memory. This does not by itself bypass `resolveVerifiedAdmin` for protected admin routes, which still checks a verified Firebase email allowlist, but it is an unauthorized mutation and pollutes audit history.
+An unauthenticated caller can invoke an admin-named mutation and overwrite the seeded profile display name/role fields in process memory. Separately, the resolveVerifiedAdmin demo-header bypass described in F-17 means protected admin routes are also not reliably restricted to verified allowlisted identities.
 
 **Required remediation**
 Require a verified identity and an explicit allowlisted owner email before invoking the claim function. Remove the request-body email fallback and fail closed when no authenticated email is present.
@@ -127,6 +127,22 @@ The upload path is membership-checked, but public bucket configuration means any
 Confirm the product's media privacy requirement. Keep public storage only for content intended to be public; use a separate private bucket for drafts/private assets and short-lived signed URLs for access.
 
 **Blocking:** Conditional on media privacy requirements.
+
+### F-17 — Critical / P1 / Blocking: Demo header bypass grants platform-admin access without authentication
+
+**Evidence on main (server.ts, resolveVerifiedAdmin)**
+- If an Authorization: Bearer header is absent, the helper checks only whether x-demo-mode equals 1.
+- When that header is present, it returns isAdmin=true, email=demo-owner@postdiao.app, and isDemoAdmin=true without verifying a Firebase ID token or checking a production environment flag.
+- Admin handlers such as POST /api/admin/secrets/:id/reveal call this helper and then gate access using only admin.isAdmin. The reveal handler does not independently reject isDemoAdmin.
+- The same helper is shared by admin CRUD, settings, secrets, audit-log, and other privileged route handlers; each route must be checked for an additional demo-only data boundary rather than assuming the helper enforces one.
+
+**Impact**
+An unauthenticated caller able to reach the API can set x-demo-mode: 1 and pass the platform-admin authorization gate. At minimum, the secret-reveal endpoint is exposed to this bypass; other admin mutations/read endpoints using only admin.isAdmin are also at risk. This is materially more severe than the AI-only demo bypass described in F-13. The comment saying demo mode is intended only for payment preview does not enforce that restriction.
+
+**Required remediation**
+Remove demo-mode authorization from the shared resolveVerifiedAdmin helper. If demo payment preview is required, create a separate narrowly scoped handler that can access only synthetic demo records and cannot reveal secrets, mutate platform settings, manage users/plans/promos, or access real payment slips. Enforce the demo path only when NODE_ENV is not production and an explicit server-side feature flag is enabled. Add integration tests proving that missing/invalid bearer tokens plus x-demo-mode: 1 return 401/403 for every privileged admin route, especially secret reveal and payment review.
+
+**Blocking:** Yes. Treat this as a Production security blocker until fixed and regression-tested.
 
 ## Supabase migration branch review
 
@@ -170,18 +186,19 @@ Confirm the product's media privacy requirement. Keep public storage only for co
 | Campaign status/rules | None | None | Blocked |
 | Worker evaluator | None | In-memory subscription only | Blocked |
 | Billing status/sync/slip | None | Request-supplied workspace/owner | Blocked |
-| Admin CRUD/secrets/audit | Firebase token lookup + verified email allowlist | Platform allowlist | Better, but claim-owner/bootstrap need hardening |
+| Admin CRUD/secrets/audit | Firebase token + verified allowlist OR unauthenticated x-demo-mode: 1 bypass | No tenant scope; platform admin gate is bypassable in demo mode | Critical: demo bypass exposes admin operations |
 
 ## Recommended order
 
-1. Fix all private Express API routes with verified Firebase identity and workspace membership/role checks.
-2. Remove global credential fallback and move OAuth/token persistence to workspace-scoped storage.
-3. Remove client-controlled subscription sync and make payment-slip submission identity-derived.
-4. Disable demo auth bypass in production and add rate limiting.
-5. Replace in-memory platform admin audit store with append-only durable database audit.
-6. Decide and document media bucket privacy.
-7. Reconcile PR #11 and #14 into one migration plan; do not merge either independently as a completed Auth migration.
-8. Run hosted Staging E2E after isolated CI and migration checks pass.
+1. Immediately remove the x-demo-mode bypass from resolveVerifiedAdmin on any publicly reachable deployment; isolate demo admin behavior behind a non-production-only route and environment guard. Add negative tests for every admin route.
+2. Fix all private Express API routes with verified Firebase identity and workspace membership/role checks.
+3. Remove global credential fallback and move OAuth/token persistence to workspace-scoped storage.
+4. Remove client-controlled subscription sync and make payment-slip submission identity-derived.
+5. Disable AI demo auth bypass in production and add rate limiting.
+6. Replace in-memory platform admin audit store with append-only durable database audit.
+7. Decide and document media bucket privacy.
+8. Reconcile PR #11 and #14 into one migration plan; do not merge either independently as a completed Auth migration.
+9. Run hosted Staging E2E after isolated CI and migration checks pass.
 
 ## Safety statement
 
