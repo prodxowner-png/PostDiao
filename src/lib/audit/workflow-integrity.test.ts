@@ -13,13 +13,15 @@ import {
 import { listAdminPostJobs, recordPublishedPostToAdminQueue } from '../admin/store';
 import { listAdminAuditLogs } from '../admin/audit';
 
+const TEST_TOKEN_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
 test('1. Sequential integrity: Meta token encryption -> decryption -> API auth -> target status transitions (completed)', async () => {
   const fbPlainToken = 'EAABsbCS1iHgBO7validFacebookPageAccessToken998877';
   const igPlainToken = 'EAABsbCS1iHgBO7validInstagramAccessToken112233';
 
   const tokenVault = new Map<string, string>([
-    ['facebook:10492819201', encryptToken(fbPlainToken)],
-    ['instagram:17841400991', encryptToken(igPlainToken)],
+    ['facebook:10492819201', encryptToken(fbPlainToken, TEST_TOKEN_KEY)],
+    ['instagram:17841400991', encryptToken(igPlainToken, TEST_TOKEN_KEY)],
   ]);
 
   const receivedTokens: Record<string, string> = {};
@@ -92,7 +94,7 @@ test('2. Isolated error propagation & retry integrity: corrupted token fails at 
   const corruptedIgCipher = '00112233445566778899aabb:00112233445566778899aabbccddeeff:deadbeef';
 
   const tokenVault = new Map<string, string>([
-    ['facebook:10492819201', encryptToken(validFbToken)],
+    ['facebook:10492819201', encryptToken(validFbToken, TEST_TOKEN_KEY)],
     ['instagram:17841400991', corruptedIgCipher],
   ]);
 
@@ -156,7 +158,7 @@ test('2. Isolated error propagation & retry integrity: corrupted token fails at 
   // Now simulate fixing the IG token in vault and retrying ONLY failed targets
   tokenVault.set(
     'instagram:17841400991',
-    encryptToken('EAABsbCS1iHgBO7freshValidInstagramToken556677')
+    encryptToken('EAABsbCS1iHgBO7freshValidInstagramToken556677', TEST_TOKEN_KEY)
   );
 
   const retryTargets = filterRetryablePostTargets(initialReport.results).map((failed) => ({
