@@ -244,9 +244,9 @@ async function startServer() {
           from: [{ collectionId: 'adCampaigns' }],
           where: {
             fieldFilter: {
-              field: { fieldPath: 'adAccountId' },
+              field: { fieldPath: 'ownerId' },
               op: 'EQUAL',
-              value: { stringValue: adAccountId },
+              value: { stringValue: identity.uid },
             },
           },
         },
