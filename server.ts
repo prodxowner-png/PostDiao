@@ -101,7 +101,10 @@ import {
   updateAdminSystemSetting,
 } from './src/lib/admin/store';
 import { listAdminAuditLogs } from './src/lib/admin/audit';
-import { resolveVerifiedAdminFromHeaders } from './src/lib/admin/authorization';
+import {
+  hasVerifiedAdminAccess,
+  resolveVerifiedAdminFromHeaders,
+} from './src/lib/admin/authorization';
 import { getRuntimeSecretSync, invalidateSecretCache } from './src/lib/security/runtime-secrets';
 import { testSystemSecretConnection } from './src/lib/security/test-secret';
 import {
@@ -1266,7 +1269,7 @@ async function startServer() {
   // Secure First-Owner Bootstrap (claim_initial_owner_admin RPC equivalent)
   app.post('/api/admin/claim-owner', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin || !admin.email || admin.isDemoAdmin) {
+    if (!hasVerifiedAdminAccess(admin) || !admin.email) {
       return res.status(403).json({ error: 'ต้องเข้าสู่ระบบด้วยบัญชี Owner Admin ที่ยืนยันอีเมลแล้ว' });
     }
     const email = admin.email.toLowerCase();
@@ -1290,7 +1293,7 @@ async function startServer() {
   // Full 9-table Owner Admin Bootstrap (masked secrets only!)
   app.get('/api/admin/bootstrap', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin || admin.isDemoAdmin) {
+    if (!hasVerifiedAdminAccess(admin)) {
       return res.status(403).json({
         error: 'บัญชีของคุณไม่มีสิทธิ์เข้าถึงศูนย์ควบคุมระบบ (Owner Admin Console)',
       });
@@ -1314,7 +1317,7 @@ async function startServer() {
 
   app.get('/api/admin/payments', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) {
+    if (!hasVerifiedAdminAccess(admin)) {
       return res.status(403).json({
         error: 'บัญชีของคุณไม่มีสิทธิ์เข้าถึงหน้าอนุมัติการชำระเงิน (ตรวจสอบค่า ADMIN_EMAILS)',
       });
@@ -1339,7 +1342,7 @@ async function startServer() {
 
   app.post('/api/admin/payments/:id/approve', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) {
+    if (!hasVerifiedAdminAccess(admin)) {
       return res.status(403).json({
         error: 'ไม่มีสิทธิ์อนุมัติรายการชำระเงิน',
       });
@@ -1410,7 +1413,7 @@ async function startServer() {
 
   app.post('/api/admin/payments/:id/reject', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) {
+    if (!hasVerifiedAdminAccess(admin)) {
       return res.status(403).json({ error: 'ไม่มีสิทธิ์ปฏิเสธรายการชำระเงิน' });
     }
     const slipId = String(req.params.id ?? '').trim();
@@ -1438,7 +1441,7 @@ async function startServer() {
   // 10b. Users / Profiles CRUD (/api/admin/users)
   app.post('/api/admin/users', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการผู้ใช้งาน' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการผู้ใช้งาน' });
     try {
       const profile = createAdminProfile({
         email: String(req.body?.email ?? ''),
@@ -1458,7 +1461,7 @@ async function startServer() {
 
   app.patch('/api/admin/users/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขผู้ใช้งาน' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขผู้ใช้งาน' });
     try {
       const profile = updateAdminProfile({
         id: String(req.params.id),
@@ -1473,7 +1476,7 @@ async function startServer() {
 
   app.delete('/api/admin/users/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบผู้ใช้งาน' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบผู้ใช้งาน' });
     try {
       deleteAdminProfile({
         id: String(req.params.id),
@@ -1488,7 +1491,7 @@ async function startServer() {
   // 10c. Plans CRUD (/api/admin/plans)
   app.post('/api/admin/plans', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการแพ็กเกจ' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการแพ็กเกจ' });
     try {
       const plan = createAdminPlan({
         id: String(req.body?.id ?? ''),
@@ -1513,7 +1516,7 @@ async function startServer() {
 
   app.patch('/api/admin/plans/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขแพ็กเกจ' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขแพ็กเกจ' });
     try {
       const plan = updateAdminPlan({
         id: String(req.params.id),
@@ -1528,7 +1531,7 @@ async function startServer() {
 
   app.delete('/api/admin/plans/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบแพ็กเกจ' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบแพ็กเกจ' });
     try {
       deleteAdminPlan({
         id: String(req.params.id),
@@ -1543,7 +1546,7 @@ async function startServer() {
   // 10d. Promo Codes CRUD (/api/admin/promos)
   app.post('/api/admin/promos', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการโค้ดส่วนลด' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการโค้ดส่วนลด' });
     try {
       const promo = createAdminPromoCode({
         code: String(req.body?.code ?? ''),
@@ -1565,7 +1568,7 @@ async function startServer() {
 
   app.patch('/api/admin/promos/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขโค้ดส่วนลด' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขโค้ดส่วนลด' });
     try {
       const promo = updateAdminPromoCode({
         id: String(req.params.id),
@@ -1580,7 +1583,7 @@ async function startServer() {
 
   app.delete('/api/admin/promos/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบโค้ดส่วนลด' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบโค้ดส่วนลด' });
     try {
       deleteAdminPromoCode({
         id: String(req.params.id),
@@ -1595,7 +1598,7 @@ async function startServer() {
   // 10e. Post Jobs Queue CRUD & 1-Tap Retry / Cancel (/api/admin/post-jobs)
   app.post('/api/admin/post-jobs', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์สร้างคิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์สร้างคิวโพสต์' });
     try {
       const job = createAdminPostJob({
         user_id: typeof req.body?.user_id === 'string' ? req.body.user_id : undefined,
@@ -1614,7 +1617,7 @@ async function startServer() {
 
   app.patch('/api/admin/post-jobs/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขคิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขคิวโพสต์' });
     try {
       const job = updateAdminPostJob({
         id: String(req.params.id),
@@ -1629,7 +1632,7 @@ async function startServer() {
 
   app.post('/api/admin/post-jobs/:id/retry', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์สั่ง Retry คิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์สั่ง Retry คิวโพสต์' });
     try {
       const job = retryAdminPostJob({
         id: String(req.params.id),
@@ -1643,7 +1646,7 @@ async function startServer() {
 
   app.post('/api/admin/post-jobs/:id/cancel', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ยกเลิกคิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ยกเลิกคิวโพสต์' });
     try {
       const job = cancelAdminPostJob({
         id: String(req.params.id),
@@ -1657,7 +1660,7 @@ async function startServer() {
 
   app.delete('/api/admin/post-jobs/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบคิวโพสต์' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบคิวโพสต์' });
     try {
       deleteAdminPostJob({
         id: String(req.params.id),
@@ -1672,7 +1675,7 @@ async function startServer() {
   // 10f. AI Prompt Templates CRUD (/api/admin/ai-prompts)
   app.post('/api/admin/ai-prompts', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์สร้าง AI Prompt' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์สร้าง AI Prompt' });
     try {
       const prompt = createAdminAiPrompt({
         slug: String(req.body?.slug ?? ''),
@@ -1694,7 +1697,7 @@ async function startServer() {
 
   app.patch('/api/admin/ai-prompts/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไข AI Prompt' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไข AI Prompt' });
     try {
       const prompt = updateAdminAiPrompt({
         id: String(req.params.id),
@@ -1709,7 +1712,7 @@ async function startServer() {
 
   app.delete('/api/admin/ai-prompts/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบ AI Prompt' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ลบ AI Prompt' });
     try {
       deleteAdminAiPrompt({
         id: String(req.params.id),
@@ -1724,7 +1727,7 @@ async function startServer() {
   // 10g. System Settings Auto-Save (/api/admin/settings/:key)
   app.patch('/api/admin/settings/:key', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขการตั้งค่าระบบ' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไขการตั้งค่าระบบ' });
     try {
       const setting = updateAdminSystemSetting({
         key: String(req.params.key),
@@ -1741,7 +1744,7 @@ async function startServer() {
   // 10h. Encrypted Environment & Secrets Vault CRUD + Reveal + Live Connection Test (/api/admin/secrets)
   app.post('/api/admin/secrets', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์เพิ่ม Environment Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์เพิ่ม Environment Secret' });
     try {
       const secret = createAdminSystemSecret({
         key_name: String(req.body?.key_name ?? ''),
@@ -1762,7 +1765,7 @@ async function startServer() {
 
   app.patch('/api/admin/secrets/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไข Environment Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์แก้ไข Environment Secret' });
     try {
       const secret = updateAdminSystemSecret({
         id: String(req.params.id),
@@ -1784,7 +1787,7 @@ async function startServer() {
 
   app.post('/api/admin/secrets/:id/reveal', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์เปิดดูค่าจริงของ Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์เปิดดูค่าจริงของ Secret' });
     try {
       const revealed = revealSystemSecretPlaintext({
         id: String(req.params.id),
@@ -1803,7 +1806,7 @@ async function startServer() {
 
   app.post('/api/admin/secrets/:id/test', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ทดสอบการเชื่อมต่อ Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ทดสอบการเชื่อมต่อ Secret' });
     try {
       const outcome = await testSystemSecretConnection(
         String(req.params.id),
@@ -1817,7 +1820,7 @@ async function startServer() {
 
   app.delete('/api/admin/secrets/:id', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์ล้างหรือลบตัวแปร Secret' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์ล้างหรือลบตัวแปร Secret' });
     try {
       const mode = req.query.mode === 'delete' ? 'delete' : 'clear';
       const result = clearOrDeleteSystemSecret({
@@ -1835,7 +1838,7 @@ async function startServer() {
   // 10i. Audit Logs Reader (/api/admin/audit-logs)
   app.get('/api/admin/audit-logs', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
-    if (!admin.isAdmin) return res.status(403).json({ error: 'ไม่มีสิทธิ์เข้าถึงบันทึก Audit Logs' });
+    if (!hasVerifiedAdminAccess(admin)) return res.status(403).json({ error: 'ไม่มีสิทธิ์เข้าถึงบันทึก Audit Logs' });
     const limit = Math.min(200, Math.max(10, Number(req.query.limit ?? 80)));
     return res.json({
       ok: true,
