@@ -222,7 +222,7 @@ export function OwnerAdminConsoleView({
       setErrorMsg(null);
       if (!user || isDemoMode) {
         setData(null);
-        setErrorMsg('โหมดสาธิตไม่สามารถเข้าถึง Platform Admin ได้ กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแลระบบที่ยืนยันอีเมลแล้ว');
+        setErrorMsg('ต้องเข้าสู่ระบบด้วยบัญชีผู้ดูแลระบบที่ยืนยันอีเมลแล้ว จึงจะเข้าถึง Platform Admin ได้');
         setLoading(false);
         setRefreshing(false);
         return;
