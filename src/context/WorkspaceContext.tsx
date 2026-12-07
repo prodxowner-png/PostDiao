@@ -967,12 +967,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
                 updatedAt: timestampToIso(d.updatedAt),
               };
               setSubscription(subRecord);
-              // Keep server-side guardrail mirror in sync
-              void fetch('/api/billing/sync-workspace', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(subRecord),
-              }).catch(() => undefined);
+              // Refresh the server-side guardrail mirror from Firestore.
+              // The API ignores client entitlement fields and reads the authoritative document.
+              void currentUser.getIdToken().then((token) =>
+                fetch('/api/billing/sync-workspace', {
+                  method: 'POST',
+                  headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({ workspaceId: subRecord.workspaceId }),
+                })
+              ).catch(() => undefined);
             }
           },
           (err) => handleListenerError(err, OperationType.GET, subDocPath)
