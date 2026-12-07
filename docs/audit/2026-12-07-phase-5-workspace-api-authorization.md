@@ -48,6 +48,8 @@ Additional resource ownership checks:
 
 - Publishing targets must resolve to active social-account documents in the authenticated Workspace and match the requested platform/account IDs.
 - Quick Boost verifies the active ad account, active Facebook Page, post, and published post target against Workspace-owned Firestore documents.
+- Quick Boost derives the account's daily spend cap and currency from Firestore, and calculates active daily spend from an owner-authorized Firestore query. Client-supplied spend totals, caps, and currency are no longer used as authority.
+- Publishing and ad-launch idempotency keys are namespaced by Workspace to prevent cross-Workspace collisions in the current process-local registry.
 - Campaign status changes verify the campaign and its ad account belong to the authenticated Workspace.
 - Automation-rule updates verify the rule document belongs to the authenticated Workspace.
 
@@ -67,7 +69,7 @@ The current Meta token and connected-asset cache is still global process memory.
 
 ## CI and Preview validation
 
-Validated the PR merge ref for head commit `9bdddaa4abfee8daef3220bad2df643952dfa8e3`:
+Validated the PR merge ref for code head commit `4f01c8a920491d857d4b4f62181182a2be1f2c98` (CI run #95):
 
 - Auth tests: **30 passed, 0 failed**
 - Security tests: **2 passed, 0 failed**
