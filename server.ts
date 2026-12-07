@@ -544,16 +544,15 @@ async function startServer() {
     }
     // The current token/asset cache is process-global. Fail closed until F-11/F-12
     // replace it with durable workspace-scoped OAuth credentials and snapshots.
+    if (!latestMetaSyncedAssets) {
+      return res.status(503).json({
+        error: 'การซิงก์บัญชี Meta ถูกปิดชั่วคราวระหว่างปรับปรุงความปลอดภัยของ Workspace',
+        code: 'meta_workspace_scope_unavailable',
+      });
+    }
     return res.status(503).json({
       error: 'การซิงก์บัญชี Meta ถูกปิดชั่วคราวระหว่างปรับปรุงความปลอดภัยของ Workspace',
       code: 'meta_workspace_scope_unavailable',
-    });
-    if (!latestMetaSyncedAssets) {
-      return res.json({ synced: false, socialAccounts: [], adAccounts: [] });
-    }
-    return res.json({
-      synced: true,
-      ...latestMetaSyncedAssets,
     });
   });
 
@@ -669,8 +668,7 @@ async function startServer() {
     });
 
     recordPublishedPostToAdminQueue({
-      userEmail: typeof req.body?.userEmail === 'string' ? req.body.userEmail : undefined,
-      userName: typeof req.body?.userName === 'string' ? req.body.userName : undefined,
+      userEmail: identity.email,
       contentText: baseCaption,
       mediaUrls: media.map((m) => m.url),
       platforms: targets.map((t) => (t.platform === 'line' ? 'line_oa' : t.platform)),
