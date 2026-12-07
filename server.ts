@@ -105,6 +105,7 @@ import {
   hasVerifiedAdminAccess,
   resolveVerifiedAdminFromHeaders,
 } from './src/lib/admin/authorization';
+import { resolveVerifiedWorkspaceOwner, type WorkspaceAuthorizationResult } from './src/lib/auth/workspace-authorization';
 import { getRuntimeSecretSync, invalidateSecretCache } from './src/lib/security/runtime-secrets';
 import { testSystemSecretConnection } from './src/lib/security/test-secret';
 import {
@@ -167,83 +168,20 @@ async function startServer() {
     }
   })();
 
-  type AiWorkspaceAuthResult =
-    | { ok: true; uid: string; demo: boolean; email?: string; workspaceName?: string }
-    | { ok: false; status: 401 | 403 | 503; code: string; message: string };
-
-  /** Verify Firebase ID token and prove workspace ownership through the user's
-   *  own Firestore security-rule-authorized read. Never trust workspaceId alone.
-   */
   async function authenticateAiWorkspace(
     req: express.Request,
     workspaceId: string | undefined,
     options: { allowDemo?: boolean } = {}
-  ): Promise<AiWorkspaceAuthResult> {
-    const authHeader = String(req.headers.authorization || '').trim();
-    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-
-    if (!idToken) {
-      const demoWorkspaceId = typeof workspaceId === 'string' ? workspaceId.trim() : '';
-      if (options.allowDemo !== false && req.headers['x-demo-mode'] === '1' &&
-          (demoWorkspaceId === 'ws_demo_postdiao' || demoWorkspaceId === 'ws_demo_matchacraft')) {
-        return { ok: true, uid: 'demo', demo: true };
-      }
-      return { ok: false, status: 401, code: 'auth_required', message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน AI' };
-    }
-
-    if (!firebaseApiKey || !workspaceId) {
-      return { ok: false, status: 403, code: 'workspace_required', message: 'ไม่พบ Workspace ที่ต้องการใช้งาน' };
-    }
-
-    try {
-      const lookup = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-        }
-      );
-      if (!lookup.ok) {
-        return { ok: false, status: 401, code: 'invalid_auth_token', message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' };
-      }
-      const identity = (await lookup.json()) as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }> };
-      const user = identity.users?.[0];
-      if (!user?.localId) {
-        return { ok: false, status: 401, code: 'invalid_auth_token', message: 'ไม่สามารถยืนยันตัวตนได้ กรุณาเข้าสู่ระบบใหม่' };
-      }
-
-      const projectId = firebaseConfig.projectId;
-      const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
-      const documentPath = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/workspaces/${encodeURIComponent(workspaceId)}`;
-      const workspaceResponse = await fetch(documentPath, {
-        headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/json' },
-      });
-      if (workspaceResponse.status === 404 || workspaceResponse.status === 403) {
-        return { ok: false, status: 403, code: 'workspace_access_denied', message: 'คุณไม่มีสิทธิ์ใช้งาน Workspace นี้' };
-      }
-      if (!workspaceResponse.ok) {
-        return { ok: false, status: 503, code: 'workspace_verification_unavailable', message: 'ไม่สามารถตรวจสอบสิทธิ์ Workspace ได้ กรุณาลองใหม่' };
-      }
-      const document = (await workspaceResponse.json()) as {
-        fields?: {
-          ownerId?: { stringValue?: string };
-          name?: { stringValue?: string };
-        };
-      };
-      if (document.fields?.ownerId?.stringValue !== user.localId) {
-        return { ok: false, status: 403, code: 'workspace_access_denied', message: 'คุณไม่มีสิทธิ์ใช้งาน Workspace นี้' };
-      }
-      return {
-        ok: true,
-        uid: user.localId,
-        demo: false,
-        email: user.email,
-        workspaceName: document.fields.name?.stringValue,
-      };
-    } catch {
-      return { ok: false, status: 503, code: 'auth_verification_unavailable', message: 'ระบบตรวจสอบตัวตนขัดข้อง กรุณาลองใหม่' };
-    }
+  ): Promise<WorkspaceAuthorizationResult> {
+    return resolveVerifiedWorkspaceOwner({
+      authorizationHeader: req.headers.authorization,
+      demoHeader: req.headers['x-demo-mode'],
+      workspaceId,
+      firebaseApiKey,
+      projectId: firebaseConfig.projectId,
+      databaseId: firebaseConfig.firestoreDatabaseId || '(default)',
+      allowDemo: options.allowDemo !== false,
+    });
   }
 
   async function resolveVerifiedAdmin(req: express.Request): Promise<{
