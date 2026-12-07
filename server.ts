@@ -190,7 +190,7 @@ async function startServer() {
     workspaceId: string,
     collectionName: 'socialAccounts' | 'adAccounts' | 'posts' | 'adCampaigns' | 'automationRules',
     documentId: string
-  ): Promise<Record<string, { stringValue?: string; booleanValue?: boolean; integerValue?: string; doubleValue?: number }> | null> {
+  ): Promise<Record<string, any> | null> {
     const idToken = String(req.headers.authorization || '').startsWith('Bearer ')
       ? String(req.headers.authorization).slice(7).trim()
       : '';
@@ -207,7 +207,7 @@ async function startServer() {
     if (!response.ok) throw new Error('workspace_document_read_failed');
 
     const document = (await response.json()) as {
-      fields?: Record<string, { stringValue?: string; booleanValue?: boolean; integerValue?: string; doubleValue?: number }>;
+      fields?: Record<string, any>;
     };
     const fields = document.fields ?? {};
     if (
@@ -694,6 +694,8 @@ async function startServer() {
     workspaceId: z.string().trim().min(1).max(128),
     adAccountId: z.string().trim().min(1).max(128),
     socialAccountId: z.string().trim().min(1).max(128),
+    postId: z.string().trim().min(1).max(128),
+    postTargetId: z.string().trim().min(1).max(128),
     idempotencyKey: z.string().trim().min(1).max(200).optional(),
     idempotency_key: z.string().trim().min(1).max(200).optional(),
     inngestRunId: z.string().trim().min(1).max(128).optional(),
@@ -730,16 +732,29 @@ async function startServer() {
     if (!identity.ok) {
       return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
-    let adAccountFields;
-    let socialAccountFields;
+    let adAccountFields: Record<string, any> | null;
+    let socialAccountFields: Record<string, any> | null;
+    let postFields: Record<string, any> | null;
     try {
-      [adAccountFields, socialAccountFields] = await Promise.all([
+      [adAccountFields, socialAccountFields, postFields] = await Promise.all([
         readOwnedWorkspaceDocument(req, identity, data.workspaceId, 'adAccounts', data.adAccountId),
         readOwnedWorkspaceDocument(req, identity, data.workspaceId, 'socialAccounts', data.socialAccountId),
+        readOwnedWorkspaceDocument(req, identity, data.workspaceId, 'posts', data.postId),
       ]);
     } catch {
-      return res.status(503).json({ error: 'ไม่สามารถตรวจสอบบัญชีโฆษณาใน Workspace ได้', code: 'ad_account_verification_failed' });
+      return res.status(503).json({ error: 'ไม่สามารถตรวจสอบทรัพยากรใน Workspace ได้', code: 'workspace_resource_verification_failed' });
     }
+    const postTargets = postFields?.targets?.arrayValue?.values ?? [];
+    const matchingPostTarget = postTargets.some((entry: any) => {
+      const fields = entry?.mapValue?.fields ?? {};
+      return (
+        fields.id?.stringValue === data.postTargetId &&
+        fields.socialAccountId?.stringValue === data.socialAccountId &&
+        fields.platform?.stringValue === 'facebook' &&
+        fields.platformPostId?.stringValue === data.platformPostId &&
+        fields.status?.stringValue === 'published'
+      );
+    });
     if (
       !adAccountFields ||
       adAccountFields.platformAdAccountId?.stringValue !== data.platformAdAccountId ||
@@ -747,9 +762,11 @@ async function startServer() {
       !socialAccountFields ||
       socialAccountFields.platform?.stringValue !== 'facebook' ||
       socialAccountFields.platformAccountId?.stringValue !== data.pageId ||
-      socialAccountFields.isActive?.booleanValue !== true
+      socialAccountFields.isActive?.booleanValue !== true ||
+      !postFields ||
+      !matchingPostTarget
     ) {
-      return res.status(403).json({ error: 'บัญชีโฆษณาหรือเพจนี้ไม่ได้อยู่ใน Workspace หรือไม่พร้อมใช้งาน', code: 'ad_account_access_denied' });
+      return res.status(403).json({ error: 'บัญชีโฆษณา เพจ หรือโพสต์นี้ไม่ได้อยู่ใน Workspace หรือไม่พร้อมใช้งาน', code: 'ad_account_access_denied' });
     }
 
     const access = checkServerWorkspaceAccess(data.workspaceId, 'post_publish');
