@@ -219,6 +219,63 @@ async function startServer() {
     return fields;
   }
 
+  async function getActiveWorkspaceDailyBudget(
+    req: express.Request,
+    identity: Extract<WorkspaceAuthorizationResult, { ok: true }>,
+    workspaceId: string,
+    adAccountId: string
+  ): Promise<number> {
+    const idToken = String(req.headers.authorization || '').slice(7).trim();
+    if (!idToken || identity.demo) throw new Error('workspace_auth_required');
+
+    const projectId = firebaseConfig.projectId;
+    const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const parentPath =
+      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/workspaces/${encodeURIComponent(workspaceId)}`;
+    const response = await fetch(`${parentPath}:runQuery`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'adCampaigns' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'adAccountId' },
+              op: 'EQUAL',
+              value: { stringValue: adAccountId },
+            },
+          },
+        },
+      }),
+    });
+    if (!response.ok) throw new Error('workspace_campaign_query_failed');
+
+    const rows = (await response.json()) as Array<{
+      document?: {
+        fields?: Record<string, any>;
+      };
+    }>;
+    return rows.reduce((total, row) => {
+      const fields = row.document?.fields;
+      if (
+        !fields ||
+        fields.ownerId?.stringValue !== identity.uid ||
+        fields.workspaceId?.stringValue !== workspaceId ||
+        fields.adAccountId?.stringValue !== adAccountId ||
+        fields.status?.stringValue !== 'active'
+      ) {
+        return total;
+      }
+      const budget = Number(fields.dailyBudget?.integerValue ?? fields.dailyBudget?.doubleValue ?? 0);
+      if (!Number.isFinite(budget) || budget < 0) throw new Error('invalid_campaign_budget');
+      return total + budget;
+    }, 0);
+  }
+
   async function resolveVerifiedAdmin(req: express.Request): Promise<{
     isAdmin: boolean;
     email: string | null;
@@ -706,10 +763,7 @@ async function startServer() {
     campaignName: z.string().trim().min(2).max(160),
     presetKey: z.enum(['messages', 'engagement', 'local_awareness']),
     dailyBudget: z.number().min(50, 'งบประมาณโฆษณาขั้นต่ำ 50 บาทต่อวัน'),
-    currency: z.string().default('THB'),
     durationDays: z.number().int().min(1).max(30),
-    currentActiveDailyBudget: z.number().min(0),
-    dailySpendCap: z.number().min(50),
     geoLocation: z
       .object({
         lat: z.number().min(-90).max(90),
@@ -769,6 +823,26 @@ async function startServer() {
       return res.status(403).json({ error: 'บัญชีโฆษณา เพจ หรือโพสต์นี้ไม่ได้อยู่ใน Workspace หรือไม่พร้อมใช้งาน', code: 'ad_account_access_denied' });
     }
 
+    const dailySpendCap = Number(
+      adAccountFields.dailySpendCap?.integerValue ?? adAccountFields.dailySpendCap?.doubleValue ?? 0
+    );
+    const currency = adAccountFields.currency?.stringValue || '';
+    if (!Number.isFinite(dailySpendCap) || dailySpendCap < 50 || !/^[A-Z]{3,6}$/.test(currency)) {
+      return res.status(503).json({ error: 'ข้อมูลเพดานงบหรือสกุลเงินของบัญชีโฆษณาไม่ถูกต้อง', code: 'invalid_ad_account_limits' });
+    }
+
+    let currentActiveDailyBudget: number;
+    try {
+      currentActiveDailyBudget = await getActiveWorkspaceDailyBudget(
+        req,
+        identity,
+        data.workspaceId,
+        data.adAccountId
+      );
+    } catch {
+      return res.status(503).json({ error: 'ไม่สามารถตรวจสอบงบแคมเปญที่ใช้งานอยู่ได้', code: 'active_budget_verification_failed' });
+    }
+
     const access = checkServerWorkspaceAccess(data.workspaceId, 'post_publish');
     if (!access.allowed) {
       return res.status(402).json({
@@ -796,18 +870,18 @@ async function startServer() {
     }
 
     const capCheck = checkDailySpendCap({
-      currentActiveDailyBudget: data.currentActiveDailyBudget,
+      currentActiveDailyBudget,
       newDailyBudget: data.dailyBudget,
-      dailySpendCap: data.dailySpendCap,
+      dailySpendCap,
     });
 
     if (!capCheck.allowed) {
       return res.status(400).json({
-        error: `งบรวมต่อวัน (${capCheck.projectedTotal.toLocaleString()} บาท) เกินเพดานที่ตั้งไว้ (${data.dailySpendCap.toLocaleString()} บาท) — คงเหลือวงเงินเพิ่มได้ ${capCheck.remaining.toLocaleString()} บาท`,
+        error: `งบรวมต่อวัน (${capCheck.projectedTotal.toLocaleString()} บาท) เกินเพดานที่ตั้งไว้ (${dailySpendCap.toLocaleString()} บาท) — คงเหลือวงเงินเพิ่มได้ ${capCheck.remaining.toLocaleString()} บาท`,
       });
     }
 
-    const minorBudget = toMinorCurrencyUnit(data.dailyBudget, data.currency);
+    const minorBudget = toMinorCurrencyUnit(data.dailyBudget, currency);
     const objectStoryId = normalizeObjectStoryId(data.pageId, data.platformPostId);
     const preset = getAdPreset(data.presetKey);
 
@@ -833,7 +907,7 @@ async function startServer() {
               campaignName: data.campaignName,
               presetKey: data.presetKey,
               dailyBudget: data.dailyBudget,
-              currency: data.currency,
+              currency,
               durationDays: data.durationDays,
               geoLocation: data.geoLocation,
             });
