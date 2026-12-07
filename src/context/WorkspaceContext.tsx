@@ -1950,10 +1950,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         return existingCampaign;
       }
 
-      const currentActiveDailyBudget = campaigns
-        .filter((c) => c.adAccountId === adAcc.id && c.status === 'active')
-        .reduce((sum, c) => sum + c.dailyBudget, 0);
-
       const authHeaders = await getAuthHeaders();
       const res = await fetch('/api/ads/quick-boost', {
         method: 'POST',
