@@ -242,37 +242,9 @@ export async function executeSequentialPostTargetPublish(params: {
       };
     }
 
-    // Sandbox execution when account uses seeded demo workspace without external OAuth token in vault
-    currentStage = 'platform_publish';
-    const simulatedPostId =
-      target.platform === 'facebook'
-        ? `${target.platformAccountId}_${Date.now().toString().slice(-8)}`
-        : target.platform === 'instagram'
-          ? `1799${Date.now().toString().slice(-10)}`
-          : `line_req_${randomUUID().slice(0, 8)}`;
-
-    currentStage = 'db_status_update';
-    statusHistory.push('published');
-    const publishedAt = new Date().toISOString();
-    pushLog(
-      'info',
-      'db_status_update',
-      `Sandbox target ${target.socialAccountId} transitioned pending -> publishing -> published (${simulatedPostId})`
-    );
-
-    return {
-      socialAccountId: target.socialAccountId,
-      platform: target.platform,
-      platformAccountId: target.platformAccountId,
-      status: 'published',
-      statusHistory,
-      platformPostId: simulatedPostId,
-      errorMessage: '',
-      failedStage: null,
-      publishedAt,
-      mode: 'sandbox',
-      tokenVerified: false,
-    };
+    // Protected publishing routes must never report a simulated publish as successful.
+    // Missing workspace-scoped credentials is a real failure, not a sandbox success.
+    throw new Error(`Workspace-scoped provider token is unavailable for ${target.platform} account ${target.platformAccountId}`);
   } catch (err) {
     statusHistory.push('failed');
     const cleanError = sanitizeWorkflowErrorMessage(
