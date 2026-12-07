@@ -132,7 +132,10 @@ export class WorkspaceProviderTokenVault {
     const workspaceId = assertNonEmpty(input.workspaceId, 'workspace_id', 128);
     const accountId = assertNonEmpty(input.accountId, 'account_id');
     const actorUid = assertNonEmpty(input.actorUid, 'actor_uid', 128);
-    const token = assertNonEmpty(input.token, 'value', 16);
+    const token = input.token.trim();
+    if (token.length < 16 || token.length > 8192) {
+      throw new Error('invalid_provider_token_value');
+    }
     if (input.expiresAt && !Number.isFinite(Date.parse(input.expiresAt))) {
       throw new Error('invalid_provider_token_expiry');
     }
