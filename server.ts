@@ -168,7 +168,7 @@ async function startServer() {
   })();
 
   type AiWorkspaceAuthResult =
-    | { ok: true; uid: string; demo: boolean }
+    | { ok: true; uid: string; demo: boolean; email?: string; workspaceName?: string }
     | { ok: false; status: 401 | 403 | 503; code: string; message: string };
 
   /** Verify Firebase ID token and prove workspace ownership through the user's
@@ -176,14 +176,15 @@ async function startServer() {
    */
   async function authenticateAiWorkspace(
     req: express.Request,
-    workspaceId: string | undefined
+    workspaceId: string | undefined,
+    options: { allowDemo?: boolean } = {}
   ): Promise<AiWorkspaceAuthResult> {
     const authHeader = String(req.headers.authorization || '').trim();
     const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
     if (!idToken) {
       const demoWorkspaceId = typeof workspaceId === 'string' ? workspaceId.trim() : '';
-      if (req.headers['x-demo-mode'] === '1' &&
+      if (options.allowDemo !== false && req.headers['x-demo-mode'] === '1' &&
           (demoWorkspaceId === 'ws_demo_postdiao' || demoWorkspaceId === 'ws_demo_matchacraft')) {
         return { ok: true, uid: 'demo', demo: true };
       }
@@ -206,7 +207,7 @@ async function startServer() {
       if (!lookup.ok) {
         return { ok: false, status: 401, code: 'invalid_auth_token', message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' };
       }
-      const identity = (await lookup.json()) as { users?: Array<{ localId?: string; emailVerified?: boolean }> };
+      const identity = (await lookup.json()) as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }> };
       const user = identity.users?.[0];
       if (!user?.localId) {
         return { ok: false, status: 401, code: 'invalid_auth_token', message: 'ไม่สามารถยืนยันตัวตนได้ กรุณาเข้าสู่ระบบใหม่' };
@@ -224,11 +225,22 @@ async function startServer() {
       if (!workspaceResponse.ok) {
         return { ok: false, status: 503, code: 'workspace_verification_unavailable', message: 'ไม่สามารถตรวจสอบสิทธิ์ Workspace ได้ กรุณาลองใหม่' };
       }
-      const document = (await workspaceResponse.json()) as { fields?: { ownerId?: { stringValue?: string } } };
+      const document = (await workspaceResponse.json()) as {
+        fields?: {
+          ownerId?: { stringValue?: string };
+          name?: { stringValue?: string };
+        };
+      };
       if (document.fields?.ownerId?.stringValue !== user.localId) {
         return { ok: false, status: 403, code: 'workspace_access_denied', message: 'คุณไม่มีสิทธิ์ใช้งาน Workspace นี้' };
       }
-      return { ok: true, uid: user.localId, demo: false };
+      return {
+        ok: true,
+        uid: user.localId,
+        demo: false,
+        email: user.email,
+        workspaceName: document.fields.name?.stringValue,
+      };
     } catch {
       return { ok: false, status: 503, code: 'auth_verification_unavailable', message: 'ระบบตรวจสอบตัวตนขัดข้อง กรุณาลองใหม่' };
     }
@@ -524,7 +536,18 @@ async function startServer() {
   });
 
   // 3b. Non-secret Meta Synced Assets Snapshot (zero tokens returned to client)
-  app.get('/api/oauth/meta/synced', (_req, res) => {
+  app.get('/api/oauth/meta/synced', async (req, res) => {
+    const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+    // The current token/asset cache is process-global. Fail closed until F-11/F-12
+    // replace it with durable workspace-scoped OAuth credentials and snapshots.
+    return res.status(503).json({
+      error: 'การซิงก์บัญชี Meta ถูกปิดชั่วคราวระหว่างปรับปรุงความปลอดภัยของ Workspace',
+      code: 'meta_workspace_scope_unavailable',
+    });
     if (!latestMetaSyncedAssets) {
       return res.json({ synced: false, socialAccounts: [], adAccounts: [] });
     }
@@ -536,6 +559,7 @@ async function startServer() {
 
   // 4. LINE OA Token Verification & Encrypted Vault Storage
   const lineConnectSchema = z.object({
+    workspaceId: z.string().trim().min(1).max(128),
     channelAccessToken: z.string().trim().min(20, 'กรุณากรอก LINE Channel Access Token ให้ถูกต้อง'),
   });
 
@@ -545,6 +569,11 @@ async function startServer() {
       return res.status(400).json({
         error: parsed.error.issues[0]?.message ?? 'ข้อมูล LINE OA ไม่ถูกต้อง',
       });
+    }
+
+    const identity = await authenticateAiWorkspace(req, parsed.data.workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
 
     try {
@@ -587,6 +616,11 @@ async function startServer() {
       return res.status(400).json({
         error: parsed.error.issues[0]?.message ?? 'ข้อมูลโพสต์ไม่ผ่านเงื่อนไขการตรวจสอบ',
       });
+    }
+
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
     }
 
     const { baseCaption, media, mode, scheduledAt, targets } = parsed.data;
@@ -696,6 +730,10 @@ async function startServer() {
     }
 
     const data = parsed.data;
+    const identity = await authenticateAiWorkspace(req, data.workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
     const access = checkServerWorkspaceAccess(data.workspaceId, 'post_publish');
     if (!access.allowed) {
       return res.status(402).json({
@@ -809,6 +847,13 @@ async function startServer() {
       return res.status(400).json({ error: 'สถานะไม่ถูกต้อง' });
     }
 
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+
     const platformAdAccountId =
       typeof req.body?.platformAdAccountId === 'string'
         ? req.body.platformAdAccountId.trim()
@@ -839,7 +884,14 @@ async function startServer() {
   });
 
   // 7b. Update Automation Rule (PATCH /api/ads/rules/:id)
-  app.patch('/api/ads/rules/:id', (req, res) => {
+  app.patch('/api/ads/rules/:id', async (req, res) => {
+    const workspaceId =
+      typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
+
     const ruleId = String(req.params.id ?? '').trim();
     if (!ruleId || !/^[a-zA-Z0-9_-]{1,128}$/.test(ruleId)) {
       return res.status(400).json({ error: 'รหัสกฎอัตโนมัติไม่ถูกต้อง' });
@@ -861,9 +913,13 @@ async function startServer() {
   });
 
   // 8. Autonomous Worker Evaluator (Stop-Loss & Auto-Boost Engine + checkWorkspaceAccess guard)
-  app.post('/api/ads/evaluate-workers', (req, res) => {
+  app.post('/api/ads/evaluate-workers', async (req, res) => {
     const workspaceId =
       typeof req.body?.workspaceId === 'string' ? req.body.workspaceId.trim() : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
     const access = checkServerWorkspaceAccess(workspaceId, 'bot_worker');
     if (!access.allowed) {
       return res.status(402).json({
@@ -1082,20 +1138,21 @@ async function startServer() {
   });
 
   // 9. Subscription & PromptPay QR Billing API Routes
-  app.get('/api/billing/status', (req, res) => {
+  app.get('/api/billing/status', async (req, res) => {
     const workspaceId =
       typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim()
         ? req.query.workspaceId.trim()
-        : 'ws_demo_postdiao';
+        : undefined;
+    const identity = await authenticateAiWorkspace(req, workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
     const workspaceName =
       typeof req.query.workspaceName === 'string' ? req.query.workspaceName.trim() : undefined;
-    const ownerId =
-      typeof req.query.ownerId === 'string' ? req.query.ownerId.trim() : undefined;
-
     const subscription = getOrCreateWorkspaceSubscription({
-      workspaceId,
-      ownerId,
-      workspaceName,
+      workspaceId: workspaceId!,
+      ownerId: identity.uid,
+      workspaceName: identity.workspaceName,
     });
     const slips = listWorkspacePaymentSlips(workspaceId);
     const founderPass = getFounderPassStats();
@@ -1129,8 +1186,14 @@ async function startServer() {
     updatedAt: z.string(),
   });
 
-  app.post('/api/billing/sync-workspace', (req, res) => {
-    const parsed = syncSubscriptionSchema.safeParse(req.body);
+  app.post('/api/billing/sync-workspace', (_req, res) => {
+    // Client-controlled subscription snapshots are not an entitlement authority.
+    // Entitlements may only be changed by trusted payment/admin workflows.
+    return res.status(403).json({
+      error: 'การซิงก์สิทธิ์แพ็กเกจจาก Client ถูกปิดเพื่อป้องกันการปลอมแปลงสิทธิ์',
+      code: 'client_subscription_sync_disabled',
+    });
+    const parsed = syncSubscriptionSchema.safeParse(_req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'ข้อมูลสถานะแพ็กเกจไม่ถูกต้อง' });
     }
@@ -1177,9 +1240,6 @@ async function startServer() {
 
   const submitSlipSchema = z.object({
     workspaceId: z.string().trim().min(1).max(128),
-    ownerId: z.string().trim().min(1).max(128).default('demo_owner'),
-    workspaceName: z.string().trim().min(1).max(120).default('PostDiao Store'),
-    submitterEmail: z.string().trim().max(160).default(''),
     planCode: z.enum([
       'starter_monthly',
       'starter_yearly',
@@ -1209,6 +1269,10 @@ async function startServer() {
     }
 
     const data = parsed.data;
+    const identity = await authenticateAiWorkspace(req, data.workspaceId, { allowDemo: false });
+    if (!identity.ok) {
+      return res.status(identity.status).json({ error: identity.message, code: identity.code });
+    }
     if (!isPaidPlanCode(data.planCode)) {
       return res.status(400).json({ error: 'แพ็กเกจที่เลือกไม่รองรับการชำระเงิน' });
     }
@@ -1222,10 +1286,10 @@ async function startServer() {
     });
 
     const created = createPaymentSlipRecord({
-      ownerId: data.ownerId,
+      ownerId: identity.uid,
       workspaceId: data.workspaceId,
-      workspaceName: data.workspaceName,
-      submitterEmail: data.submitterEmail,
+      workspaceName: identity.workspaceName || 'PostDiao Store',
+      submitterEmail: identity.email || '',
       planCode: data.planCode,
       slipImageUrl: data.slipImageUrl,
       note: data.note,
