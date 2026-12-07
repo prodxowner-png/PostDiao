@@ -1961,6 +1961,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           workspaceId: workspace.id,
+          adAccountId: adAcc.id,
+          socialAccountId: fbTarget.socialAccountId,
+          postId: post.id,
+          postTargetId: fbTarget.id,
           idempotencyKey,
           idempotency_key: idempotencyKey,
           platformAdAccountId: adAcc.platformAdAccountId,
@@ -2112,6 +2116,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
             workspaceId: workspace.id,
+            campaignId: camp.id,
             status: nextStatus,
             platformAdAccountId: adAcc?.platformAdAccountId,
           }),
@@ -2407,6 +2412,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
               workspaceId: workspace.id,
+              campaignId: pause.campaignId,
               status: 'paused',
               platformAdAccountId: adAcc?.platformAdAccountId,
             }),
@@ -2489,6 +2495,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
               workspaceId: workspace.id,
+              adAccountId: launch.adAccountId,
+              socialAccountId: matchedTarget?.socialAccountId || '',
+              postId: launch.postId,
+              postTargetId: launch.postTargetId,
               idempotencyKey: launch.idempotencyKey,
               idempotency_key: launch.idempotencyKey,
               platformAdAccountId,
