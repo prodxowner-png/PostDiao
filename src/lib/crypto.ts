@@ -5,8 +5,6 @@ const IV_LENGTH_BYTES = 12;
 const AUTH_TAG_LENGTH_BYTES = 16;
 const HEX_REGEX = /^[0-9a-fA-F]+$/;
 
-let ephemeralFallbackKeyHex: string | null = null;
-
 function resolveEncryptionKeyBuffer(overrideHexKey?: string): Buffer {
   if (overrideHexKey !== undefined) {
     if (!/^[0-9a-fA-F]{64}$/.test(overrideHexKey)) {
@@ -16,19 +14,13 @@ function resolveEncryptionKeyBuffer(overrideHexKey?: string): Buffer {
   }
 
   const envKey = process.env.TOKEN_ENCRYPTION_KEY?.trim();
-  if (envKey && /^[0-9a-fA-F]{64}$/.test(envKey)) {
-    return Buffer.from(envKey, 'hex');
+  if (!envKey) {
+    throw new Error('TOKEN_ENCRYPTION_KEY is required for secure token storage');
   }
-
-  if (envKey && !/^[0-9a-fA-F]{64}$/.test(envKey)) {
+  if (!/^[0-9a-fA-F]{64}$/.test(envKey)) {
     throw new Error('TOKEN_ENCRYPTION_KEY must be a 64-character hex string (32 bytes)');
   }
-
-  // Runtime ephemeral in-memory key when TOKEN_ENCRYPTION_KEY is not configured in preview
-  if (!ephemeralFallbackKeyHex) {
-    ephemeralFallbackKeyHex = randomBytes(32).toString('hex');
-  }
-  return Buffer.from(ephemeralFallbackKeyHex, 'hex');
+  return Buffer.from(envKey, 'hex');
 }
 
 /**
