@@ -193,7 +193,6 @@ interface WorkspaceContextValue {
   getAuthHeaders: () => Promise<Record<string, string>>;
   checkAccess: (action: WorkspaceAction) => WorkspaceAccessResult;
   refreshBilling: () => Promise<void>;
-  recordAiQuotaUsage: () => Promise<void>;
   submitPaymentSlip: (payload: {
     planCode: PaidPlanCode;
     slipImageUrl: string;
@@ -1311,30 +1310,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     },
     [rules.length, subscription]
   );
-
-  const recordAiQuotaUsage = useCallback(async () => {
-    if (!workspace || !subscription) return;
-    const nextUsed = Math.min(subscription.aiQuotaLimit, subscription.aiQuotaUsed + 1);
-    const nowIso = new Date().toISOString();
-
-    if (isDemoMode || !user) {
-      setSubscription((prev) =>
-        prev ? { ...prev, aiQuotaUsed: nextUsed, updatedAt: nowIso } : prev
-      );
-      return;
-    }
-
-    const subPath = `subscriptions/${workspace.id}`;
-    try {
-      await updateDoc(doc(db, 'subscriptions', workspace.id), {
-        aiQuotaUsed: nextUsed,
-        quotaResetAt: subscription.quotaResetAt,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, subPath);
-    }
-  }, [isDemoMode, subscription, user, workspace]);
 
   const submitPaymentSlip = useCallback(
     async (payload: { planCode: PaidPlanCode; slipImageUrl: string; note?: string }) => {
@@ -2584,7 +2559,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       getAuthHeaders,
       checkAccess,
       refreshBilling,
-      recordAiQuotaUsage,
       submitPaymentSlip,
       publishPost,
       connectLineAccount,
@@ -2645,7 +2619,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       getAuthHeaders,
       checkAccess,
       refreshBilling,
-      recordAiQuotaUsage,
       submitPaymentSlip,
       publishPost,
       connectLineAccount,
