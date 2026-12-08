@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 type RpcName =
   | 'billing_get_status'
@@ -60,7 +60,7 @@ export async function getFirebaseBillingStatus(identity: FirebaseBillingIdentity
   });
 }
 
-async function uploadPaymentSlip(workspaceUuid: string, dataUrl: string): Promise<string> {
+async function uploadPaymentSlip(workspaceUuid: string, dataUrl: string, idempotencyKey: string): Promise<string> {
   const match = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(dataUrl);
   if (!match) throw new Error('รองรับเฉพาะรูปสลิป PNG, JPG หรือ WebP');
   const mime = `image/${match[1].toLowerCase() === 'jpg' ? 'jpeg' : match[1].toLowerCase()}`;
@@ -70,7 +70,7 @@ async function uploadPaymentSlip(workspaceUuid: string, dataUrl: string): Promis
   }
 
   const extension = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
-  const objectPath = `${workspaceUuid}/${randomUUID()}.${extension}`;
+  const objectHash = createHash('sha256').update(idempotencyKey).digest('hex').slice(0, 40);\n  const objectPath = `${workspaceUuid}/${objectHash}.${extension}`;
   const { url, key } = getConfig();
   const response = await fetch(
     `${url}/storage/v1/object/payment-slips/${objectPath.split('/').map(encodeURIComponent).join('/')}`,
@@ -86,6 +86,13 @@ async function uploadPaymentSlip(workspaceUuid: string, dataUrl: string): Promis
     },
   );
   if (!response.ok) {
+    if (response.status === 409) {
+      const existing = await fetch(
+        `${url}/storage/v1/object/payment-slips/${objectPath.split('/').map(encodeURIComponent).join('/')}`,
+        { method: 'HEAD', headers: { apikey: key, Authorization: `Bearer ${key}` } },
+      );
+      if (existing.ok) return objectPath;
+    }
     const body = await response.text().catch(() => '');
     throw new Error(`ไม่สามารถจัดเก็บสลิปใน Supabase Storage ได้ (${response.status}): ${body.slice(0, 300)}`);
   }
@@ -99,7 +106,7 @@ export async function submitFirebasePaymentSlip(input: BillingSlipInput) {
   if (!/^[0-9a-f-]{36}$/i.test(workspaceUuid)) {
     throw new Error('ไม่สามารถระบุ Workspace UUID สำหรับจัดเก็บสลิปได้');
   }
-  const objectPath = await uploadPaymentSlip(workspaceUuid, input.slipImageDataUrl);
+  const objectPath = await uploadPaymentSlip(workspaceUuid, input.slipImageDataUrl, input.idempotencyKey);
   try {
     return await rpc<Record<string, unknown>>('billing_submit_slip', {
       p_firebase_workspace_id: input.firebaseWorkspaceId,
