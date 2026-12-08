@@ -233,6 +233,7 @@ async function startServer() {
   async function resolveVerifiedAdmin(req: express.Request): Promise<{
     isAdmin: boolean;
     email: string | null;
+    uid: string | null;
     isDemoAdmin: boolean;
   }> {
     const authHeader = String(req.headers.authorization || '').trim();
@@ -250,22 +251,23 @@ async function startServer() {
           );
           if (verifyRes.ok) {
             const verifyJson = (await verifyRes.json()) as {
-              users?: Array<{ email?: string; emailVerified?: boolean }>;
+              users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
             };
             const fbUser = verifyJson.users?.[0];
             if (fbUser?.email && fbUser.emailVerified) {
               return {
                 isAdmin: isAdminEmail(fbUser.email),
                 email: fbUser.email,
+                uid: fbUser.localId ?? null,
                 isDemoAdmin: false,
               };
             }
           }
         } catch {
-          return { isAdmin: false, email: null, isDemoAdmin: false };
+          return { isAdmin: false, email: null, uid: null, isDemoAdmin: false };
         }
       }
-      return { isAdmin: false, email: null, isDemoAdmin: false };
+      return { isAdmin: false, email: null, uid: null, isDemoAdmin: false };
     }
 
     // Preview Demo Mode allows testing /admin/payments against demo slips only
@@ -273,11 +275,12 @@ async function startServer() {
       return {
         isAdmin: true,
         email: 'demo-owner@postdiao.app',
+        uid: 'demo',
         isDemoAdmin: true,
       };
     }
 
-    return { isAdmin: false, email: null, isDemoAdmin: false };
+    return { isAdmin: false, email: null, uid: null, isDemoAdmin: false };
   }
 
   // 1a. Non-secret Gemini AI configuration status (for fail-fast UI warning if GEMINI_API_KEY is missing)
@@ -1101,60 +1104,73 @@ async function startServer() {
   });
 
   // 9. Subscription & PromptPay QR Billing API Routes
-  app.get('/api/billing/status', (req, res) => {
+  app.get('/api/billing/status', async (req, res) => {
     const workspaceId =
-      typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim()
-        ? req.query.workspaceId.trim()
-        : 'ws_demo_postdiao';
+      typeof req.query.workspaceId === 'string' ? req.query.workspaceId.trim() : '';
     const workspaceName =
-      typeof req.query.workspaceName === 'string' ? req.query.workspaceName.trim() : undefined;
-    const ownerId =
-      typeof req.query.ownerId === 'string' ? req.query.ownerId.trim() : undefined;
+      typeof req.query.workspaceName === 'string' ? req.query.workspaceName.trim() : 'PostDiao Store';
+    if (!workspaceId) return res.status(400).json({ error: 'ไม่พบ Workspace ที่ต้องการใช้งาน' });
 
-    const subscription = getOrCreateWorkspaceSubscription({
-      workspaceId,
-      ownerId,
-      workspaceName,
-    });
-    const slips = listWorkspacePaymentSlips(workspaceId);
-    const founderPass = getFounderPassStats();
+    const identity = await authenticateAiWorkspace(req, workspaceId);
+    if (!identity.ok) return res.status(identity.status).json({ error: identity.message, code: identity.code });
 
-    return res.json({
-      subscription,
-      slips,
-      founderPass,
-    });
-  });
-
-  const syncSubscriptionSchema = z.object({
-    workspaceId: z.string().min(1).max(128),
-    ownerId: z.string().min(1).max(128),
-    workspaceName: z.string().min(1).max(120),
-    planCode: z.enum([
-      'trial',
-      'starter_monthly',
-      'starter_yearly',
-      'pro_monthly',
-      'pro_yearly',
-      'founder_pass',
-    ]),
-    status: z.enum(['trialing', 'active', 'expired']),
-    expiresAt: z.string().nullable(),
-    aiQuotaLimit: z.number().int().min(0).max(10000),
-    aiQuotaUsed: z.number().int().min(0).max(10000),
-    quotaResetAt: z.string().min(1).max(64),
-    botRulesLimit: z.number().int().min(-1).max(1000),
-    createdAt: z.string(),
-    updatedAt: z.string(),
-  });
-
-  app.post('/api/billing/sync-workspace', (req, res) => {
-    const parsed = syncSubscriptionSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: 'ข้อมูลสถานะแพ็กเกจไม่ถูกต้อง' });
+    if (identity.demo) {
+      const subscription = getOrCreateWorkspaceSubscription({ workspaceId });
+      return res.json({
+        subscription,
+        slips: listWorkspacePaymentSlips(workspaceId),
+        founderPass: getFounderPassStats(),
+      });
     }
-    const synced = syncWorkspaceSubscription(parsed.data);
-    return res.json({ ok: true, subscription: synced });
+
+    try {
+      const result = await getFirebaseBillingStatus({
+        firebaseWorkspaceId: workspaceId,
+        firebaseOwnerUid: identity.uid,
+        workspaceName,
+      });
+      const raw = result.subscription as Record<string, unknown>;
+      const subscription = {
+        workspaceId,
+        ownerId: identity.uid,
+        workspaceName,
+        planCode: String(raw.plan_code ?? 'trial'),
+        status: String(raw.status ?? 'trialing'),
+        expiresAt: raw.expires_at ? String(raw.expires_at) : null,
+        aiQuotaLimit: Number(raw.ai_quota_limit ?? 0),
+        aiQuotaUsed: Number(raw.ai_quota_used ?? 0),
+        quotaResetAt: String(raw.quota_reset_at ?? new Date().toISOString()),
+        botRulesLimit: Number(raw.bot_rules_limit ?? 0),
+        createdAt: String(raw.created_at ?? new Date().toISOString()),
+        updatedAt: String(raw.updated_at ?? new Date().toISOString()),
+      };
+      const rawSlips = Array.isArray(result.slips) ? result.slips as Array<Record<string, unknown>> : [];
+      const slips = await Promise.all(rawSlips.map(async (slip) => ({
+        id: String(slip.id),
+        ownerId: identity.uid,
+        workspaceId,
+        workspaceName,
+        submitterEmail: '',
+        planCode: String(slip.plan_code),
+        amountThb: Number(slip.amount_thb),
+        slipImageUrl: await createPaymentSlipSignedUrl(String(slip.slip_object_path)),
+        slipRef: slip.transfer_ref ? String(slip.transfer_ref) : null,
+        status: String(slip.status),
+        note: String(slip.note ?? ''),
+        createdAt: String(slip.created_at),
+        reviewedAt: slip.reviewed_at ? String(slip.reviewed_at) : null,
+        reviewedBy: slip.firebase_reviewer_uid ? String(slip.firebase_reviewer_uid) : null,
+      })));
+      return res.json({ subscription, slips, founderPass: result.founderPass });
+    } catch (error) {
+      console.error('[PostDiao][Billing] status failed:', error);
+      return res.status(503).json({ error: 'ไม่สามารถโหลดข้อมูล Billing จากฐานข้อมูลได้ กรุณาลองใหม่' });
+    }
+  });
+
+  // Client-driven subscription writes are intentionally disabled. Supabase is the billing source of truth.
+  app.post('/api/billing/sync-workspace', (_req, res) => {
+    return res.status(410).json({ error: 'Billing state is server-managed and cannot be synchronized from the client.' });
   });
 
   const promptPayQrBodySchema = z.object({
@@ -1196,9 +1212,7 @@ async function startServer() {
 
   const submitSlipSchema = z.object({
     workspaceId: z.string().trim().min(1).max(128),
-    ownerId: z.string().trim().min(1).max(128).default('demo_owner'),
     workspaceName: z.string().trim().min(1).max(120).default('PostDiao Store'),
-    submitterEmail: z.string().trim().max(160).default(''),
     planCode: z.enum([
       'starter_monthly',
       'starter_yearly',
@@ -1206,65 +1220,101 @@ async function startServer() {
       'pro_yearly',
       'founder_pass',
     ]),
-    slipImageUrl: z
-      .string()
-      .min(10, 'กรุณาอัปโหลดรูปสลิปการโอนเงิน')
-      .max(700000, 'ไฟล์รูปภาพสลิปมีขนาดใหญ่เกินไป กรุณาใช้รูปที่เล็กลง')
-      .refine(
-        (val) =>
-          /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(val) ||
-          /^https:\/\//i.test(val),
-        'รองรับเฉพาะไฟล์รูปภาพสลิป PNG, JPG หรือ WebP เท่านั้น'
-      ),
+    slipImageUrl: z.string().min(10).max(700000).regex(
+      /^data:image\/(png|jpeg|jpg|webp);base64,/i,
+      'รองรับเฉพาะไฟล์รูปภาพสลิป PNG, JPG หรือ WebP เท่านั้น'
+    ),
     note: z.string().trim().max(300).optional().default(''),
   });
 
   app.post('/api/billing/submit-slip', async (req, res) => {
     const parsed = submitSlipSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({
-        error: parsed.error.issues[0]?.message ?? 'ข้อมูลการแจ้งชำระเงินไม่ถูกต้อง',
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'ข้อมูลการแจ้งชำระเงินไม่ถูกต้อง' });
+    }
+    const data = parsed.data;
+    const identity = await authenticateAiWorkspace(req, data.workspaceId);
+    if (!identity.ok) return res.status(identity.status).json({ error: identity.message, code: identity.code });
+
+    if (identity.demo) {
+      const created = createPaymentSlipRecord({
+        ownerId: identity.uid,
+        workspaceId: data.workspaceId,
+        workspaceName: data.workspaceName,
+        submitterEmail: '',
+        planCode: data.planCode,
+        slipImageUrl: data.slipImageUrl,
+        note: data.note,
+      });
+      if (!created.ok) return res.status(created.statusCode).json({ error: created.error });
+      return res.status(201).json({
+        ok: true, autoApproved: false, verificationNote: null,
+        slip: created.slip, subscription: created.subscription, founderPass: created.founderPass,
       });
     }
 
-    const data = parsed.data;
-    if (!isPaidPlanCode(data.planCode)) {
-      return res.status(400).json({ error: 'แพ็กเกจที่เลือกไม่รองรับการชำระเงิน' });
+    const idempotencyKey = String(req.get('Idempotency-Key') || '').trim();
+    if (!idempotencyKey) {
+      return res.status(400).json({ error: 'กรุณาระบุ Idempotency-Key สำหรับป้องกันการส่งสลิปซ้ำ' });
     }
-
-    const plan = BILLING_PLANS[data.planCode];
-
-    // Optional SlipOK automatic Thai slip verification hook
-    const slipOkResult = await verifySlipWithSlipOK({
-      slipImageUrl: data.slipImageUrl,
-      expectedAmountThb: plan.priceThb,
-    });
-
-    const created = createPaymentSlipRecord({
-      ownerId: data.ownerId,
-      workspaceId: data.workspaceId,
-      workspaceName: data.workspaceName,
-      submitterEmail: data.submitterEmail,
-      planCode: data.planCode,
-      slipImageUrl: data.slipImageUrl,
-      note: data.note,
-      slipRef: slipOkResult.verified ? slipOkResult.slipRef : null,
-      autoApprove: slipOkResult.verified,
-      reviewedBy: slipOkResult.verified ? 'slipok-auto' : null,
-    });
-
-    if (!created.ok) {
-      return res.status(created.statusCode).json({ error: created.error });
+    try {
+      const raw = await submitFirebasePaymentSlip({
+        firebaseWorkspaceId: data.workspaceId,
+        firebaseOwnerUid: identity.uid,
+        workspaceName: data.workspaceName,
+        planCode: data.planCode,
+        slipImageDataUrl: data.slipImageUrl,
+        idempotencyKey,
+        note: data.note,
+      });
+      const slip = raw as Record<string, unknown>;
+      const signedUrl = await createPaymentSlipSignedUrl(String(slip.slip_object_path));
+      const status = await getFirebaseBillingStatus({
+        firebaseWorkspaceId: data.workspaceId,
+        firebaseOwnerUid: identity.uid,
+        workspaceName: data.workspaceName,
+      });
+      const dbSub = status.subscription as Record<string, unknown>;
+      return res.status(201).json({
+        ok: true,
+        autoApproved: false,
+        verificationNote: null,
+        slip: {
+          id: String(slip.id),
+          ownerId: identity.uid,
+          workspaceId: data.workspaceId,
+          workspaceName: data.workspaceName,
+          submitterEmail: '',
+          planCode: String(slip.plan_code),
+          amountThb: Number(slip.amount_thb),
+          slipImageUrl: signedUrl,
+          slipRef: slip.transfer_ref ? String(slip.transfer_ref) : null,
+          status: String(slip.status),
+          note: String(slip.note ?? ''),
+          createdAt: String(slip.created_at),
+          reviewedAt: null,
+          reviewedBy: null,
+        },
+        subscription: {
+          workspaceId: data.workspaceId,
+          ownerId: identity.uid,
+          workspaceName: data.workspaceName,
+          planCode: String(dbSub.plan_code ?? 'trial'),
+          status: String(dbSub.status ?? 'trialing'),
+          expiresAt: dbSub.expires_at ? String(dbSub.expires_at) : null,
+          aiQuotaLimit: Number(dbSub.ai_quota_limit ?? 0),
+          aiQuotaUsed: Number(dbSub.ai_quota_used ?? 0),
+          quotaResetAt: String(dbSub.quota_reset_at ?? new Date().toISOString()),
+          botRulesLimit: Number(dbSub.bot_rules_limit ?? 0),
+          createdAt: String(dbSub.created_at ?? new Date().toISOString()),
+          updatedAt: String(dbSub.updated_at ?? new Date().toISOString()),
+        },
+        founderPass: status.founderPass,
+      });
+    } catch (error) {
+      console.error('[PostDiao][Billing] submit slip failed:', error);
+      return res.status(503).json({ error: 'ไม่สามารถบันทึกสลิปในระบบ Billing ได้ กรุณาลองใหม่' });
     }
-
-    return res.status(201).json({
-      ok: true,
-      autoApproved: slipOkResult.verified,
-      verificationNote: slipOkResult.errorMessage ?? null,
-      slip: created.slip,
-      subscription: created.subscription,
-      founderPass: created.founderPass,
-    });
   });
 
   // 10. Public System Settings & Owner Admin Full-Stack Console Routes (/api/admin/*)
