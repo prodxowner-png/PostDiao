@@ -61,6 +61,16 @@ import {
   syncWorkspaceSubscription,
 } from './src/lib/billing/server-store';
 import {
+  getFirebaseBillingStatus,
+  submitFirebasePaymentSlip,
+  createPaymentSlipSignedUrl,
+  listFirebasePaymentSlips,
+  getFirebaseFounderPassStats,
+  reserveFirebaseAiQuota,
+  finalizeFirebaseAiQuota,
+  reviewFirebasePaymentSlip,
+} from './src/lib/billing/supabase-store';
+import {
   approveAdminPaymentSlipAtomic,
   cancelAdminPostJob,
   claimInitialOwnerAdmin,
