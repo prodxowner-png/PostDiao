@@ -167,8 +167,8 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
     publishPost,
     showToast,
     checkAccess,
-    recordAiQuotaUsage,
     getAuthHeaders,
+    refreshBilling,
   } = useWorkspace();
 
   const activeAccounts = useMemo(
@@ -455,7 +455,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
         'ไม่สามารถสร้างแคปชันด้วย Gemini AI ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
       );
 
-      if (data.aiQuota) setSubscription((prev) => prev ? { ...prev, aiQuotaUsed: data.aiQuota!.used, aiQuotaLimit: data.aiQuota!.limit } : prev);
+      if (data.aiQuota) await refreshBilling();
 
       const fbFull = [data.facebook.caption, data.facebook.hashtags.join(' ')]
         .filter(Boolean)
