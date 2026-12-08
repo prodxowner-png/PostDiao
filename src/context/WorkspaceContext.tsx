@@ -593,7 +593,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
       )
       .catch(() => undefined);
-  }, [isDemoMode, user]);
+  }, [getAuthHeaders, isDemoMode, user]);
 
   // Provision / Subscribe to Firestore Workspace when signed in with Firebase Auth
   useEffect(() => {
