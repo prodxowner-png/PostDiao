@@ -328,10 +328,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           slips: PaymentSlipRecord[];
           founderPass: { approvedSeats: number; remainingSeats: number; maxSeats: number };
         };
-        if (isDemoMode || !user) {
-          setSubscription(data.subscription);
-          setPaymentSlips(data.slips);
-        }
+        setSubscription(data.subscription);
+        setPaymentSlips(data.slips);
         setFounderPassStats(data.founderPass);
       }
     } catch {
