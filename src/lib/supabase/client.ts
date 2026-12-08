@@ -30,6 +30,25 @@ export type SupabasePublicEnv = {
   VITE_SUPABASE_PUBLISHABLE_KEY?: string;
 };
 
+function isLoopbackHostname(hostname: string): boolean {
+  const normalized = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  return normalized === "localhost" || normalized === "127.0.0.1" || normalized === "::1";
+}
+
+function isLegacyServiceRoleJwt(value: string): boolean {
+  const parts = value.split(".");
+  if (parts.length !== 3 || !parts[1]) return false;
+
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
+      role?: unknown;
+    };
+    return payload.role === "service_role";
+  } catch {
+    return false;
+  }
+}
+
 export function createConfiguredSupabaseClient(
   createClientFactory: SupabaseClientFactory,
   env: { url?: string; publishableKey?: string }
@@ -48,11 +67,14 @@ export function createConfiguredSupabaseClient(
     throw new Error("VITE_SUPABASE_URL must be a valid absolute URL");
   }
 
-  if (parsedUrl.protocol !== "https:" && parsedUrl.hostname !== "localhost") {
-    throw new Error("Supabase URL must use HTTPS outside localhost");
+  if (parsedUrl.protocol !== "https:" && !isLoopbackHostname(parsedUrl.hostname)) {
+    throw new Error("Supabase URL must use HTTPS outside loopback addresses");
   }
 
-  if (/service_role|secret/i.test(publishableKey)) {
+  if (
+    /service_role|secret/i.test(publishableKey) ||
+    isLegacyServiceRoleJwt(publishableKey)
+  ) {
     throw new Error("A Supabase secret/service-role key must never be used in the browser");
   }
 
