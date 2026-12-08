@@ -595,7 +595,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
         aiQuota?: { used: number; limit: number };
       }>(res, 'ไม่สามารถสร้างแฮชแท็กกำลังมาแรงได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง');
 
-      if (data.aiQuota) setSubscription((prev) => prev ? { ...prev, aiQuotaUsed: data.aiQuota!.used, aiQuotaLimit: data.aiQuota!.limit } : prev);
+      if (data.aiQuota) await refreshBilling();
       const list = Array.isArray(data.hashtags) ? data.hashtags : [];
       setTrendingHashtags(list);
       showToast('success', `สร้างแฮชแท็กกำลังมาแรง ${list.length} คำแล้ว`);
