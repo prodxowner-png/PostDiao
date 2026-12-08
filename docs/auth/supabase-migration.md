@@ -18,11 +18,11 @@ Replacing only the login UI would break server authorization and workspace boots
 - `src/context/SupabaseAuthContext.tsx`: verified-claims state and auth-state subscription.
 - `src/components/auth/ProtectedRoute.tsx`: loading/error/unauthenticated boundary. This is a client-side navigation guard only; RLS and server-side token verification remain mandatory.
 - `src/components/auth/SupabaseAuthPreview.tsx`: isolated preview UI for Email/Password, Google OAuth, and Phone OTP. It is not the production login route.
-- `src/lib/auth/supabase-jwt.ts`: standalone Supabase access-token verifier for asymmetric ES256, RS256, and EdDSA signing keys. It validates signature, issuer, audience, expiry, subject UUID, and authenticated role; refreshes unknown `kid` once; and caches JWKS for no more than nine minutes.
+- `src/lib/auth/supabase-jwt.ts`: standalone Supabase access-token verifier for asymmetric ES256, RS256, and EdDSA signing keys. It validates signature, issuer, audience, expiry, subject UUID, and authenticated role; refreshes unknown `kid` with a bounded cooldown to avoid attacker-triggered JWKS request amplification; and caches JWKS for no more than nine minutes.
 - `src/lib/auth/supabase-jwt.test.ts`: generated-key tests for valid signatures, tampering, claims rejection, and key rotation behavior.
 - `src/lib/supabase/auth.test.ts`: tests for phone validation, email normalization, OAuth callback safety, and redirect allowlisting.
 
-The React provider still accepts a Supabase client by dependency injection. The SDK dependency and generated Bun lockfile are not yet in this branch, so the client is not instantiated by the app. The verifier intentionally rejects symmetric HS256 tokens; for projects using a legacy shared signing secret, use the Supabase Auth `/auth/v1/user` endpoint to validate the token rather than implementing shared-secret verification in this server.
+The Supabase SDK dependency and Bun lockfile are included in this branch. `src/lib/supabase/client.ts` now creates the browser client from the public Vite environment variables; it remains `null` until both values are supplied at build time. The React provider accepts that configured client by dependency injection. The verifier intentionally rejects symmetric HS256 tokens; for projects using a legacy shared signing secret, use the Supabase Auth `/auth/v1/user` endpoint to validate the token rather than implementing shared-secret verification in this server.
 
 ## Identity and data findings
 
