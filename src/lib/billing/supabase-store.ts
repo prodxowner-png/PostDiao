@@ -5,6 +5,7 @@ type RpcName =
   | 'billing_submit_slip'
   | 'billing_review_slip'
   | 'billing_list_slips'
+  | 'billing_founder_pass_stats'
   | 'billing_reserve_ai_quota'
   | 'billing_finalize_ai_quota';
 
@@ -132,7 +133,11 @@ export async function reviewFirebasePaymentSlip(input: {
   });
 }
 
-export async function getFirebaseFounderPassStats() {\n  return rpc<{ approvedSeats: number; remainingSeats: number; maxSeats: number }>('billing_founder_pass_stats', {});\n}\n\nexport async function listFirebasePaymentSlips(status?: 'pending' | 'approved' | 'rejected') {
+export async function getFirebaseFounderPassStats() {
+  return rpc<{ approvedSeats: number; remainingSeats: number; maxSeats: number }>('billing_founder_pass_stats', {});
+}
+
+export async function listFirebasePaymentSlips(status?: 'pending' | 'approved' | 'rejected') {
   return rpc<Array<Record<string, unknown>>>('billing_list_slips', {
     p_status: status ?? null,
   });
