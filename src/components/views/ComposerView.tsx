@@ -440,6 +440,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
           ...authHeaders,
           'Content-Type': 'application/json',
           Accept: 'application/json',
+          'Idempotency-Key': crypto.randomUUID(),
         },
         body: JSON.stringify({
           workspaceId: workspace?.id,
@@ -449,10 +450,12 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
           targetPlatform,
         }),
       });
-      const data = await parseApiJsonResponse<GeneratedCaptionsResult & { error?: string }>(
+      const data = await parseApiJsonResponse<GeneratedCaptionsResult & { error?: string; aiQuota?: { used: number; limit: number } }>(
         res,
         'ไม่สามารถสร้างแคปชันด้วย Gemini AI ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง'
       );
+
+      if (data.aiQuota) setSubscription((prev) => prev ? { ...prev, aiQuotaUsed: data.aiQuota!.used, aiQuotaLimit: data.aiQuota!.limit } : prev);
 
       const fbFull = [data.facebook.caption, data.facebook.hashtags.join(' ')]
         .filter(Boolean)
@@ -500,7 +503,6 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
         );
       }
 
-      await recordAiQuotaUsage();
     } catch (err) {
       const retryAction = () => {
         void handleGenerateAiCaptions(targetPlatform);
@@ -579,6 +581,7 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
           ...authHeaders,
           'Content-Type': 'application/json',
           Accept: 'application/json',
+          'Idempotency-Key': crypto.randomUUID(),
         },
         body: JSON.stringify({
           workspaceId: workspace?.id,
@@ -589,8 +592,10 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
       const data = await parseApiJsonResponse<{
         hashtags: Array<{ tag: string; category: 'trending' | 'niche' | 'branded' }>;
         error?: string;
+        aiQuota?: { used: number; limit: number };
       }>(res, 'ไม่สามารถสร้างแฮชแท็กกำลังมาแรงได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง');
 
+      if (data.aiQuota) setSubscription((prev) => prev ? { ...prev, aiQuotaUsed: data.aiQuota!.used, aiQuotaLimit: data.aiQuota!.limit } : prev);
       const list = Array.isArray(data.hashtags) ? data.hashtags : [];
       setTrendingHashtags(list);
       showToast('success', `สร้างแฮชแท็กกำลังมาแรง ${list.length} คำแล้ว`);
