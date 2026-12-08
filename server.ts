@@ -343,6 +343,9 @@ async function startServer() {
           workspaceName: String(req.body?.workspaceName ?? 'PostDiao Store'),
           requestKey: String(req.get('Idempotency-Key') || randomUUID()),
         });
+        if (reservation.idempotent === true) {
+          return res.status(409).json({ error: 'คำขอนี้ถูกส่งไปแล้วหรือกำลังประมวลผล กรุณาใช้ Request ID ใหม่สำหรับงานใหม่', code: 'idempotency_key_reused' });
+        }
         const reservationRow = reservation.reservation as Record<string, unknown> | undefined;
         quotaReservationId = reservationRow?.id ? String(reservationRow.id) : null;
         if (!quotaReservationId) throw new Error('AI quota reservation ID missing');
@@ -359,8 +362,12 @@ async function startServer() {
     try {
       const captions = await generatePlatformCaptions(parsed.data);
       if (quotaReservationId) {
-        await finalizeFirebaseAiQuota(quotaReservationId, 'consume');
-        return res.json({ ...captions });
+        const finalized = await finalizeFirebaseAiQuota(quotaReservationId, 'consume');
+        const quota = finalized.subscription as Record<string, unknown> | undefined;
+        return res.json({
+          ...captions,
+          aiQuota: { used: Number(quota?.ai_quota_used ?? 0), limit: Number(quota?.ai_quota_limit ?? 0) },
+        });
       }
       const updatedSub = incrementServerAiQuota(workspaceId);
       return res.json({
@@ -443,8 +450,12 @@ async function startServer() {
     try {
       const result = await generateTrendingHashtags(parsed.data);
       if (quotaReservationId) {
-        await finalizeFirebaseAiQuota(quotaReservationId, 'consume');
-        return res.json({ ...result });
+        const finalized = await finalizeFirebaseAiQuota(quotaReservationId, 'consume');
+        const quota = finalized.subscription as Record<string, unknown> | undefined;
+        return res.json({
+          ...result,
+          aiQuota: { used: Number(quota?.ai_quota_used ?? 0), limit: Number(quota?.ai_quota_limit ?? 0) },
+        });
       }
       const updatedSub = incrementServerAiQuota(workspaceId);
       return res.json({
