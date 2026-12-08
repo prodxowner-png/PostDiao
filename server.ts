@@ -313,12 +313,34 @@ async function startServer() {
       });
     }
 
-    const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
-    if (!access.allowed) {
-      return res.status(402).json({
-        error: access.message ?? 'แพ็กเกจหรือโควตา AI ของคุณไม่สามารถใช้งานต่อได้',
-        code: access.reason ?? 'subscription_expired',
-      });
+    let quotaReservationId: string | null = null;
+    if (identity.demo) {
+      const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
+      if (!access.allowed) {
+        return res.status(402).json({
+          error: access.message ?? 'แพ็กเกจหรือโควตา AI ของคุณไม่สามารถใช้งานต่อได้',
+          code: access.reason ?? 'subscription_expired',
+        });
+      }
+    } else {
+      try {
+        const reservation = await reserveFirebaseAiQuota({
+          firebaseWorkspaceId: workspaceId!,
+          firebaseOwnerUid: identity.uid,
+          workspaceName: String(req.body?.workspaceName ?? 'PostDiao Store'),
+          requestKey: String(req.get('Idempotency-Key') || randomUUID()),
+        });
+        const reservationRow = reservation.reservation as Record<string, unknown> | undefined;
+        quotaReservationId = reservationRow?.id ? String(reservationRow.id) : null;
+        if (!quotaReservationId) throw new Error('AI quota reservation ID missing');
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        const isQuota = message.includes('ai_quota_exceeded') || message.includes('subscription_expired');
+        return res.status(isQuota ? 402 : 503).json({
+          error: isQuota ? 'แพ็กเกจหรือโควตา AI ของคุณไม่สามารถใช้งานต่อได้' : 'ไม่สามารถจอง AI quota จากฐานข้อมูลได้',
+          code: isQuota ? 'ai_quota_exceeded' : 'billing_unavailable',
+        });
+      }
     }
 
     const parsed = generateCaptionsInputSchema.safeParse(req.body);
@@ -330,15 +352,21 @@ async function startServer() {
 
     try {
       const captions = await generatePlatformCaptions(parsed.data);
+      if (quotaReservationId) {
+        await finalizeFirebaseAiQuota(quotaReservationId, 'consume');
+        return res.json({ ...captions });
+      }
       const updatedSub = incrementServerAiQuota(workspaceId);
       return res.json({
         ...captions,
-        aiQuota: {
-          used: updatedSub.aiQuotaUsed,
-          limit: updatedSub.aiQuotaLimit,
-        },
+        aiQuota: { used: updatedSub.aiQuotaUsed, limit: updatedSub.aiQuotaLimit },
       });
     } catch (err) {
+      if (quotaReservationId) {
+        await finalizeFirebaseAiQuota(quotaReservationId, 'release').catch((releaseError) =>
+          console.error('[PostDiao][Billing] AI quota release failed:', releaseError)
+        );
+      }
       const statusCode = err instanceof GeminiCaptionError ? err.statusCode : 503;
       const code = err instanceof GeminiCaptionError ? err.code : 'gemini_error';
       return res.status(statusCode).json({
@@ -369,12 +397,34 @@ async function startServer() {
       });
     }
 
-    const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
-    if (!access.allowed) {
-      return res.status(402).json({
-        error: access.message ?? 'แพ็กเกจหรือโควตา AI ของคุณไม่สามารถใช้งานต่อได้',
-        code: access.reason ?? 'subscription_expired',
-      });
+    let quotaReservationId: string | null = null;
+    if (identity.demo) {
+      const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
+      if (!access.allowed) {
+        return res.status(402).json({
+          error: access.message ?? 'แพ็กเกจหรือโควตา AI ของคุณไม่สามารถใช้งานต่อได้',
+          code: access.reason ?? 'subscription_expired',
+        });
+      }
+    } else {
+      try {
+        const reservation = await reserveFirebaseAiQuota({
+          firebaseWorkspaceId: workspaceId!,
+          firebaseOwnerUid: identity.uid,
+          workspaceName: String(req.body?.workspaceName ?? 'PostDiao Store'),
+          requestKey: String(req.get('Idempotency-Key') || randomUUID()),
+        });
+        const reservationRow = reservation.reservation as Record<string, unknown> | undefined;
+        quotaReservationId = reservationRow?.id ? String(reservationRow.id) : null;
+        if (!quotaReservationId) throw new Error('AI quota reservation ID missing');
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        const isQuota = message.includes('ai_quota_exceeded') || message.includes('subscription_expired');
+        return res.status(isQuota ? 402 : 503).json({
+          error: isQuota ? 'แพ็กเกจหรือโควตา AI ของคุณไม่สามารถใช้งานต่อได้' : 'ไม่สามารถจอง AI quota จากฐานข้อมูลได้',
+          code: isQuota ? 'ai_quota_exceeded' : 'billing_unavailable',
+        });
+      }
     }
 
     const parsed = generateTrendingHashtagsInputSchema.safeParse(req.body);
@@ -386,15 +436,21 @@ async function startServer() {
 
     try {
       const result = await generateTrendingHashtags(parsed.data);
+      if (quotaReservationId) {
+        await finalizeFirebaseAiQuota(quotaReservationId, 'consume');
+        return res.json({ ...result });
+      }
       const updatedSub = incrementServerAiQuota(workspaceId);
       return res.json({
         ...result,
-        aiQuota: {
-          used: updatedSub.aiQuotaUsed,
-          limit: updatedSub.aiQuotaLimit,
-        },
+        aiQuota: { used: updatedSub.aiQuotaUsed, limit: updatedSub.aiQuotaLimit },
       });
     } catch (err) {
+      if (quotaReservationId) {
+        await finalizeFirebaseAiQuota(quotaReservationId, 'release').catch((releaseError) =>
+          console.error('[PostDiao][Billing] AI quota release failed:', releaseError)
+        );
+      }
       const statusCode = err instanceof GeminiCaptionError ? err.statusCode : 503;
       const code = err instanceof GeminiCaptionError ? err.code : 'gemini_error';
       return res.status(statusCode).json({
