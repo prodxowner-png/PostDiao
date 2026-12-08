@@ -346,6 +346,9 @@ async function startServer() {
         if (reservation.idempotent === true) {
           return res.status(409).json({ error: 'คำขอนี้ถูกส่งไปแล้วหรือกำลังประมวลผล กรุณาใช้ Request ID ใหม่สำหรับงานใหม่', code: 'idempotency_key_reused' });
         }
+        if (reservation.idempotent === true) {
+          return res.status(409).json({ error: 'คำขอนี้ถูกส่งไปแล้วหรือกำลังประมวลผล กรุณาใช้ Request ID ใหม่สำหรับงานใหม่', code: 'idempotency_key_reused' });
+        }
         const reservationRow = reservation.reservation as Record<string, unknown> | undefined;
         quotaReservationId = reservationRow?.id ? String(reservationRow.id) : null;
         if (!quotaReservationId) throw new Error('AI quota reservation ID missing');
