@@ -12,6 +12,9 @@ import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import type { AppView } from './lib/types';
 import { isAvailableAppView, UNAVAILABLE_FEATURE_MESSAGE } from './lib/feature-availability';
+import { SupabaseAuthProvider } from './context/SupabaseAuthContext';
+import { SupabaseAuthPreview } from './components/auth/SupabaseAuthPreview';
+import { supabaseBrowserClient } from './lib/supabase/client';
 
 function resolveInitialView(): AppView {
   if (typeof window === 'undefined') return 'overview';
@@ -187,7 +190,52 @@ function PostDiaoRouter() {
   );
 }
 
+function SupabaseAuthPreviewEntry() {
+  if (!supabaseBrowserClient) {
+    return (
+      <main className="min-h-dvh grid place-items-center bg-[#F5F5F7] px-4">
+        <section className="w-full max-w-lg rounded-2xl border border-[#E3E8EE] bg-white p-6 shadow-sm space-y-2">
+          <h1 className="text-lg font-semibold text-[#0A2540]">Supabase Auth Preview ยังไม่พร้อม</h1>
+          <p className="text-sm leading-relaxed text-[#697386]">
+            กำหนด VITE_SUPABASE_URL และ VITE_SUPABASE_PUBLISHABLE_KEY ใน Vercel Preview Environment ก่อนเปิดหน้านี้
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  const previewCallback = typeof window !== 'undefined'
+    ? `${window.location.origin}/auth/supabase-preview`
+    : undefined;
+
+  return (
+    <SupabaseAuthProvider
+      client={supabaseBrowserClient}
+      redirectTo="/auth/supabase-preview"
+      emailRedirectTo={previewCallback}
+    >
+      <SupabaseAuthPreview />
+    </SupabaseAuthProvider>
+  );
+}
+
 export default function App() {
+  const env = import.meta.env as ImportMetaEnv & {
+    VITE_SUPABASE_AUTH_PREVIEW_ENABLED?: string;
+  };
+  const isSupabasePreviewRoute =
+    typeof window !== 'undefined' &&
+    env.VITE_SUPABASE_AUTH_PREVIEW_ENABLED === 'true' &&
+    window.location.pathname === '/auth/supabase-preview';
+
+  if (isSupabasePreviewRoute) {
+    return (
+      <ErrorBoundary>
+        <SupabaseAuthPreviewEntry />
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <WorkspaceProvider>
