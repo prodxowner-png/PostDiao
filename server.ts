@@ -313,6 +313,13 @@ async function startServer() {
       });
     }
 
+    const parsed = generateCaptionsInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'ข้อมูลสินค้าไม่ถูกต้อง',
+      });
+    }
+
     let quotaReservationId: string | null = null;
     if (identity.demo) {
       const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
@@ -341,13 +348,6 @@ async function startServer() {
           code: isQuota ? 'ai_quota_exceeded' : 'billing_unavailable',
         });
       }
-    }
-
-    const parsed = generateCaptionsInputSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: parsed.error.issues[0]?.message ?? 'ข้อมูลสินค้าไม่ถูกต้อง',
-      });
     }
 
     try {
@@ -397,6 +397,13 @@ async function startServer() {
       });
     }
 
+    const parsed = generateTrendingHashtagsInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'ข้อมูลสินค้าไม่ถูกต้อง',
+      });
+    }
+
     let quotaReservationId: string | null = null;
     if (identity.demo) {
       const access = checkServerWorkspaceAccess(workspaceId, 'ai_generation');
@@ -425,13 +432,6 @@ async function startServer() {
           code: isQuota ? 'ai_quota_exceeded' : 'billing_unavailable',
         });
       }
-    }
-
-    const parsed = generateTrendingHashtagsInputSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: parsed.error.issues[0]?.message ?? 'ข้อมูลสินค้าไม่ถูกต้อง',
-      });
     }
 
     try {
