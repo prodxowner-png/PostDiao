@@ -1449,14 +1449,40 @@ async function startServer() {
       });
     }
 
-    const slips = listAllPaymentSlips({ demoOnly: false });
-    const founderPass = getFounderPassStats();
-    return res.json({
-      slips,
-      founderPass,
-      reviewerEmail: admin.email,
-      isDemoAdmin: admin.isDemoAdmin,
-    });
+    if (admin.isDemoAdmin) {
+      return res.json({
+        slips: listAllPaymentSlips({ demoOnly: true }),
+        founderPass: getFounderPassStats(),
+        reviewerEmail: admin.email,
+        isDemoAdmin: true,
+      });
+    }
+    try {
+      const [rows, founderPass] = await Promise.all([
+        listFirebasePaymentSlips(),
+        getFirebaseFounderPassStats(),
+      ]);
+      const slips = await Promise.all(rows.map(async (row) => ({
+        id: String(row.id),
+        ownerId: String(row.firebase_owner_uid),
+        workspaceId: String(row.firebase_workspace_id),
+        workspaceName: String(row.workspace_name ?? 'PostDiao Store'),
+        submitterEmail: '',
+        planCode: String(row.plan_code),
+        amountThb: Number(row.amount_thb),
+        slipImageUrl: await createPaymentSlipSignedUrl(String(row.slip_object_path)),
+        slipRef: row.transfer_ref ? String(row.transfer_ref) : null,
+        status: String(row.status),
+        note: String(row.note ?? ''),
+        createdAt: String(row.created_at),
+        reviewedAt: row.reviewed_at ? String(row.reviewed_at) : null,
+        reviewedBy: row.firebase_reviewer_uid ? String(row.firebase_reviewer_uid) : null,
+      })));
+      return res.json({ slips, founderPass, reviewerEmail: admin.email, isDemoAdmin: false });
+    } catch (error) {
+      console.error('[PostDiao][Billing] admin payments read failed:', error);
+      return res.status(503).json({ error: 'ไม่สามารถโหลดรายการชำระเงินจากฐานข้อมูลได้' });
+    }
   });
 
   const reviewSlipBodySchema = z.object({
@@ -1486,23 +1512,36 @@ async function startServer() {
 
     if (parsed.data.action === 'reject') {
       try {
-        const reason = parsed.data.rejectionReason || parsed.data.note || 'ข้อมูลสลิปไม่ถูกต้อง';
+        if (!admin.isDemoAdmin && /^[0-9a-f-]{36}$/i.test(slipId)) {
+          const result = await reviewFirebasePaymentSlip({
+            slipId,
+            action: 'reject',
+            reviewerFirebaseUid: admin.uid || '',
+            rejectionReason: parsed.data.rejectionReason || parsed.data.note || 'ข้อมูลสลิปไม่ถูกต้อง',
+          });
+          return res.json({ ok: true, ...result, founderPass: await getFirebaseFounderPassStats() });
+        }
         const slip = rejectAdminPaymentSlip({
           slipId,
-          reason,
+          reason: parsed.data.rejectionReason || parsed.data.note || 'ข้อมูลสลิปไม่ถูกต้อง',
           adminEmail: admin.email || 'b.b.thodsawat@gmail.com',
         });
-        return res.json({
-          ok: true,
-          slip,
-          founderPass: getFounderPassStats(),
-        });
+        return res.json({ ok: true, slip, founderPass: getFounderPassStats() });
       } catch (err: any) {
         return res.status(400).json({ error: err?.message || 'ปฏิเสธสลิปไม่สำเร็จ' });
       }
     }
 
     try {
+      if (!admin.isDemoAdmin && /^[0-9a-f-]{36}$/i.test(slipId)) {
+        const result = await reviewFirebasePaymentSlip({
+          slipId,
+          action: 'approve',
+          reviewerFirebaseUid: admin.uid || '',
+          transferRef: parsed.data.slipRef,
+        });
+        return res.json({ ok: true, ...result, founderPass: await getFirebaseFounderPassStats() });
+      }
       const approved = approveAdminPaymentSlipAtomic({
         slipId,
         adminEmail: admin.email || 'b.b.thodsawat@gmail.com',
@@ -1549,6 +1588,15 @@ async function startServer() {
         : 'หลักฐานการโอนเงินไม่ชัดเจนหรือไม่ตรงกับยอดชำระ';
 
     try {
+      if (!admin.isDemoAdmin && /^[0-9a-f-]{36}$/i.test(slipId)) {
+        const result = await reviewFirebasePaymentSlip({
+          slipId,
+          action: 'reject',
+          reviewerFirebaseUid: admin.uid || '',
+          rejectionReason: reason,
+        });
+        return res.json({ ok: true, ...result, founderPass: await getFirebaseFounderPassStats() });
+      }
       const slip = rejectAdminPaymentSlip({
         slipId,
         reason,
