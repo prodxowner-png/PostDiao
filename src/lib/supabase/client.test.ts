@@ -27,7 +27,7 @@ test("fails closed when public Supabase configuration is missing", () => {
   );
 });
 
-test("rejects non-HTTPS Supabase endpoints outside localhost", () => {
+test("rejects non-HTTPS Supabase endpoints outside loopback", () => {
   assert.throws(
     () => createConfiguredSupabaseClient((() => mockClient) as never, {
       url: "http://db.example.com",
@@ -37,11 +37,44 @@ test("rejects non-HTTPS Supabase endpoints outside localhost", () => {
   );
 });
 
+test("allows Supabase CLI loopback URLs over HTTP", () => {
+  for (const url of [
+    "http://127.0.0.1:54321",
+    "http://localhost:54321",
+    "http://[::1]:54321",
+  ]) {
+    assert.doesNotThrow(() =>
+      createConfiguredSupabaseClient((() => mockClient) as never, {
+        url,
+        publishableKey: "sb_publishable_test",
+      })
+    );
+  }
+});
+
 test("rejects secret or service-role keys in browser configuration", () => {
+  for (const publishableKey of [
+    "service_role_do_not_use",
+    "sb_secret_do_not_use",
+  ]) {
+    assert.throws(
+      () => createConfiguredSupabaseClient((() => mockClient) as never, {
+        url: "https://example.supabase.co",
+        publishableKey,
+      }),
+      /must never be used in the browser/
+    );
+  }
+});
+
+test("rejects a legacy JWT whose decoded role is service_role", () => {
+  const payload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
+  const legacyServiceRoleKey = `eyJhbGciOiJIUzI1NiJ9.${payload}.signature`;
+
   assert.throws(
     () => createConfiguredSupabaseClient((() => mockClient) as never, {
       url: "https://example.supabase.co",
-      publishableKey: "service_role_do_not_use",
+      publishableKey: legacyServiceRoleKey,
     }),
     /must never be used in the browser/
   );
