@@ -34,6 +34,7 @@ export type SupabaseJwtVerifierOptions = {
   now?: () => number;
   cacheTtlMs?: number;
   clockToleranceSeconds?: number;
+  jwksRefreshCooldownMs?: number;
 };
 
 export class SupabaseJwtVerificationError extends Error {
@@ -67,6 +68,11 @@ function getAudience(value: string | string[]): string[] {
 function isUuid(value: unknown): value is string {
   return typeof value === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+  const normalized = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  return normalized === "localhost" || normalized === "127.0.0.1" || normalized === "::1";
 }
 
 function verifyWithJwk(
@@ -111,8 +117,8 @@ function verifyWithJwk(
  */
 export function createSupabaseJwtVerifier(options: SupabaseJwtVerifierOptions) {
   const supabaseUrl = new URL(options.supabaseUrl);
-  if (supabaseUrl.protocol !== "https:" && supabaseUrl.hostname !== "localhost") {
-    throw new Error("Supabase URL must use HTTPS outside localhost");
+  if (supabaseUrl.protocol !== "https:" && !isLoopbackHostname(supabaseUrl.hostname)) {
+    throw new Error("Supabase URL must use HTTPS outside loopback addresses");
   }
 
   const issuer = new URL("/auth/v1", supabaseUrl).toString().replace(/\/$/, "");
@@ -121,8 +127,14 @@ export function createSupabaseJwtVerifier(options: SupabaseJwtVerifierOptions) {
   const now = options.now ?? (() => Date.now());
   const cacheTtlMs = Math.min(Math.max(options.cacheTtlMs ?? 8 * 60 * 1000, 1_000), 9 * 60 * 1000);
   const clockToleranceSeconds = options.clockToleranceSeconds ?? 30;
+  const jwksRefreshCooldownMs = Math.min(
+    Math.max(options.jwksRefreshCooldownMs ?? 30_000, 1_000),
+    60_000
+  );
   let cachedKeys: SupabaseJwk[] | null = null;
   let cacheExpiresAt = 0;
+  let lastForcedRefreshAt = Number.NEGATIVE_INFINITY;
+  let forcedRefreshPromise: Promise<SupabaseJwk[]> | null = null;
 
   async function loadKeys(forceRefresh = false): Promise<SupabaseJwk[]> {
     if (!forceRefresh && cachedKeys && now() < cacheExpiresAt) return cachedKeys;
@@ -151,6 +163,20 @@ export function createSupabaseJwtVerifier(options: SupabaseJwtVerifierOptions) {
     return cachedKeys;
   }
 
+  async function refreshKeysForUnknownKid(): Promise<SupabaseJwk[]> {
+    if (forcedRefreshPromise) return forcedRefreshPromise;
+
+    if (now() - lastForcedRefreshAt < jwksRefreshCooldownMs) {
+      return cachedKeys ?? loadKeys();
+    }
+
+    lastForcedRefreshAt = now();
+    forcedRefreshPromise = loadKeys(true).finally(() => {
+      forcedRefreshPromise = null;
+    });
+    return forcedRefreshPromise;
+  }
+
   return async function verifySupabaseJwt(token: string): Promise<SupabaseJwtClaims> {
     if (typeof token !== "string" || token.length > 16_384) {
       throw new SupabaseJwtVerificationError("Malformed JWT", "malformed_token");
@@ -169,7 +195,7 @@ export function createSupabaseJwtVerifier(options: SupabaseJwtVerifierOptions) {
     let keys = await loadKeys();
     let jwk = keys.find((key) => key.kid === header.kid);
     if (!jwk) {
-      keys = await loadKeys(true);
+      keys = await refreshKeysForUnknownKid();
       jwk = keys.find((key) => key.kid === header.kid);
     }
     if (!jwk) {
