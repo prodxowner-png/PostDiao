@@ -321,7 +321,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         workspaceName: workspace.name,
         ownerId: workspace.ownerId,
       });
-      const res = await fetch(`/api/billing/status?${qs.toString()}`);
+      const res = await fetch(`/api/billing/status?${qs.toString()}`, { headers: await getAuthHeaders() });
       if (res.ok) {
         const data = (await res.json()) as {
           subscription: SubscriptionRecord;
@@ -337,7 +337,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } catch {
       // Non-fatal preview sync failure
     }
-  }, [isDemoMode, user, workspace]);
+  }, [getAuthHeaders, isDemoMode, user, workspace]);
+
+  useEffect(() => {
+    if (workspace && user && !isDemoMode) void refreshBilling();
+  }, [isDemoMode, refreshBilling, user, workspace?.id]);
 
   // Listen to Firebase Auth state, ID token refreshes, and OAuth redirect callbacks
   useEffect(() => {
@@ -571,7 +575,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setSubscription(fallbackTrial);
 
     void fetch(
-      `/api/billing/status?workspaceId=${encodeURIComponent(seed.workspace.id)}&workspaceName=${encodeURIComponent(seed.workspace.name)}&ownerId=${encodeURIComponent(seed.workspace.ownerId)}`
+      `/api/billing/status?workspaceId=${encodeURIComponent(seed.workspace.id)}&workspaceName=${encodeURIComponent(seed.workspace.name)}&ownerId=${encodeURIComponent(seed.workspace.ownerId)}`,
+      { headers: await getAuthHeaders() }
     )
       .then((r) => (r.ok ? r.json() : null))
       .then(
@@ -947,96 +952,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       subscribeSubcollection<AutomationRuleRecord>('automationRules', setRules);
       subscribeSubcollection<AuditLogRecord>('auditLogs', setAuditLogs);
 
-      // Subscribe to Workspace Subscription document
-      const subDocPath = `subscriptions/${workspaceId}`;
-      unsubs.push(
-        onSnapshot(
-          doc(db, 'subscriptions', workspaceId),
-          (snap) => {
-            if (snap.exists()) {
-              const d = snap.data();
-              const subRecord: SubscriptionRecord = {
-                workspaceId: String(d.workspaceId || snap.id),
-                ownerId: String(d.ownerId),
-                workspaceName: String(d.workspaceName || 'PostDiao Store'),
-                planCode: (d.planCode as SubscriptionRecord['planCode']) || 'trial',
-                status: (d.status as SubscriptionRecord['status']) || 'trialing',
-                expiresAt: d.expiresAt ? String(d.expiresAt) : null,
-                aiQuotaLimit: Number(d.aiQuotaLimit ?? 15),
-                aiQuotaUsed: Number(d.aiQuotaUsed ?? 0),
-                quotaResetAt: String(d.quotaResetAt || new Date(Date.now() + 30 * 86400_000).toISOString()),
-                botRulesLimit: Number(d.botRulesLimit ?? 2),
-                createdAt: timestampToIso(d.createdAt),
-                updatedAt: timestampToIso(d.updatedAt),
-              };
-              setSubscription(subRecord);
-              // Keep server-side guardrail mirror in sync
-              void fetch('/api/billing/sync-workspace', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(subRecord),
-              }).catch(() => undefined);
-            }
-          },
-          (err) => handleListenerError(err, OperationType.GET, subDocPath)
-        )
-      );
-
-      // Subscribe to User's Payment Slips
-      const slipsQuery = query(
-        collection(db, 'paymentSlips'),
-        where('ownerId', '==', currentUser.uid)
-      );
-      unsubs.push(
-        onSnapshot(
-          slipsQuery,
-          (snap) => {
-            const rows: PaymentSlipRecord[] = snap.docs
-              .map((d) => {
-                const raw = d.data();
-                return {
-                  id: d.id,
-                  ownerId: String(raw.ownerId),
-                  workspaceId: String(raw.workspaceId),
-                  workspaceName: String(raw.workspaceName || 'PostDiao Store'),
-                  submitterEmail: String(raw.submitterEmail || ''),
-                  planCode: raw.planCode as PaidPlanCode,
-                  amountThb: Number(raw.amountThb ?? 0),
-                  slipImageUrl: String(raw.slipImageUrl || ''),
-                  slipRef: raw.slipRef ? String(raw.slipRef) : null,
-                  status: (raw.status as PaymentSlipRecord['status']) || 'pending',
-                  note: String(raw.note || ''),
-                  createdAt: timestampToIso(raw.createdAt),
-                  reviewedAt: raw.reviewedAt ? String(raw.reviewedAt) : null,
-                  reviewedBy: raw.reviewedBy ? String(raw.reviewedBy) : null,
-                };
-              })
-              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-            setPaymentSlips(rows);
-          },
-          (err) => handleListenerError(err, OperationType.LIST, 'paymentSlips')
-        )
-      );
-
-      // Subscribe to Non-PII Founder Pass Seat Counter
-      unsubs.push(
-        onSnapshot(
-          doc(db, 'billingMeta', 'founderPass'),
-          (snap) => {
-            if (snap.exists()) {
-              const seats = Number(snap.data().approvedSeats ?? 0);
-              setFounderPassStats({
-                approvedSeats: seats,
-                remainingSeats: getRemainingFounderSeats(seats),
-                maxSeats: FOUNDER_PASS_MAX_SEATS,
-              });
-            }
-          },
-          () => {
-            // Non-fatal if founderPass meta doc hasn't been initialized yet
-          }
-        )
-      );
+      // Billing, payment slips, and Founder Pass counts are loaded from Supabase.
+      void refreshBilling();
 
       authDiagnostics.record('WORKSPACE_BOOTSTRAP_COMPLETED', {
         authenticated: true,
@@ -1426,10 +1343,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
       const res = await fetch('/api/billing/submit-slip', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(await getAuthHeaders()),
+          'Idempotency-Key': makeDocId('billing'),
+        },
         body: JSON.stringify({
           workspaceId: workspace.id,
-          ownerId: user?.uid || workspace.ownerId,
           workspaceName: workspace.name,
           submitterEmail: user?.email || 'demo-owner@postdiao.app',
           planCode: payload.planCode,
@@ -1457,32 +1377,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
       if (isDemoMode || !user) {
         setPaymentSlips((prev) => [data.slip!, ...prev]);
-        if (data.subscription) {
-          setSubscription(data.subscription);
-        }
+        if (data.subscription) setSubscription(data.subscription);
       } else {
-        // Persist slip in Firestore so owner & admin can review persistently
-        const slipId = data.slip.id;
-        const slipPath = `paymentSlips/${slipId}`;
-        try {
-          await setDoc(doc(db, 'paymentSlips', slipId), {
-            ownerId: user.uid,
-            workspaceId: workspace.id,
-            workspaceName: workspace.name,
-            submitterEmail: user.email || user.phoneNumber || '',
-            planCode: data.slip.planCode,
-            amountThb: data.slip.amountThb,
-            slipImageUrl: data.slip.slipImageUrl,
-            slipRef: data.autoApproved && data.slip.slipRef ? data.slip.slipRef : '',
-            status: data.autoApproved && isOwnerAdmin ? 'approved' : 'pending',
-            note: data.slip.note,
-            reviewedAt: data.autoApproved && isOwnerAdmin ? data.slip.reviewedAt ?? '' : '',
-            reviewedBy: data.autoApproved && isOwnerAdmin ? data.slip.reviewedBy ?? '' : '',
-            createdAt: serverTimestamp(),
-          });
-        } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, slipPath);
-        }
+        await refreshBilling();
       }
 
       await appendAuditLog({
@@ -1508,7 +1405,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         slip: data.slip,
       };
     },
-    [appendAuditLog, isDemoMode, isOwnerAdmin, showToast, user, workspace]
+    [appendAuditLog, getAuthHeaders, isDemoMode, refreshBilling, showToast, user, workspace]
   );
 
   const publishPost = useCallback(
