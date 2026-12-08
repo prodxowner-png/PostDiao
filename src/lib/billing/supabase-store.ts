@@ -138,6 +138,27 @@ export async function listFirebasePaymentSlips(status?: 'pending' | 'approved' |
   });
 }
 
+
+export async function createPaymentSlipSignedUrl(objectPath: string): Promise<string> {
+  const { url, key } = getConfig();
+  const response = await fetch(
+    `${url}/storage/v1/object/sign/payment-slips/${objectPath.split('/').map(encodeURIComponent).join('/')}`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ expiresIn: 3600 }),
+    },
+  );
+  if (!response.ok) throw new Error(`Unable to sign payment slip URL (${response.status})`);
+  const result = (await response.json()) as { signedURL?: string };
+  if (!result.signedURL) throw new Error('Supabase Storage did not return a signed URL');
+  return result.signedURL.startsWith('http') ? result.signedURL : `${url}/storage/v1${result.signedURL}`;
+}
+
 export async function reserveFirebaseAiQuota(input: FirebaseBillingIdentity & { requestKey: string }) {
   return rpc<Record<string, unknown>>('billing_reserve_ai_quota', {
     p_firebase_workspace_id: input.firebaseWorkspaceId,
