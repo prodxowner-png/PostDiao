@@ -39,15 +39,12 @@ import fs from 'node:fs';
 import firebaseConfig from './firebase-applet-config.json';
 import { getAdPreset } from './src/lib/ads/presets';
 import {
-  BILLING_PLANS,
   FOUNDER_PASS_MAX_SEATS,
-  isPaidPlanCode,
   type PaidPlanCode,
 } from './src/lib/billing/plans';
 import {
   generatePromptPayQrForPlan,
   isAdminEmail,
-  verifySlipWithSlipOK,
 } from './src/lib/billing/promptpay';
 import {
   checkServerWorkspaceAccess,
@@ -58,7 +55,6 @@ import {
   listAllPaymentSlips,
   listWorkspacePaymentSlips,
   reviewPaymentSlipRecord,
-  syncWorkspaceSubscription,
 } from './src/lib/billing/server-store';
 import {
   getFirebaseBillingStatus,
@@ -1451,6 +1447,23 @@ async function startServer() {
     });
   });
 
+  const mapFirebasePaymentSlipRow = async (row: Record<string, unknown>) => ({
+    id: String(row.id),
+    ownerId: String(row.firebase_owner_uid),
+    workspaceId: String(row.firebase_workspace_id),
+    workspaceName: String(row.workspace_name ?? 'PostDiao Store'),
+    submitterEmail: '',
+    planCode: String(row.plan_code),
+    amountThb: Number(row.amount_thb),
+    slipImageUrl: await createPaymentSlipSignedUrl(String(row.slip_object_path)),
+    slipRef: row.transfer_ref ? String(row.transfer_ref) : null,
+    status: String(row.status),
+    note: String(row.note ?? ''),
+    createdAt: String(row.created_at),
+    reviewedAt: row.reviewed_at ? String(row.reviewed_at) : null,
+    reviewedBy: row.firebase_reviewer_uid ? String(row.firebase_reviewer_uid) : null,
+  });
+
   app.get('/api/admin/payments', async (req, res) => {
     const admin = await resolveVerifiedAdmin(req);
     if (!admin.isAdmin) {
@@ -1472,22 +1485,7 @@ async function startServer() {
         listFirebasePaymentSlips(),
         getFirebaseFounderPassStats(),
       ]);
-      const slips = await Promise.all(rows.map(async (row) => ({
-        id: String(row.id),
-        ownerId: String(row.firebase_owner_uid),
-        workspaceId: String(row.firebase_workspace_id),
-        workspaceName: String(row.workspace_name ?? 'PostDiao Store'),
-        submitterEmail: '',
-        planCode: String(row.plan_code),
-        amountThb: Number(row.amount_thb),
-        slipImageUrl: await createPaymentSlipSignedUrl(String(row.slip_object_path)),
-        slipRef: row.transfer_ref ? String(row.transfer_ref) : null,
-        status: String(row.status),
-        note: String(row.note ?? ''),
-        createdAt: String(row.created_at),
-        reviewedAt: row.reviewed_at ? String(row.reviewed_at) : null,
-        reviewedBy: row.firebase_reviewer_uid ? String(row.firebase_reviewer_uid) : null,
-      })));
+      const slips = await Promise.all(rows.map(mapFirebasePaymentSlipRow));
       return res.json({ slips, founderPass, reviewerEmail: admin.email, isDemoAdmin: false });
     } catch (error) {
       console.error('[PostDiao][Billing] admin payments read failed:', error);
@@ -1523,13 +1521,17 @@ async function startServer() {
     if (parsed.data.action === 'reject') {
       try {
         if (!admin.isDemoAdmin && /^[0-9a-f-]{36}$/i.test(slipId)) {
-          const result = await reviewFirebasePaymentSlip({
+          if (!admin.uid) return res.status(401).json({ error: 'ไม่สามารถยืนยันผู้ตรวจสอบได้' });
+          await reviewFirebasePaymentSlip({
             slipId,
             action: 'reject',
-            reviewerFirebaseUid: admin.uid || '',
+            reviewerFirebaseUid: admin.uid,
             rejectionReason: parsed.data.rejectionReason || parsed.data.note || 'ข้อมูลสลิปไม่ถูกต้อง',
           });
-          return res.json({ ok: true, ...result, founderPass: await getFirebaseFounderPassStats() });
+          const [rows, founderPass] = await Promise.all([listFirebasePaymentSlips(), getFirebaseFounderPassStats()]);
+          const row = rows.find((item) => String(item.id) === slipId);
+          if (!row) throw new Error('ไม่พบรายการสลิปหลังการตรวจสอบ');
+          return res.json({ ok: true, slip: await mapFirebasePaymentSlipRow(row), founderPass });
         }
         const slip = rejectAdminPaymentSlip({
           slipId,
@@ -1544,13 +1546,17 @@ async function startServer() {
 
     try {
       if (!admin.isDemoAdmin && /^[0-9a-f-]{36}$/i.test(slipId)) {
-        const result = await reviewFirebasePaymentSlip({
+        if (!admin.uid) return res.status(401).json({ error: 'ไม่สามารถยืนยันผู้ตรวจสอบได้' });
+        await reviewFirebasePaymentSlip({
           slipId,
           action: 'approve',
-          reviewerFirebaseUid: admin.uid || '',
+          reviewerFirebaseUid: admin.uid,
           transferRef: parsed.data.slipRef,
         });
-        return res.json({ ok: true, ...result, founderPass: await getFirebaseFounderPassStats() });
+        const [rows, founderPass] = await Promise.all([listFirebasePaymentSlips(), getFirebaseFounderPassStats()]);
+        const row = rows.find((item) => String(item.id) === slipId);
+        if (!row) throw new Error('ไม่พบรายการสลิปหลังการตรวจสอบ');
+        return res.json({ ok: true, slip: await mapFirebasePaymentSlipRow(row), founderPass });
       }
       const approved = approveAdminPaymentSlipAtomic({
         slipId,
@@ -1565,7 +1571,10 @@ async function startServer() {
         founderPass: getFounderPassStats(),
       });
     } catch (err: any) {
-      // Fallback for legacy workspace slips
+      if (!admin.isDemoAdmin && /^[0-9a-f-]{36}$/i.test(slipId)) {
+        return res.status(409).json({ error: err?.message || 'ตรวจสอบสลิปไม่สำเร็จ' });
+      }
+      // Legacy non-UUID slips remain on the compatibility path.
       const reviewed = reviewPaymentSlipRecord({
         slipId,
         action: 'approve',
@@ -1599,13 +1608,17 @@ async function startServer() {
 
     try {
       if (!admin.isDemoAdmin && /^[0-9a-f-]{36}$/i.test(slipId)) {
-        const result = await reviewFirebasePaymentSlip({
+        if (!admin.uid) return res.status(401).json({ error: 'ไม่สามารถยืนยันผู้ตรวจสอบได้' });
+        await reviewFirebasePaymentSlip({
           slipId,
           action: 'reject',
-          reviewerFirebaseUid: admin.uid || '',
+          reviewerFirebaseUid: admin.uid,
           rejectionReason: reason,
         });
-        return res.json({ ok: true, ...result, founderPass: await getFirebaseFounderPassStats() });
+        const [rows, founderPass] = await Promise.all([listFirebasePaymentSlips(), getFirebaseFounderPassStats()]);
+        const row = rows.find((item) => String(item.id) === slipId);
+        if (!row) throw new Error('ไม่พบรายการสลิปหลังการตรวจสอบ');
+        return res.json({ ok: true, slip: await mapFirebasePaymentSlipRow(row), founderPass });
       }
       const slip = rejectAdminPaymentSlip({
         slipId,
