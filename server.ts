@@ -1266,7 +1266,13 @@ async function startServer() {
     }
 
     const planCode: PaidPlanCode = parsed.data.planCode;
-    const founderPass = getFounderPassStats();
+    let founderPass: { approvedSeats: number; remainingSeats: number; maxSeats: number };
+    try {
+      founderPass = await getFirebaseFounderPassStats();
+    } catch (error) {
+      console.error('[PostDiao][Billing] Founder Pass stats unavailable:', error);
+      return res.status(503).json({ error: 'ไม่สามารถตรวจสอบจำนวน Founder Pass คงเหลือได้' });
+    }
     if (planCode === 'founder_pass' && founderPass.remainingSeats <= 0) {
       return res.status(409).json({
         error: `สิทธิ์ Founder Pass เต็มครบ ${FOUNDER_PASS_MAX_SEATS} ที่นั่งแล้ว`,
@@ -1445,19 +1451,34 @@ async function startServer() {
       });
     }
 
+    let billingSlips: unknown[] = [];
+    let founderPass = getFounderPassStats();
+    if (admin.isDemoAdmin) {
+      billingSlips = listAdminPaymentSlips();
+    } else {
+      try {
+        const [rows, stats] = await Promise.all([listFirebasePaymentSlips(), getFirebaseFounderPassStats()]);
+        billingSlips = await Promise.all(rows.map(mapFirebasePaymentSlipRow));
+        founderPass = stats;
+      } catch (error) {
+        console.error('[PostDiao][Billing] admin bootstrap billing read failed:', error);
+        return res.status(503).json({ error: 'ไม่สามารถโหลดข้อมูล Billing จากฐานข้อมูลได้' });
+      }
+    }
+
     return res.json({
       adminInfo: admin,
       stats: getAdminDashboardStats(),
       profiles: listAdminProfiles(),
       plans: listAdminPlans(),
-      slips: listAdminPaymentSlips(),
+      slips: billingSlips,
       promoCodes: listAdminPromoCodes(),
       postJobs: listAdminPostJobs(),
       aiPrompts: listAdminAiPrompts(),
       systemSettings: listAdminSystemSettings(),
       secrets: listAdminSystemSecrets(),
       auditLogs: listAdminAuditLogs(80),
-      founderPass: getFounderPassStats(),
+      founderPass,
     });
   });
 
