@@ -108,6 +108,27 @@ test("refreshes JWKS once when an unknown key id is encountered", async () => {
   assert.equal(getRequests(), 2);
 });
 
+test("limits repeated forced JWKS refreshes for unknown key ids", async () => {
+  const { verifier, getRequests } = createVerifier();
+  await verifier(makeToken());
+  for (const kid of ["attacker-key-1", "attacker-key-2", "attacker-key-3"]) {
+    await assert.rejects(
+      () => verifier(makeToken({}, kid)),
+      (error: unknown) => error instanceof SupabaseJwtVerificationError && error.code === "signing_key_not_found"
+    );
+  }
+  assert.equal(getRequests(), 2);
+});
+
+test("allows the Supabase CLI loopback URL over HTTP", () => {
+  assert.doesNotThrow(() =>
+    createSupabaseJwtVerifier({
+      supabaseUrl: "http://127.0.0.1:54321",
+      fetcher: async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 }),
+    })
+  );
+});
+
 test("requires HTTPS for remote Supabase URLs", () => {
   assert.throws(
     () => createSupabaseJwtVerifier({ supabaseUrl: "http://project.example.supabase.co" }),
