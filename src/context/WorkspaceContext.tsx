@@ -572,10 +572,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     fallbackTrial.aiQuotaUsed = 4;
     setSubscription(fallbackTrial);
 
-    void fetch(
-      `/api/billing/status?workspaceId=${encodeURIComponent(seed.workspace.id)}&workspaceName=${encodeURIComponent(seed.workspace.name)}&ownerId=${encodeURIComponent(seed.workspace.ownerId)}`,
-      { headers: await getAuthHeaders() }
-    )
+    void getAuthHeaders()
+      .then((headers) => fetch(
+        `/api/billing/status?workspaceId=${encodeURIComponent(seed.workspace.id)}&workspaceName=${encodeURIComponent(seed.workspace.name)}&ownerId=${encodeURIComponent(seed.workspace.ownerId)}`,
+        { headers }
+      ))
       .then((r) => (r.ok ? r.json() : null))
       .then(
         (
