@@ -70,7 +70,8 @@ async function uploadPaymentSlip(workspaceUuid: string, dataUrl: string, idempot
   }
 
   const extension = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
-  const objectHash = createHash('sha256').update(idempotencyKey).digest('hex').slice(0, 40);\n  const objectPath = `${workspaceUuid}/${objectHash}.${extension}`;
+  const objectHash = createHash('sha256').update(idempotencyKey).digest('hex').slice(0, 40);
+  const objectPath = `${workspaceUuid}/${objectHash}.${extension}`;
   const { url, key } = getConfig();
   const response = await fetch(
     `${url}/storage/v1/object/payment-slips/${objectPath.split('/').map(encodeURIComponent).join('/')}`,
