@@ -599,7 +599,6 @@ export function ComposerView({ onNavigate }: ComposerViewProps) {
       const list = Array.isArray(data.hashtags) ? data.hashtags : [];
       setTrendingHashtags(list);
       showToast('success', `สร้างแฮชแท็กกำลังมาแรง ${list.length} คำแล้ว`);
-      await recordAiQuotaUsage();
     } catch (err) {
       const retryAction = () => {
         void handleGenerateTrendingHashtags();
