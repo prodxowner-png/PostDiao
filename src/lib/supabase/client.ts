@@ -40,9 +40,11 @@ function isLegacyServiceRoleJwt(value: string): boolean {
   if (parts.length !== 3 || !parts[1]) return false;
 
   try {
-    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
-      role?: unknown;
-    };
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes)) as { role?: unknown };
     return payload.role === "service_role";
   } catch {
     return false;
